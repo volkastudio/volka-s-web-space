@@ -100,24 +100,26 @@ function CasesIndex() {
             </Reveal>
           </Reveal>
 
-          <Reveal delay={200}>
-            <div className="mt-12 flex flex-wrap gap-3">
-              {canonicalFilters.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setFilter(cat)}
-                  className={`border px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] transition-all duration-300 cursor-pointer ${
-                    activeFilter === cat
-                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                      : "border-border text-muted-foreground hover:border-primary hover:text-foreground"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </Reveal>
+          {baseList.length >= 8 && (
+            <Reveal delay={200}>
+              <div className="mt-12 flex flex-wrap gap-3">
+                {canonicalFilters.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilter(cat)}
+                    className={`border px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] transition-all duration-300 cursor-pointer ${
+                      activeFilter === cat
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-border text-muted-foreground hover:border-primary hover:text-foreground"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </Reveal>
+          )}
         </div>
       </section>
 

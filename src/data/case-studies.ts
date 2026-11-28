@@ -1,7 +1,7 @@
-import koroFoodsImage from "@/assets/case-koro-foods.jpg";
-import sayoImage from "@/assets/case-sayo.jpg";
-import thePalmImage from "@/assets/case-the-palm.jpg";
-import atelierNoirImage from "@/assets/case-atelier-noir.jpg";
+import koroFoodsImage from "@/assets/case-koro-foods.webp";
+import sayoImage from "@/assets/case-sayo.webp";
+import thePalmImage from "@/assets/case-the-palm.webp";
+import atelierNoirImage from "@/assets/case-atelier-noir.webp";
 import type { OfferId } from "@/data/offers";
 import type { CaseStudyRecord, ResolvedCaseStudy } from "@/lib/case-study-schema";
 import { resolveCaseStudy } from "@/lib/case-study-schema";

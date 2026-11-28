@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Sparkles,
   MapPin,
@@ -10,6 +10,8 @@ import {
   Workflow,
   Compass,
   Layers,
+  Pause,
+  Play,
 } from "lucide-react";
 
 type MarqueeProps = {
@@ -73,6 +75,7 @@ export function Marquee({
   maskColor,
 }: MarqueeProps) {
   const shouldReduce = useReducedMotion();
+  const [paused, setPaused] = useState(false);
 
   const isLight = variant === "light";
 
@@ -142,8 +145,26 @@ export function Marquee({
         style={{ background: gradientRight }}
       />
 
-      {/* Sliding track with CSS animation — pauses immediately on hover */}
-      <div className={reverse ? "marquee-track-reverse" : "marquee-track"}>
+      {/* Keyboard / screen-reader pause control */}
+      <button
+        type="button"
+        onClick={() => setPaused((p) => !p)}
+        aria-pressed={paused}
+        aria-label={paused ? "Resume marquee" : "Pause marquee"}
+        className={`absolute right-3 top-1/2 z-20 -translate-y-1/2 flex size-7 items-center justify-center rounded-sm border backdrop-blur-sm transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          isLight
+            ? "border-primary/20 bg-background/90 text-primary hover:border-primary"
+            : "border-paper/20 bg-forest-black/90 text-paper hover:border-mint"
+        }`}
+      >
+        {paused ? <Play className="size-3" aria-hidden="true" /> : <Pause className="size-3" aria-hidden="true" />}
+      </button>
+
+      {/* Sliding track with CSS animation — pauses immediately on hover or toggle */}
+      <div
+        className={reverse ? "marquee-track-reverse" : "marquee-track"}
+        style={{ animationPlayState: paused ? "paused" : undefined }}
+      >
         <div className="flex shrink-0 items-center gap-4 md:gap-6 pr-4 md:pr-6">
           {content}
         </div>

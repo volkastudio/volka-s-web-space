@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -19,19 +19,60 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
   const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useI18n();
   const close = () => setMenuOpen(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef(false);
 
-  // Close on Escape and lock body scroll while mobile menu is open
+  // Close on Escape, lock body scroll, trap focus inside dialog, and restore trigger focus on close
   useEffect(() => {
     if (!menuOpen) {
       document.body.style.overflow = "";
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        menuButtonRef.current?.focus();
+      }
       return;
     }
+    wasOpenRef.current = true;
     document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      const container = mobileNavRef.current;
+      if (!container) return;
+      const focusables = container.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      focusables[0]?.focus();
+    }, 50);
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if (e.key === "Tab") {
+        const container = mobileNavRef.current;
+        if (!container) return;
+        const focusables = Array.from(
+          container.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
@@ -57,6 +98,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
     { label: t.nav.cases, to: "/cases" as const, hash: undefined },
     { label: t.nav.journal, to: "/journal" as const, hash: undefined },
     { label: t.nav.services, to: "/" as const, hash: "services" },
+    { label: t.nav.offres, to: "/" as const, hash: "offers" },
     { label: t.nav.studio, to: "/" as const, hash: "about" },
   ];
 
@@ -90,13 +132,13 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
 
           {/* Desktop nav */}
           <nav
-            className="hidden items-center gap-7 text-xs font-medium uppercase tracking-[0.14em] md:flex"
+            className="hidden items-center gap-4 lg:gap-7 text-xs font-medium uppercase tracking-[0.14em] md:flex"
             aria-label="Main navigation"
           >
             {navItems.map((item) => (
               <Link
                 key={item.label}
-                className="transition-colors hover:text-gold"
+                className="whitespace-nowrap transition-colors hover:text-gold"
                 to={item.to}
                 {...(item.hash ? { hash: item.hash } : {})}
               >
@@ -107,7 +149,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
             {/* Liquid Glass Language Switcher */}
             <LanguageSwitcher />
 
-            <Button asChild variant="volka" size="volka" className="shadow-sm">
+            <Button asChild variant="volka" size="volka" className="shrink-0 whitespace-nowrap shadow-sm">
               <Link to="/start">
                 {t.nav.start} <ArrowUpRight className="size-3.5" />
               </Link>
@@ -118,6 +160,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
           <div className="flex items-center gap-3 md:hidden">
             <LanguageSwitcher />
             <button
+              ref={menuButtonRef}
               type="button"
               aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
               aria-expanded={menuOpen}
@@ -155,6 +198,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            ref={mobileNavRef}
             id="mobile-nav"
             role="dialog"
             aria-modal="true"

@@ -16,7 +16,6 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
-    defaultViewTransition: true,
     // "/en/cases" is read as "/cases" (so every route is written once), and links are built with
     // the "/en" prefix whenever the page being shown is English.
     rewrite: {

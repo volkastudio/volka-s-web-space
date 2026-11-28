@@ -10,6 +10,8 @@ export const fr: Translations = {
     studio: "Le Studio",
     start: "Démarrer un projet",
     switchLang: "English",
+    offres: "Offres",
+    audit: "Audit gratuit",
   },
   hero: {
     eyebrow: "VOLKA STUDIO · SOLUTIONS DIGITALES INTÉGRÉES",
@@ -65,11 +67,18 @@ export const fr: Translations = {
     allCases: "Toutes les études de cas",
     viewProject: "Voir le projet",
     conceptLabel: "Projet concept",
+    headingPlain: "Concepts",
+    headingEm: "sélectionnés",
   },
   services: {
     eyebrow: "Solutions digitales intégrées",
     subtitle:
       "Des expertises complémentaires réunies pour résoudre vos points de friction et faire fonctionner vos systèmes dans la même direction.",
+    carouselAriaLabel: "Nos 5 piliers d'intervention",
+    carouselPlayLabel: "Lancer le défilement automatique",
+    carouselPauseLabel: "Mettre en pause le défilement automatique",
+    tagline: "Vous n'avez pas besoin de tout traiter. Nous partons du problème que vous avez aujourd'hui.",
+    carouselLinkLabel: "Audit gratuit",
     items: [
       {
         number: "01",
@@ -77,6 +86,8 @@ export const fr: Translations = {
         keywords: ["Positionnement", "Identité de marque", "Message", "Cohérence"],
         description:
           "Faire comprendre la valeur de votre entreprise et la présenter avec justesse.",
+        imageAlt:
+          "Un faisceau de lumière éclaire une silhouette seule avançant sur un terrain sombre",
       },
       {
         number: "02",
@@ -84,6 +95,8 @@ export const fr: Translations = {
         keywords: ["Stratégie de contenu", "Réseaux sociaux", "Campagnes ciblées", "Mesure"],
         description:
           "Attirer l'attention des personnes qui ont une vraie raison de devenir vos clients.",
+        imageAlt:
+          "Vue d'en haut d'une foule en noir et blanc d'où se détache une personne vêtue d'orange",
       },
       {
         number: "03",
@@ -91,6 +104,8 @@ export const fr: Translations = {
         keywords: ["Sites d'autorité", "Pages de conversion", "Parcours client", "Capture de demandes"],
         description:
           "Transformer l'intérêt en une prochaine étape claire : une demande, un rendez-vous ou une opportunité.",
+        imageAlt:
+          "Deux mains en trame ocre se rejoignent à travers une fenêtre numérique PROJECT.EXE sur fond vert profond",
       },
       {
         number: "04",
@@ -98,6 +113,8 @@ export const fr: Translations = {
         keywords: ["CRM", "Pipeline commercial", "Processus de suivi", "Organisation commerciale"],
         description:
           "Donner à chaque opportunité un suivi clair, structuré et cohérent.",
+        imageAlt:
+          "Un coureur élancé dans un couloir tracé sur une piste terracotta bordée de gazon vert",
       },
       {
         number: "05",
@@ -105,6 +122,8 @@ export const fr: Translations = {
         keywords: ["Workflows connectés", "Intégrations d'outils", "Notifications", "Assistants IA"],
         description:
           "Connecter les outils et automatiser les tâches répétitives pour fiabiliser le fonctionnement de votre activité.",
+        imageAlt:
+          "Une main humaine et une main filaire se serrent sur un schéma géométrique vert et ocre",
       },
     ],
   },
@@ -112,11 +131,23 @@ export const fr: Translations = {
     eyebrow: "Façons de collaborer",
     title: "Trois manières de travailler ensemble.",
     subtitle: "Des points d'entrée adaptés à votre situation, pas des forfaits rigides",
+    headingPlain: "Trois façons de",
+    headingEm: "collaborer",
     currencyNote: "Tarifs indiqués en euros hors taxes. Règlements internationaux acceptés (EUR, USD, FCFA).",
     selectOffer: "Choisir cette formule",
     learnMore: "Voir le détail",
     pricingNote:
       "Les tarifs indiqués sont des prix de départ, et non des forfaits tout compris. Le budget final dépend du périmètre, de la complexité et des livrables nécessaires. Les dépenses publicitaires, abonnements logiciels, licences et autres frais externes sont précisés séparément lorsqu'ils s'appliquent.",
+    recommended: "Recommandé",
+    whatsIncluded: "Ce que cela peut couvrir",
+  },
+  auditSection: {
+    eyebrow: "Première étape sans engagement",
+    headingPlain: "Audit croissance",
+    headingEm: "gratuit",
+    body: "Un diagnostic écrit d'une partie de votre système de croissance, à partir d'informations publiques et de vos réponses. Il identifie les principaux points de friction, propose des actions prioritaires et indique l'offre la plus pertinente.",
+    disclaimer: "Gratuit, avec un nombre de places limité chaque mois. Ce n'est ni un devis, ni une mise en œuvre, ni une garantie de résultat.",
+    cta: "Demander mon audit gratuit",
   },
   form: {
     eyebrow: "Démarrer un projet",

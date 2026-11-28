@@ -6,6 +6,7 @@ import { TealBackground } from "@/components/teal-background";
 import { getPublicAuditCapacity } from "@/lib/audit/audit.functions";
 import type { AuditCapacityStatus } from "@/lib/audit/audit.server";
 import { useI18n } from "@/i18n/context";
+import { absoluteUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/audit/")({
   // Never invent numbers: if the real capacity cannot be loaded, show no counter at all.
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/audit/")({
         property: "og:description",
         content: "Un diagnostic écrit pour identifier précisément où votre activité perd des clients et quoi corriger en premier.",
       },
-      { property: "og:image", content: "/images/audit-showcase.jpg" },
+      { property: "og:image", content: absoluteUrl("/images/audit-showcase.jpg") },
     ],
   }),
   component: AuditLandingPage,

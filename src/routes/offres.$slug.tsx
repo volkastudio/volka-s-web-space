@@ -275,6 +275,7 @@ function OfferPage() {
       {/* ─── Mobile Sticky Bar (appears after the hero) ─── */}
       <div
         aria-hidden={!showStickyBar}
+        {...(!showStickyBar ? { inert: true } : {})}
         className={`fixed bottom-0 inset-x-0 z-40 bg-forest-black/95 backdrop-blur-md border-t border-white/15 px-5 py-3.5 flex items-center justify-between md:hidden transition-transform duration-300 ${
           showStickyBar ? "translate-y-0" : "translate-y-full pointer-events-none"
         }`}

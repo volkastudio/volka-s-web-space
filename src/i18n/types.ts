@@ -10,6 +10,10 @@ export interface Translations {
     studio: string;
     start: string;
     switchLang: string;
+    /** "/offres" link label */
+    offres: string;
+    /** "/audit" link label */
+    audit: string;
   };
   hero: {
     eyebrow: string;
@@ -48,14 +52,25 @@ export interface Translations {
     allCases: string;
     viewProject: string;
     conceptLabel: string;
+    /** Heading on the home cases section — the em part is italic */
+    headingPlain: string;
+    headingEm: string;
   };
   services: {
     eyebrow: string;
     subtitle: string;
+    carouselAriaLabel?: string;
+    carouselPlayLabel?: string;
+    carouselPauseLabel?: string;
+    /** "You don't need to buy everything" tagline */
+    tagline: string;
+    /** Carousel card link label */
+    carouselLinkLabel: string;
     items: {
       number: string;
       title: string;
       description: string;
+      imageAlt?: string;
       keywords?: string[];
     }[];
   };
@@ -63,12 +78,27 @@ export interface Translations {
     eyebrow: string;
     title: string;
     subtitle: string;
+    headingPlain: string;
+    headingEm: string;
     currencyNote: string;
     selectOffer: string;
     /** CTA on home cards — links to the offer detail page */
     learnMore: string;
     /** Note under pricing cards */
     pricingNote: string;
+    /** "Recommandé" badge on the featured card */
+    recommended: string;
+    /** "Ce que cela peut couvrir" / "What this can cover" label */
+    whatsIncluded: string;
+  };
+  /** Free audit teaser section on the home page */
+  auditSection: {
+    eyebrow: string;
+    headingPlain: string;
+    headingEm: string;
+    body: string;
+    disclaimer: string;
+    cta: string;
   };
   form: {
     eyebrow: string;

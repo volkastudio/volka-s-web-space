@@ -10,6 +10,8 @@ export const en: Translations = {
     studio: "Studio",
     start: "Start a project",
     switchLang: "Français",
+    offres: "Services",
+    audit: "Free audit",
   },
   hero: {
     eyebrow: "VOLKA STUDIO · INTEGRATED DIGITAL SOLUTIONS",
@@ -65,11 +67,18 @@ export const en: Translations = {
     allCases: "All case studies",
     viewProject: "View project",
     conceptLabel: "Concept project",
+    headingPlain: "Selected",
+    headingEm: "work",
   },
   services: {
     eyebrow: "Integrated digital solutions",
     subtitle:
       "Connected capabilities brought together to solve business friction and make your growth systems work as one.",
+    carouselAriaLabel: "Our 5 core service pillars",
+    carouselPlayLabel: "Start autoplay",
+    carouselPauseLabel: "Pause autoplay",
+    tagline: "You don't need to work on everything. We start from the problem you have today.",
+    carouselLinkLabel: "Free audit",
     items: [
       {
         number: "01",
@@ -77,6 +86,8 @@ export const en: Translations = {
         keywords: ["Positioning", "Brand Identity", "Messaging", "Consistency"],
         description:
           "Make your value clear — and make sure the way you present your business reflects it.",
+        imageAlt:
+          "A beam of light illuminates a single figure walking across a dark green field",
       },
       {
         number: "02",
@@ -84,6 +95,8 @@ export const en: Translations = {
         keywords: ["Content Strategy", "Social Distribution", "Paid Campaigns", "Performance"],
         description:
           "Reach the people most likely to have a reason to become your customers.",
+        imageAlt:
+          "Overhead view of a monochrome crowd with one figure in warm orange standing out at the center",
       },
       {
         number: "03",
@@ -91,6 +104,8 @@ export const en: Translations = {
         keywords: ["Websites", "Landing Pages", "User Journeys", "Lead Capture"],
         description:
           "Turn interest into a clear next step — an enquiry, a booking or a qualified opportunity.",
+        imageAlt:
+          "Halftone hands reaching across a PROJECT.EXE window frame on a deep forest green background",
       },
       {
         number: "04",
@@ -98,6 +113,8 @@ export const en: Translations = {
         keywords: ["CRM Architecture", "Sales Pipeline", "Follow-up Process", "Deal Workflows"],
         description:
           "Give every opportunity a clear, consistent path from first contact to decision.",
+        imageAlt:
+          "Runner striding forward inside curved lanes on a terracotta track beside dark green turf",
       },
       {
         number: "05",
@@ -105,6 +122,8 @@ export const en: Translations = {
         keywords: ["Connected Workflows", "Tool Integrations", "Notifications", "AI Automation"],
         description:
           "Connect the tools and automate repeatable work so the business runs more reliably.",
+        imageAlt:
+          "Halftone human hand shaking a wireframe hand over orbital schematic lines on deep green",
       },
     ],
   },
@@ -112,11 +131,23 @@ export const en: Translations = {
     eyebrow: "Ways to engage Volka",
     title: "Three ways to work with Volka.",
     subtitle: "Starting points suited to your situation, not fixed packages",
+    headingPlain: "Three ways to",
+    headingEm: "collaborate",
     currencyNote: "Prices shown in euros excluding VAT. International payments accepted (EUR, USD, FCFA).",
     selectOffer: "Select this option",
     learnMore: "See details",
     pricingNote:
       "Prices shown are starting points, not all-inclusive packages. The final investment depends on the scope, complexity and deliverables involved. Advertising spend, software subscriptions, licences and other third-party costs are quoted separately where applicable.",
+    recommended: "Recommended",
+    whatsIncluded: "What this can cover",
+  },
+  auditSection: {
+    eyebrow: "A free first step",
+    headingPlain: "Free growth",
+    headingEm: "audit",
+    body: "A written diagnosis of one part of your growth system, based on public information and your answers. It identifies the main friction points, suggests priority actions, and points to the most relevant way to work together.",
+    disclaimer: "Free, with a limited number of spots each month. It is not a quote, an implementation, or a guarantee of results.",
+    cta: "Request my free audit",
   },
   form: {
     eyebrow: "Start a project",

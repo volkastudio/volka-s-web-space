@@ -1,6 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowUpRight, Check } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Check,
+  Compass,
+  Megaphone,
+  MousePointerClick,
+  Handshake,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
+
+import {
+  FeatureCarousel,
+  type FeatureCarouselItem,
+} from "@/components/ui/feature-carousel";
+import { track } from "@/lib/analytics/tracker";
+
+// Service pillar images (local .webp, lazy-loaded by the carousel)
+import imgPerception from "@/assets/service-perception.webp";
+import imgAcquisition from "@/assets/service-acquisition.webp";
+import imgConversion from "@/assets/service-conversion.webp";
+import imgVentes from "@/assets/service-ventes.webp";
+import imgAutomatisation from "@/assets/service-automatisation.webp";
 
 import { CountUp } from "@/components/count-up";
 import { CurrencySwitcher } from "@/components/currency-switcher";
@@ -42,6 +65,7 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: absoluteUrl("/") },
+      { property: "og:image", content: absoluteUrl("/og-image.jpg") },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     scripts: [
@@ -68,7 +92,55 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-const easeOut = [0.22, 1, 0.36, 1] as [number, number, number, number];
+// Icon map: one icon per pillar, keyed by zero-based index (01→0 … 05→4)
+const SERVICE_ICONS: LucideIcon[] = [
+  Compass,         // 01 Perception  — compass for orientation / direction
+  Megaphone,       // 02 Acquisition — megaphone for reaching an audience
+  MousePointerClick, // 03 Conversion  — click for the decisive action
+  Handshake,       // 04 Ventes       — handshake for a completed deal
+  Workflow,        // 05 Automatisation — workflow for connected steps
+];
+
+// Image map: one local .webp per pillar, keyed by zero-based index
+const SERVICE_IMAGES = [
+  imgPerception,
+  imgAcquisition,
+  imgConversion,
+  imgVentes,
+  imgAutomatisation,
+];
+
+/**
+ * Builds the FeatureCarouselItem[] from i18n service items.
+ * Nothing about services is hardcoded inside the carousel component.
+ */
+function serviceCarouselItems(
+  items: { number: string; title: string; description: string; imageAlt?: string; keywords?: string[] }[],
+  linkLabel: string,
+): FeatureCarouselItem[] {
+  return items.map((item, idx) => {
+    const icon = SERVICE_ICONS[idx] as LucideIcon | undefined;
+    const image = (SERVICE_IMAGES[idx] ?? SERVICE_IMAGES[0]) as string;
+    const result: FeatureCarouselItem = {
+      id: `service-${item.number}`,
+      label: item.title,
+      description: item.description,
+      image,
+      imageAlt: item.imageAlt ?? item.title,
+      link: {
+        to: "/audit",
+        label: linkLabel,
+      },
+    };
+    if (icon !== undefined) {
+      result.icon = icon;
+    }
+    if (item.keywords !== undefined) {
+      result.tags = item.keywords;
+    }
+    return result;
+  });
+}
 
 /** Scroll-arrow: pulses once then settles — no infinite bounce */
 function ScrollArrow({ label }: { label: string }) {
@@ -110,14 +182,9 @@ function Index() {
         <SiteHeader variant="overlay" />
 
         <div className="relative mx-auto flex min-h-svh max-w-7xl flex-col justify-end px-5 pt-28 pb-12 md:px-10 md:pt-36 md:pb-20 lg:px-14">
-          <motion.p
-            className="text-xs font-medium uppercase tracking-[0.24em] text-gold"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3, ease: easeOut }}
-          >
+          <p className="animate-volka-rise text-xs font-medium uppercase tracking-[0.24em] text-gold">
             {t.hero.eyebrow}
-          </motion.p>
+          </p>
 
           {/* Desktop: exactly two lines, a little larger. The size follows the screen width so the
               first line always fits; on phones and tablets the lines wrap naturally. */}
@@ -126,40 +193,19 @@ function Index() {
               className="font-display text-[2.9rem] font-light leading-[1.02] tracking-[-0.025em] sm:text-6xl md:text-7xl lg:text-[clamp(3.25rem,6vw,5.75rem)] text-balance lg:text-wrap"
             >
               {/* Line 1 */}
-              <motion.span
-                className="block overflow-hidden lg:whitespace-nowrap"
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.95, delay: 0.5, ease: easeOut }}
-              >
+              <span className="animate-volka-rise animate-delay-100 block overflow-hidden lg:whitespace-nowrap">
                 {t.hero.titleLine1}
-              </motion.span>
+              </span>
               {/* Line 2 — slightly delayed */}
-              <motion.span
-                className="block overflow-hidden lg:whitespace-nowrap"
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.95, delay: 0.65, ease: easeOut }}
-              >
+              <span className="animate-volka-rise animate-delay-200 block overflow-hidden lg:whitespace-nowrap">
                 <span className="italic text-mint font-light">{t.hero.titleLine2}</span>
-              </motion.span>
+              </span>
             </h1>
           </div>
 
-          <motion.div
-            className="mt-8 border-t border-primary-foreground/25"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 1.1, delay: 0.85, ease: easeOut }}
-            style={{ transformOrigin: "left" }}
-          />
+          <div className="animate-volka-fade animate-delay-350 mt-8 border-t border-primary-foreground/25" />
 
-          <motion.div
-            className="flex flex-col gap-7 pt-7 md:flex-row md:items-end md:justify-between"
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1.0, ease: easeOut }}
-          >
+          <div className="animate-volka-rise animate-delay-350 flex flex-col gap-7 pt-7 md:flex-row md:items-end md:justify-between">
             <div className="flex flex-col gap-5 max-w-xl">
               <p className="text-base font-light leading-relaxed text-primary-foreground/80 md:text-lg">
                 <span className="md:hidden">{t.hero.subtitleShort}</span>
@@ -179,7 +225,7 @@ function Index() {
             <div className="hidden md:block">
               <ScrollArrow label={t.hero.seeApproach} />
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -267,15 +313,8 @@ function Index() {
                   {t.work.eyebrow}
                 </p>
                 <h2 className="mt-3 font-display text-4xl sm:text-5xl md:text-6xl font-light tracking-tight text-balance">
-                  {locale === "fr" ? (
-                    <>
-                      Concepts <span className="italic text-mint font-light">sélectionnés</span>
-                    </>
-                  ) : (
-                    <>
-                      Selected <span className="italic text-mint font-light">work</span>
-                    </>
-                  )}
+                  {t.work.headingPlain}{" "}
+                  <span className="italic text-mint font-light">{t.work.headingEm}</span>
                 </h2>
               </div>
               <Link
@@ -345,49 +384,83 @@ function Index() {
       {/* ─── Services / The 5 Pillars ─── */}
       <section id="services" className="px-5 py-20 md:px-10 md:py-28 lg:px-14">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr]">
-            <Reveal>
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                  {t.services.eyebrow}
-                </p>
-                <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  {t.services.subtitle}
+
+          {/* ── Section heading — full-width above both views ── */}
+          <Reveal>
+            <div className="mb-10 md:mb-12">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                {t.services.eyebrow}
+              </p>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                {t.services.subtitle}
+              </p>
+            </div>
+          </Reveal>
+
+          {/* ── Mobile list (unchanged, hidden from md up) ── */}
+          <div className="md:hidden">
+            {t.services.items.map((item, i) => (
+              <Reveal key={item.number} delay={i * 80}>
+                <article className="grid gap-3 border-t border-border py-7">
+                  <span className="text-xs text-gold font-mono">{item.number}</span>
+                  <div>
+                    <h3 className="font-display text-3xl font-semibold">{item.title}</h3>
+                    {item.keywords && item.keywords.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {item.keywords.map((kw) => (
+                          <span
+                            key={kw}
+                            className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </p>
+                </article>
+              </Reveal>
+            ))}
+            <Reveal delay={400}>
+              <div className="mt-8 border-t border-border pt-6">
+                <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
+                  {t.services.tagline}
                 </p>
               </div>
             </Reveal>
-            <div>
-              {t.services.items.map((item, i) => (
-                <Reveal key={item.number} delay={i * 80}>
-                  <article className="grid gap-3 border-t border-border py-7 md:grid-cols-[70px_1fr_1.3fr] md:gap-6">
-                    <span className="text-xs text-gold font-mono">{item.number}</span>
-                    <div>
-                      <h3 className="font-display text-3xl md:text-4xl font-semibold md:font-bold">{item.title}</h3>
-                      {item.keywords && item.keywords.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {item.keywords.map((kw) => (
-                            <span key={kw} className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                              {kw}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <p className="max-w-md text-sm leading-relaxed text-muted-foreground">{item.description}</p>
-                  </article>
-                </Reveal>
-              ))}
-              <Reveal delay={400}>
-                <div className="mt-8 border-t border-border pt-6">
-                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
-                    {locale === "fr"
-                      ? "Vous n'avez pas besoin de tout acheter. Nous partons du problème que vous avez aujourd'hui."
-                      : "You don't need to buy everything. We start from the problem you have today."}
-                  </p>
-                </div>
-              </Reveal>
-            </div>
           </div>
+
+          {/* ── Tablet + Desktop carousel (hidden below md) ── */}
+          <div className="hidden md:block">
+            <Reveal>
+              <FeatureCarousel
+                items={serviceCarouselItems(t.services.items, t.services.carouselLinkLabel)}
+                ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
+                autoPlayMs={6000}
+                onSelect={(item, index) => {
+                  track("engagement", {
+                    entityType: "general",
+                    entityId: `service-pillar-${index + 1}`,
+                    source: "carousel-chip",
+                    metadata: { pillar: item.id, label: item.label },
+                  });
+                }}
+              />
+            </Reveal>
+
+            {/* "You don't need to buy everything" tagline under carousel */}
+            <Reveal delay={300}>
+              <div className="mt-8 border-t border-border pt-6">
+                <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
+                  {t.services.tagline}
+                </p>
+              </div>
+            </Reveal>
+          </div>
+
         </div>
       </section>
 
@@ -412,15 +485,8 @@ function Index() {
                   {t.offers.eyebrow}
                 </p>
                 <h2 className="mt-3 font-display text-3xl sm:text-4xl md:text-6xl font-light text-paper tracking-tight text-balance">
-                  {locale === "fr" ? (
-                    <>
-                      Trois façons de <span className="italic text-mint font-light">collaborer</span>.
-                    </>
-                  ) : (
-                    <>
-                      Three ways to <span className="italic text-mint font-light">collaborate</span>.
-                    </>
-                  )}
+                  {t.offers.headingPlain}{" "}
+                  <span className="italic text-mint font-light">{t.offers.headingEm}</span>.
                 </h2>
               </div>
               <p className="text-xs font-mono uppercase tracking-[0.16em] text-paper/60">
@@ -457,7 +523,7 @@ function Index() {
                       </span>
                       {isFeatured && (
                         <span className="rounded-sm border border-mint/30 bg-mint/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-mint">
-                          {locale === "fr" ? "Recommandé" : "Recommended"}
+                          {t.offers.recommended}
                         </span>
                       )}
                     </div>
@@ -497,7 +563,7 @@ function Index() {
                     {/* Key inclusions preview */}
                     <div className="my-5 hidden space-y-2 border-t border-paper/15 pt-4 md:block">
                       <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-paper/50">
-                        {locale === "fr" ? "Ce que cela peut couvrir" : "What this can cover"}
+                        {t.offers.whatsIncluded}
                       </p>
                       <ul className="space-y-2">
                         {localized.includes.slice(0, 3).map((item, itemIdx) => (
@@ -553,34 +619,23 @@ function Index() {
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-gold">
-                  {locale === "fr" ? "Première étape sans engagement" : "A free first step"}
+                  {t.auditSection.eyebrow}
                 </p>
                 <h2 className="mt-3 font-display text-3xl sm:text-4xl font-light md:text-5xl text-primary">
-                  {locale === "fr" ? (
-                    <>
-                      Audit croissance <span className="italic text-primary font-light">gratuit</span>.
-                    </>
-                  ) : (
-                    <>
-                      Free growth <span className="italic text-primary font-light">audit</span>.
-                    </>
-                  )}
+                  {t.auditSection.headingPlain}{" "}
+                  <span className="italic text-primary font-light">{t.auditSection.headingEm}</span>.
                 </h2>
                 <p className="mt-4 text-sm md:text-base leading-relaxed text-muted-foreground">
-                  {locale === "fr"
-                    ? "Un diagnostic écrit d'une partie de votre système de croissance, à partir d'informations publiques et de vos réponses. Il identifie les principaux points de friction, propose des actions prioritaires et indique l'offre la plus pertinente."
-                    : "A written diagnosis of one part of your growth system, based on public information and your answers. It identifies the main friction points, suggests priority actions, and points to the most relevant way to work together."}
+                  {t.auditSection.body}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground/75">
-                  {locale === "fr"
-                    ? "Gratuit, avec un nombre de places limité chaque mois. Ce n'est ni un devis, ni une mise en œuvre, ni une garantie de résultat."
-                    : "Free, with a limited number of spots each month. It is not a quote, an implementation, or a guarantee of results."}
+                  {t.auditSection.disclaimer}
                 </p>
               </div>
               <div className="shrink-0">
                 <Button asChild className="w-full sm:w-auto rounded-sm bg-ochre px-8 py-3.5 text-forest-black font-semibold hover:bg-ochre/90 shadow-md border-none min-h-12 inline-flex items-center justify-center gap-2">
                   <Link to="/audit">
-                    <span>{locale === "fr" ? "Demander mon audit gratuit" : "Request my free audit"}</span>
+                    <span>{t.auditSection.cta}</span>
                     <ArrowUpRight className="size-4" />
                   </Link>
                 </Button>
