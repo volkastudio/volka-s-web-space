@@ -36,5 +36,29 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    files: ["src/routes/**/*.{ts,tsx}", "src/lib/**/*.functions.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["*.server", "*.server.*", "**/*.server", "**/*.server.*"],
+              message:
+                "Server-only modules (*.server.ts) must be dynamically imported inside handlers, never statically imported in routes or *.functions.ts.",
+              allowTypeImports: true,
+            },
+            {
+              group: ["@/integrations/supabase/client.server"],
+              message:
+                "supabaseAdmin (client.server) must be dynamically imported inside handlers, never statically imported in routes or *.functions.ts.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
   eslintPluginPrettier,
 );

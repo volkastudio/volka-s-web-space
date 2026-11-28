@@ -61,16 +61,17 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      if (data) {
+      const validRoles: ReadonlySet<string> = new Set<AdminRole>(["owner", "sales", "editor"]);
+      if (data && data.role && validRoles.has(data.role)) {
         setUser(currentUser);
         setIsAdmin(true);
-        setRole((data.role as AdminRole) || "owner");
+        setRole(data.role as AdminRole);
         setError(null);
       } else {
         setUser(currentUser);
         setIsAdmin(false);
         setRole(null);
-        setError("Your account does not have administrator privileges.");
+        setError("Your account does not have valid administrator privileges.");
       }
     } catch (err) {
       console.error("[AdminAuth] Unexpected check error:", err);

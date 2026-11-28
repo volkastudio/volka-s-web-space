@@ -71,35 +71,22 @@ export const Route = createFileRoute("/admin/instagram")({
       { title: "Automatisation Instagram — Volka Studio Admin" },
     ],
   }),
-  loader: async () => {
-    const [connection, automations, productsRes] = await Promise.all([
-      getIgConnectionStatus(),
-      listIgAutomations(),
-      getAdminProducts().catch(() => []),
-    ]);
-
-    return {
-      connection,
-      automations,
-      products: Array.isArray(productsRes) ? productsRes : [],
-    };
-  },
   component: AdminInstagramPage,
 });
 
 type TabType = "automations" | "simulator" | "events" | "contacts" | "settings";
 
 function AdminInstagramPage() {
-  const loaderData = Route.useLoaderData();
   const { role } = useAdminAuth();
 
   // Tabs
   const [activeTab, setActiveTab] = React.useState<TabType>("automations");
 
   // State
-  const [connection, setConnection] = React.useState<IgConnectionPublic | null>(loaderData.connection);
-  const [automations, setAutomations] = React.useState<IgAutomationWithTargets[]>(loaderData.automations);
-  const products = loaderData.products;
+  const [connection, setConnection] = React.useState<IgConnectionPublic | null>(null);
+  const [automations, setAutomations] = React.useState<IgAutomationWithTargets[]>([]);
+  const [products, setProducts] = React.useState<{ id: string; slug: string; title: string }[]>([]);
+  const [initialLoading, setInitialLoading] = React.useState(true);
 
   // Events state
   const [events, setEvents] = React.useState<IgEventRow[]>([]);
@@ -129,13 +116,52 @@ function AdminInstagramPage() {
   const [pickerLoading, setPickerLoading] = React.useState(false);
 
   // Connection settings form
-  const [connIgUserId, setConnIgUserId] = React.useState(connection?.igUserId || "");
-  const [connPageId, setConnPageId] = React.useState(connection?.pageId || "");
-  const [connUsername, setConnUsername] = React.useState(connection?.username || "");
+  const [connIgUserId, setConnIgUserId] = React.useState("");
+  const [connPageId, setConnPageId] = React.useState("");
+  const [connUsername, setConnUsername] = React.useState("");
   const [connAccessToken, setConnAccessToken] = React.useState("");
-  const [connDailyCap, setConnDailyCap] = React.useState(connection?.dailyCap || 200);
+  const [connDailyCap, setConnDailyCap] = React.useState(200);
   const [connSaving, setConnSaving] = React.useState(false);
   const [connTesting, setConnTesting] = React.useState(false);
+
+  // Load initial Instagram configuration client-side once owner role is verified
+  React.useEffect(() => {
+    if (role !== "owner") {
+      if (role) setInitialLoading(false);
+      return;
+    }
+
+    let mounted = true;
+    setInitialLoading(true);
+    Promise.all([
+      getIgConnectionStatus(),
+      listIgAutomations(),
+      getAdminProducts().catch(() => []),
+    ])
+      .then(([conn, autos, prods]) => {
+        if (!mounted) return;
+        setConnection(conn);
+        setConnIgUserId(conn?.igUserId || "");
+        setConnPageId(conn?.pageId || "");
+        setConnUsername(conn?.username || "");
+        setConnDailyCap(conn?.dailyCap || 200);
+        setAutomations(autos);
+        setProducts(Array.isArray(prods) ? prods : []);
+        setInitialLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!mounted) return;
+        setToastMessage({
+          text: err instanceof Error ? err.message : "Erreur de chargement Instagram",
+          type: "error",
+        });
+        setInitialLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [role]);
 
   // Auto dismiss toast
   React.useEffect(() => {
@@ -147,24 +173,6 @@ function AdminInstagramPage() {
   const showToast = (text: string, type: "success" | "error" | "info" = "success") => {
     setToastMessage({ text, type });
   };
-
-  // Restrict to owner role per D12 and plan specification
-  if (role && role !== "owner") {
-    return (
-      <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
-        <div className="inline-flex size-12 items-center justify-center rounded-full bg-terracotta/10 text-terracotta">
-          <Shield className="size-6" />
-        </div>
-        <h1 className="font-display text-2xl font-light text-forest-black">
-          Accès Réservé au Propriétaire
-        </h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Le module d'automatisation Instagram et la gestion des jetons Meta sont
-          exclusivement réservés au compte Propriétaire du studio.
-        </p>
-      </div>
-    );
-  }
 
   // Load events when switching to events tab
   const refreshEvents = React.useCallback(async () => {
@@ -188,10 +196,10 @@ function AdminInstagramPage() {
   }, [eventFilterStatus, eventSearch]);
 
   React.useEffect(() => {
-    if (activeTab === "events") {
+    if (role === "owner" && activeTab === "events") {
       refreshEvents();
     }
-  }, [activeTab, refreshEvents]);
+  }, [role, activeTab, refreshEvents]);
 
   // Load contacts when switching to contacts tab
   const refreshContacts = React.useCallback(async () => {
@@ -205,10 +213,39 @@ function AdminInstagramPage() {
   }, []);
 
   React.useEffect(() => {
-    if (activeTab === "contacts") {
+    if (role === "owner" && activeTab === "contacts") {
       refreshContacts();
     }
-  }, [activeTab, refreshContacts]);
+  }, [role, activeTab, refreshContacts]);
+
+  // Restrict to owner role per D12 and plan specification
+  if (role && role !== "owner") {
+    return (
+      <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
+        <div className="inline-flex size-12 items-center justify-center rounded-full bg-terracotta/10 text-terracotta">
+          <Shield className="size-6" />
+        </div>
+        <h1 className="font-display text-2xl font-light text-forest-black">
+          Accès Réservé au Propriétaire
+        </h1>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Le module d'automatisation Instagram et la gestion des jetons Meta sont
+          exclusivement réservés au compte Propriétaire du studio.
+        </p>
+      </div>
+    );
+  }
+
+  if (initialLoading) {
+    return (
+      <div className="p-8 max-w-2xl mx-auto text-center">
+        <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+          <RefreshCw className="size-4 animate-spin text-gold" />
+          <span>Chargement du module Instagram...</span>
+        </div>
+      </div>
+    );
+  }
 
   // Handle Master Pause Toggle
   const handleTogglePause = async () => {

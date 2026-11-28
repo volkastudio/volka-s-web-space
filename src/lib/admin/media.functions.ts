@@ -1,6 +1,6 @@
 // Server-only logic for the Médiathèque admin (/admin/media)
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
 import { z } from "zod";
 import { getMediaUrl } from "@/lib/case-study-schema";
 
@@ -158,9 +158,15 @@ export const deleteMediaFile = createServerFn({ method: "POST" })
   .validator((data: { path: string }) =>
     z.object({ path: z.string().min(1) }).parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.storage.from("media").remove([data.path]);
     if (error) throw new Error(error.message);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "media.delete",
+      entity: "storage.objects",
+      entityId: data.path,
+    });
     return { success: true as const };
   });

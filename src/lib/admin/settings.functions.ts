@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth, logAdminAction } from "@/integrations/supabase/admin-middleware";
-import type { Database, Json } from "@/integrations/supabase/types";
+import { requireOwnerAuth, logAdminAction } from "@/integrations/supabase/admin-middleware";
+import type { Database } from "@/integrations/supabase/types";
 
 export type SiteSettingPrimitive = string | number | boolean | null;
 export type SiteSettingValue = Record<string, SiteSettingPrimitive>;
@@ -30,7 +30,7 @@ export const getPublicSiteSettings = createServerFn({ method: "GET" })
   });
 
 export const getAdminSiteSettings = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireOwnerAuth])
   .validator((data: { key: string }) => z.object({ key: z.string().min(1) }).parse(data))
   .handler(async ({ data: input }): Promise<SiteSettingValue | null> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -50,7 +50,7 @@ export const getAdminSiteSettings = createServerFn({ method: "GET" })
   });
 
 export const updateAdminSiteSettings = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireOwnerAuth])
   .validator(
     (data: { key: string; value: SiteSettingValue }) =>
       z

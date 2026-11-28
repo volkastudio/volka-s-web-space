@@ -30,7 +30,16 @@ export const adminSignIn = createServerFn({ method: "POST" })
       ]);
 
     const request = getRequest();
-    const salt = process.env["SECRET_SALT"] || "fallback_salt_volka";
+    const envSalt = process.env["SECRET_SALT"];
+    if (!envSalt) {
+      await logSecurityEvent({
+        type: "salt_missing",
+        severity: "warning",
+        path: "/admin/login",
+        details: { note: "SECRET_SALT missing in environment during adminSignIn" },
+      });
+    }
+    const salt = envSalt ?? (process.env["NODE_ENV"] === "production" ? "" : "dev-salt-volka");
     const ip = getClientIp(request.headers);
     const ipHash = await hashIp(ip, salt);
     const emailHash = await hashIdentifier(email, salt);

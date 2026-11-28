@@ -39,9 +39,6 @@ export const Route = createFileRoute("/admin/sales/sequences")({
       { title: "Séquences de Suivi Acheteurs — Volka Studio Admin" },
     ],
   }),
-  loader: async () => {
-    return await getAdminSequences();
-  },
   component: AdminSalesSequencesPage,
 });
 
@@ -121,31 +118,46 @@ Durock — Volka Studio`,
 ];
 
 function AdminSalesSequencesPage() {
-  const loaderData = Route.useLoaderData() as {
-    sequences: SequenceItem[];
-    stats: { scheduled: number; sent: number; suppressed: number };
-  };
+  const [sequences, setSequences] = React.useState<SequenceItem[]>([
+    {
+      id: "default-seq-id",
+      key: "buyer-followup-default",
+      name: "Suivi acheteur standard (J+3, J+10, J+21)",
+      scope: { all_products: true },
+      active: false,
+      email_sequence_steps: DEFAULT_STEPS,
+    },
+  ]);
+  const [steps, setSteps] = React.useState<SequenceStep[]>(DEFAULT_STEPS);
+  const [stats, setStats] = React.useState<{ scheduled: number; sent: number; suppressed: number }>({
+    scheduled: 0,
+    sent: 0,
+    suppressed: 0,
+  });
 
-  const [sequences, setSequences] = React.useState<SequenceItem[]>(
-    loaderData.sequences?.length
-      ? loaderData.sequences
-      : [
-          {
-            id: "default-seq-id",
-            key: "buyer-followup-default",
-            name: "Suivi acheteur standard (J+3, J+10, J+21)",
-            scope: { all_products: true },
-            active: false,
-            email_sequence_steps: DEFAULT_STEPS,
-          },
-        ]
-  );
-
-  const [steps, setSteps] = React.useState<SequenceStep[]>(
-    sequences[0]?.email_sequence_steps?.length
-      ? sequences[0].email_sequence_steps
-      : DEFAULT_STEPS
-  );
+  React.useEffect(() => {
+    let mounted = true;
+    getAdminSequences()
+      .then((res) => {
+        if (!mounted) return;
+        const loaded = (res.sequences ?? []) as unknown as SequenceItem[];
+        if (loaded.length > 0) {
+          setSequences(loaded);
+          if (loaded[0]?.email_sequence_steps?.length) {
+            setSteps(loaded[0].email_sequence_steps);
+          }
+        }
+        if (res.stats) {
+          setStats(res.stats);
+        }
+      })
+      .catch(() => {
+        // Keep default fallback steps on error
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const [editingStepId, setEditingStepId] = React.useState<string | null>(null);
   const [draftStep, setDraftStep] = React.useState<SequenceStep | null>(null);
@@ -321,7 +333,7 @@ function AdminSalesSequencesPage() {
             Emails délivrés / programmés
           </span>
           <span className="text-lg font-bold text-forest-black mt-0.5 block">
-            {loaderData.stats?.sent ?? 0} envoyés · {loaderData.stats?.scheduled ?? 0} prévus
+            {stats.sent} envoyés · {stats.scheduled} prévus
           </span>
         </div>
 
@@ -330,7 +342,7 @@ function AdminSalesSequencesPage() {
             Suppression list (D24)
           </span>
           <span className="text-lg font-bold text-forest-black mt-0.5 block">
-            {loaderData.stats?.suppressed ?? 0} désabonnement(s)
+            {stats.suppressed} désabonnement(s)
           </span>
         </div>
       </div>

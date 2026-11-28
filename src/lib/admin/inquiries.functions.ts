@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
 type InquiryRow = Database["public"]["Tables"]["project_inquiries"]["Row"];
@@ -109,7 +109,7 @@ export const updateInquiry = createServerFn({ method: "POST" })
         })
         .parse(data),
   )
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const patch: Partial<Database["public"]["Tables"]["project_inquiries"]["Update"]> = {};
@@ -127,6 +127,17 @@ export const updateInquiry = createServerFn({ method: "POST" })
       console.error("[updateInquiry] Error:", error.message);
       throw new Error(`Failed to update inquiry: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "inquiry.update",
+      entity: "project_inquiries",
+      entityId: input.id,
+      diff: {
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.internal_notes !== undefined ? { notesUpdated: true } : {}),
+      },
+    });
 
     return data as InquiryRow;
   });
@@ -154,7 +165,7 @@ function formatInquiryPayload(inquiry: InquiryRow) {
 export const resendInquiryNotification = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const [{ supabaseAdmin }, { sendInternalNotification }] = await Promise.all([
       import("@/integrations/supabase/client.server"),
       import("@/lib/mailer.server"),
@@ -182,6 +193,14 @@ export const resendInquiryNotification = createServerFn({ method: "POST" })
       })
       .eq("id", inquiry.id);
 
+    await logAdminAction({
+      actorId: context.userId,
+      action: "inquiry.resend_notification",
+      entity: "project_inquiries",
+      entityId: inquiry.id,
+      diff: { success: result.success },
+    });
+
     return {
       notified: result.success,
       errors: result.error ? [result.error] : [],
@@ -192,7 +211,7 @@ export const resendInquiryNotification = createServerFn({ method: "POST" })
 export const resendInquiryAutoReply = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const [{ supabaseAdmin }, { sendAutoReply }] = await Promise.all([
       import("@/integrations/supabase/client.server"),
       import("@/lib/mailer.server"),
@@ -210,6 +229,14 @@ export const resendInquiryAutoReply = createServerFn({ method: "POST" })
 
     const payload = formatInquiryPayload(inquiry);
     const result = await sendAutoReply(payload, inquiry.id);
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "inquiry.resend_autoreply",
+      entity: "project_inquiries",
+      entityId: inquiry.id,
+      diff: { success: result.success },
+    });
 
     return {
       success: result.success,

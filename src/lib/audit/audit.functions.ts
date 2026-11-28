@@ -1,17 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
 import {
-  getAuditCapacityStatus,
-  submitAuditRequest,
-  verifyAuditEmail,
-  getAdminAuditsList,
-  getAdminAuditById,
-  updateAdminAuditStatus,
-  updateAuditSettings,
-  type AuditCapacityStatus,
-  type AuditStatus,
-} from "./audit.server";
+  logAdminAction,
+  requireAdminAuth,
+  requireOwnerAuth,
+} from "@/integrations/supabase/admin-middleware";
+import type { AuditCapacityStatus, AuditStatus } from "./audit.server";
 
 function getClientIp(headers: Headers): string | undefined {
   const forwarded = headers.get("x-forwarded-for");
@@ -31,6 +25,7 @@ function getClientIp(headers: Headers): string | undefined {
  */
 export const getPublicAuditCapacity = createServerFn({ method: "GET" })
   .handler(async (): Promise<AuditCapacityStatus> => {
+    const { getAuditCapacityStatus } = await import("./audit.server");
     return await getAuditCapacityStatus();
   });
 
@@ -51,6 +46,7 @@ export const submitAuditForm = createServerFn({ method: "POST" })
       // Ignore if server context not available
     }
 
+    const { submitAuditRequest } = await import("./audit.server");
     return await submitAuditRequest(data, clientIp);
   });
 
@@ -68,6 +64,7 @@ export const verifyAuditTokenAction = createServerFn({ method: "POST" })
     company?: string;
     track?: string;
   }> => {
+    const { verifyAuditEmail } = await import("./audit.server");
     return await verifyAuditEmail(data.token);
   });
 
@@ -87,6 +84,7 @@ export const getAdminAudits = createServerFn({ method: "GET" })
       .parse(data || {})
   )
   .handler(async ({ data }) => {
+    const { getAdminAuditsList } = await import("./audit.server");
     return await getAdminAuditsList(data);
   });
 
@@ -113,15 +111,27 @@ export const updateAdminAudit = createServerFn({ method: "POST" })
         })
         .parse(data)
   )
-  .handler(async ({ data }) => {
-    return await updateAdminAuditStatus(data);
+  .handler(async ({ data, context }) => {
+    const { updateAdminAuditStatus } = await import("./audit.server");
+    const updated = await updateAdminAuditStatus(data);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "audit.update",
+      entity: "audit_requests",
+      entityId: data.id,
+      diff: {
+        ...(data.status !== undefined ? { status: data.status } : {}),
+        ...(data.markSent !== undefined ? { markSent: data.markSent } : {}),
+      },
+    });
+    return updated;
   });
 
 /**
- * Admin: update capacity and delivery settings for /audit offer.
+ * Owner: update capacity and delivery settings for /audit offer.
  */
 export const saveAdminAuditSettings = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireOwnerAuth])
   .validator(
     (data: {
       capacity_per_month?: number;
@@ -136,12 +146,21 @@ export const saveAdminAuditSettings = createServerFn({ method: "POST" })
         })
         .parse(data)
   )
-  .handler(async ({ data }): Promise<AuditCapacityStatus> => {
+  .handler(async ({ data, context }): Promise<AuditCapacityStatus> => {
+    const { updateAuditSettings } = await import("./audit.server");
     const patch: { capacity_per_month?: number; delivery_working_days?: number; is_open?: boolean } = {};
     if (data.capacity_per_month !== undefined) patch.capacity_per_month = data.capacity_per_month;
     if (data.delivery_working_days !== undefined) patch.delivery_working_days = data.delivery_working_days;
     if (data.is_open !== undefined) patch.is_open = data.is_open;
-    return await updateAuditSettings(patch);
+    const result = await updateAuditSettings(patch);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "audit.settings.update",
+      entity: "site_settings",
+      entityId: "audit",
+      diff: patch,
+    });
+    return result;
   });
 
 /**
@@ -153,6 +172,7 @@ export const getAdminAudit = createServerFn({ method: "GET" })
     z.object({ id: z.string().uuid() }).parse(data)
   )
   .handler(async ({ data }) => {
+    const { getAdminAuditById } = await import("./audit.server");
     return await getAdminAuditById(data.id);
   });
 

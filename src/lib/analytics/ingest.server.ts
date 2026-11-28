@@ -116,7 +116,10 @@ export async function handleAnalyticsIngest(request: Request): Promise<Response>
     if (!isBotUserAgent(userAgent)) {
       try {
         const todayStr = new Date().toISOString().slice(0, 10);
-        const salt = process.env["SECRET_SALT"] || process.env["ANALYTICS_SALT"] || "volka-salt-default";
+        const salt =
+          process.env["SECRET_SALT"] ||
+          process.env["ANALYTICS_SALT"] ||
+          (process.env["NODE_ENV"] === "production" ? "" : "dev-analytics-salt");
         const visitorHash = await computeDailyVisitorHash(ip, userAgent, todayStr, salt);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -179,7 +182,10 @@ export async function handleAnalyticsIngest(request: Request): Promise<Response>
   }
 
   const ip = getClientIp(headers);
-  const salt = process.env["SECRET_SALT"] || process.env["ANALYTICS_SALT"] || "volka-salt-default";
+  const salt =
+    process.env["SECRET_SALT"] ||
+    process.env["ANALYTICS_SALT"] ||
+    (process.env["NODE_ENV"] === "production" ? "" : "dev-analytics-salt");
   const todayStr = new Date().toISOString().slice(0, 10);
   const visitorHash = await computeDailyVisitorHash(ip, userAgent, todayStr, salt);
 

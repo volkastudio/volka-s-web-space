@@ -1,18 +1,8 @@
-import { createMiddleware, createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireSalesAuth } from "@/integrations/supabase/admin-middleware";
 import type { MailDetail, MailListItem } from "@/lib/admin/mail.server";
-
-/** The studio mailbox holds client conversations: owner and sales only, never the editor role. */
-const requireMailAccess = createMiddleware({ type: "function" })
-  .middleware([requireAdminAuth])
-  .server(async ({ next, context }) => {
-    if (context.adminRole === "editor") {
-      throw new Error("Forbidden: la messagerie est réservée aux rôles Propriétaire et Commercial.");
-    }
-    return next({ context });
-  });
 
 /** The brief (project_inquiries row) that belongs to the person writing. Only what the inbox needs. */
 export type LinkedBrief = {
@@ -77,7 +67,7 @@ async function findBriefsByEmail(emails: string[]): Promise<Map<string, LinkedBr
 // ─── Inbox list ─────────────────────────────────────────────────────────────
 
 export const listMailInbox = createServerFn({ method: "GET" })
-  .middleware([requireMailAccess])
+  .middleware([requireSalesAuth])
   .validator((data?: { page?: number; search?: string; unreadOnly?: boolean }) =>
     z
       .object({
@@ -125,7 +115,7 @@ export const listMailInbox = createServerFn({ method: "GET" })
 // ─── Unread badge ───────────────────────────────────────────────────────────
 
 export const getMailUnreadCount = createServerFn({ method: "GET" })
-  .middleware([requireMailAccess])
+  .middleware([requireSalesAuth])
   .handler(async (): Promise<{ configured: boolean; unread: number }> => {
     const mail = await import("@/lib/admin/mail.server");
     if (!mail.isMailboxConfigured()) return { configured: false, unread: 0 };
@@ -144,7 +134,7 @@ export type MailMessageResult =
   | { ok: false; error: string };
 
 export const getMailMessage = createServerFn({ method: "GET" })
-  .middleware([requireMailAccess])
+  .middleware([requireSalesAuth])
   .validator((data: { uid: number }) => z.object({ uid: z.number().int().min(1) }).parse(data))
   .handler(async ({ data }): Promise<MailMessageResult> => {
     const mail = await import("@/lib/admin/mail.server");
@@ -175,7 +165,7 @@ export const getMailMessage = createServerFn({ method: "GET" })
   });
 
 export const setMailSeen = createServerFn({ method: "POST" })
-  .middleware([requireMailAccess])
+  .middleware([requireSalesAuth])
   .validator((data: { uid: number; seen: boolean }) =>
     z.object({ uid: z.number().int().min(1), seen: z.boolean() }).parse(data),
   )
@@ -192,7 +182,7 @@ export const setMailSeen = createServerFn({ method: "POST" })
 // ─── Reply ──────────────────────────────────────────────────────────────────
 
 export const replyToMail = createServerFn({ method: "POST" })
-  .middleware([requireMailAccess])
+  .middleware([requireSalesAuth])
   .validator(
     (data: {
       to: string;

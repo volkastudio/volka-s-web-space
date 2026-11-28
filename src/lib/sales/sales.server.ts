@@ -1,8 +1,39 @@
 // Server-side logic for Phase 14: Digital Sales Pages, Regions & Buyers
+import crypto from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { z } from "zod";
 import { hashIdentifier } from "@/lib/admin/security.server";
 import { resolvePageConfig, type SalesPageConfig } from "./sales-config";
+
+const UNSUBSCRIBE_WINDOW_MS = 60 * 60 * 1000;
+const UNSUBSCRIBE_MAX_PER_HOUR = 5;
+const unsubscribeRateMap = new Map<string, number[]>();
+
+export function createUnsubscribeToken(email: string, secretSalt?: string): string {
+  const salt = secretSalt ?? process.env["SECRET_SALT"] ?? "";
+  if (!salt) return "";
+  return crypto
+    .createHmac("sha256", salt)
+    .update(email.trim().toLowerCase(), "utf8")
+    .digest("hex");
+}
+
+export function verifyUnsubscribeToken(
+  email: string,
+  token: string,
+  secretSalt?: string,
+): boolean {
+  const expected = createUnsubscribeToken(email, secretSalt);
+  if (!expected || !token) return false;
+  try {
+    const expectedBuf = Buffer.from(expected, "hex");
+    const receivedBuf = Buffer.from(token.trim(), "hex");
+    if (expectedBuf.length !== receivedBuf.length) return false;
+    return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+  } catch {
+    return false;
+  }
+}
 
 // Tables/columns added after the last Supabase type generation (page_config, product_contacts).
 // Regenerate src/integrations/supabase/types.ts to drop this loose handle.
@@ -726,8 +757,26 @@ Se désabonner : ${siteUrl}/sales/unsubscribe?test=true
 /**
  * Public: suppress an email address (one-click unsubscribe per D24).
  */
-export async function suppressEmail(email: string, reason = "unsubscribe") {
+export async function suppressEmail(
+  email: string,
+  reason = "unsubscribe",
+  clientIp?: string,
+) {
   const normalized = email.toLowerCase().trim();
+
+  if (clientIp && reason === "unsubscribe") {
+    const salt = process.env["SECRET_SALT"] || "";
+    const key = salt ? await hashIdentifier(clientIp, salt) : clientIp;
+    const now = Date.now();
+    const windowStart = now - UNSUBSCRIBE_WINDOW_MS;
+    const recent = (unsubscribeRateMap.get(key) ?? []).filter((t) => t > windowStart);
+    if (recent.length >= UNSUBSCRIBE_MAX_PER_HOUR) {
+      throw new Error("Trop de demandes de désabonnement. Veuillez réessayer plus tard.");
+    }
+    recent.push(now);
+    unsubscribeRateMap.set(key, recent);
+  }
+
   const validReason = (["unsubscribe", "bounce", "complaint", "manual"].includes(reason)
     ? reason
     : "unsubscribe") as "unsubscribe" | "bounce" | "complaint" | "manual";

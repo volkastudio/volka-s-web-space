@@ -82,7 +82,8 @@ export default {
         }
         if (request.method === "POST") {
           const { handleWebhookPost } = await import("./lib/instagram/webhook.server");
-          return await handleWebhookPost(request);
+          const waitUntil = (ctx as { waitUntil?: (p: Promise<unknown>) => void } | undefined)?.waitUntil;
+          return await handleWebhookPost(request, waitUntil?.bind(ctx));
         }
         return new Response("Method Not Allowed", { status: 405 });
       }

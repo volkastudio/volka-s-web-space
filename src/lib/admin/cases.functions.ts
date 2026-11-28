@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
 import { caseStudySchema, type CaseStudyInput, type CaseStudyRecord } from "@/lib/case-study-schema";
 
 export const getAdminCasesStats = createServerFn({ method: "GET" })
@@ -82,7 +82,7 @@ export const getAdminCase = createServerFn({ method: "GET" })
 export const saveCase = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: unknown) => caseStudySchema.parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const validated = input as CaseStudyInput;
 
@@ -136,6 +136,14 @@ export const saveCase = createServerFn({ method: "POST" })
         throw new Error(`Failed to update case study: ${error.message}`);
       }
 
+      await logAdminAction({
+        actorId: context.userId,
+        action: "case.update",
+        entity: "case_studies",
+        entityId: validated.id,
+        diff: { slug: validated.slug, status: validated.status },
+      });
+
       return data as unknown as CaseStudyRecord;
     } else {
       // Insert
@@ -166,6 +174,14 @@ export const saveCase = createServerFn({ method: "POST" })
         throw new Error(`Failed to create case study: ${error.message}`);
       }
 
+      await logAdminAction({
+        actorId: context.userId,
+        action: "case.create",
+        entity: "case_studies",
+        entityId: data.id,
+        diff: { slug: validated.slug, status: validated.status },
+      });
+
       return data as unknown as CaseStudyRecord;
     }
   });
@@ -173,7 +189,7 @@ export const saveCase = createServerFn({ method: "POST" })
 export const deleteCase = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin
@@ -185,6 +201,13 @@ export const deleteCase = createServerFn({ method: "POST" })
       console.error("[deleteCase] Error:", error.message);
       throw new Error(`Failed to delete case study: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "case.delete",
+      entity: "case_studies",
+      entityId: input.id,
+    });
 
     return { ok: true as const };
   });
@@ -203,7 +226,7 @@ export const reorderCases = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Update each case's sort_order
@@ -218,6 +241,13 @@ export const reorderCases = createServerFn({ method: "POST" })
       }
     }
 
+    await logAdminAction({
+      actorId: context.userId,
+      action: "case.reorder",
+      entity: "case_studies",
+      diff: { count: input.items.length },
+    });
+
     return { ok: true as const };
   });
 
@@ -231,7 +261,7 @@ export const setCaseStatus = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const now = new Date().toISOString();
@@ -252,6 +282,14 @@ export const setCaseStatus = createServerFn({ method: "POST" })
       console.error("[setCaseStatus] Error:", error.message);
       throw new Error(`Failed to change status: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "case.status",
+      entity: "case_studies",
+      entityId: input.id,
+      diff: { status: input.status },
+    });
 
     return data as unknown as CaseStudyRecord;
   });
@@ -301,7 +339,7 @@ export const setFeatured = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data, error } = await supabaseAdmin
@@ -315,6 +353,14 @@ export const setFeatured = createServerFn({ method: "POST" })
       console.error("[setFeatured] Error:", error.message);
       throw new Error(`Failed to update featured status: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "case.featured",
+      entity: "case_studies",
+      entityId: input.id,
+      diff: { featured: input.featured },
+    });
 
     return data as unknown as CaseStudyRecord;
   });

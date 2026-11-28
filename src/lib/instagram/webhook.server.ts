@@ -81,13 +81,19 @@ export function handleWebhookChallenge(url: URL): Response {
  * 4. Responds 200 OK immediately.
  * 5. Processes each event asynchronously.
  */
-export async function handleWebhookPost(request: Request): Promise<Response> {
+export async function handleWebhookPost(
+  request: Request,
+  waitUntil?: (promise: Promise<unknown>) => void,
+): Promise<Response> {
   const rawBody = await request.text();
   const signature = request.headers.get("x-hub-signature-256");
 
-  // In production, signature verification is mandatory.
-  // In development, if IG_APP_SECRET is not configured yet, log a warning but proceed.
+  // Signature verification is mandatory in production and whenever IG_APP_SECRET is set.
   const appSecret = process.env["IG_APP_SECRET"];
+  if (!appSecret && process.env["NODE_ENV"] === "production") {
+    console.error("[IG Webhook] IG_APP_SECRET is missing in production; rejecting webhook.");
+    return new Response("Webhook secret not configured", { status: 500 });
+  }
   if (appSecret) {
     const isValid = verifyWebhookSignature(rawBody, signature, appSecret);
     if (!isValid) {
@@ -181,12 +187,16 @@ export async function handleWebhookPost(request: Request): Promise<Response> {
     }
   }
 
-  // Process queued events asynchronously in background
+  // Process queued events in background (using waitUntil on serverless runtimes when available)
   if (eventIdsToProcess.length > 0) {
-    // Launch non-blocking processing
-    Promise.allSettled(eventIdsToProcess.map((id) => processIgEvent(id))).catch((err) => {
-      console.error("[IG Webhook] Background event processing error:", err);
-    });
+    const work = Promise.allSettled(eventIdsToProcess.map((id) => processIgEvent(id))).catch(
+      (err) => {
+        console.error("[IG Webhook] Background event processing error:", err);
+      },
+    );
+    if (waitUntil) {
+      waitUntil(work);
+    }
   }
 
   // Immediate 200 response to Meta

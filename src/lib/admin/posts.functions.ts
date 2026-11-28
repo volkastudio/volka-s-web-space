@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
 import { postSchema, type PostInput, type PostRecord } from "@/lib/post-schema";
 import { initialPosts } from "@/data/posts";
 
@@ -55,7 +55,7 @@ export const getAdminPost = createServerFn({ method: "GET" })
 export const savePost = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: unknown) => postSchema.parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const validated = input as PostInput;
 
@@ -100,6 +100,13 @@ export const savePost = createServerFn({ method: "POST" })
       if (error) {
         throw new Error(`Failed to update post: ${error.message}`);
       }
+      await logAdminAction({
+        actorId: context.userId,
+        action: "post.update",
+        entity: "posts",
+        entityId: validated.id,
+        diff: { slug: validated.slug, status: validated.status },
+      });
       return data as unknown as PostRecord;
     } else {
       const { data, error } = await supabaseAdmin
@@ -114,6 +121,13 @@ export const savePost = createServerFn({ method: "POST" })
       if (error) {
         throw new Error(`Failed to create post: ${error.message}`);
       }
+      await logAdminAction({
+        actorId: context.userId,
+        action: "post.create",
+        entity: "posts",
+        entityId: data.id,
+        diff: { slug: validated.slug, status: validated.status },
+      });
       return data as unknown as PostRecord;
     }
   });
@@ -121,13 +135,20 @@ export const savePost = createServerFn({ method: "POST" })
 export const deletePost = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { error } = await supabaseAdmin.from("posts").delete().eq("id", input.id);
     if (error) {
       throw new Error(`Failed to delete post: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "post.delete",
+      entity: "posts",
+      entityId: input.id,
+    });
 
     return { success: true };
   });
@@ -142,7 +163,7 @@ export const setPostStatus = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data: input }) => {
+  .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const updates: Record<string, unknown> = {
@@ -165,6 +186,14 @@ export const setPostStatus = createServerFn({ method: "POST" })
     if (error) {
       throw new Error(`Failed to update post status: ${error.message}`);
     }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "post.status",
+      entity: "posts",
+      entityId: input.id,
+      diff: { status: input.status },
+    });
 
     return data as unknown as PostRecord;
   });

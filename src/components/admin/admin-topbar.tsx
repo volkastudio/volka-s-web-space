@@ -97,7 +97,7 @@ export function AdminTopBar({
 
   const breadcrumbs = getBreadcrumb();
   const currentCrumb = breadcrumbs[breadcrumbs.length - 1];
-  const roleDisplay = ROLE_LABELS[role ?? "owner"] ?? "Administrateur";
+  const roleDisplay = role ? (ROLE_LABELS[role] ?? "Administrateur") : "Vérification...";
   const userInitials = (user?.email?.[0] ?? "A").toUpperCase();
 
   return (

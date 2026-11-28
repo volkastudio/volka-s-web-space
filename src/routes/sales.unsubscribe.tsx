@@ -8,6 +8,7 @@ import { submitUnsubscribe } from "@/lib/sales/sales.functions";
 
 const searchSchema = z.object({
   email: z.string().email().optional(),
+  token: z.string().optional(),
   test: z.string().optional(),
 });
 
@@ -19,26 +20,41 @@ export const Route = createFileRoute("/sales/unsubscribe")({
       { title: "Désabonnement — Volka Studio" },
     ],
   }),
-  loader: async ({ location }) => {
-    const search = location.search as { email?: string; test?: string };
-    if (search.email) {
-      try {
-        await submitUnsubscribe({ data: { email: search.email } });
-        return { autoUnsubscribed: true, email: search.email };
-      } catch (err) {
-        return { autoUnsubscribed: false, email: search.email };
-      }
-    }
-    return { autoUnsubscribed: false, email: "" };
+  loader: ({ location }) => {
+    const search = location.search as { email?: string; token?: string; test?: string };
+    return {
+      email: search.email ?? "",
+      token: search.token ?? "",
+    };
   },
   component: SalesUnsubscribePage,
 });
 
 function SalesUnsubscribePage() {
-  const { autoUnsubscribed, email: initialEmail } = Route.useLoaderData();
+  const { email: initialEmail, token: initialToken } = Route.useLoaderData();
   const [emailInput, setEmailInput] = React.useState(initialEmail || "");
-  const [confirmed, setConfirmed] = React.useState(autoUnsubscribed);
+  const [confirmed, setConfirmed] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
+
+  // Only auto-unsubscribe via POST when a signed HMAC token is present in the link.
+  React.useEffect(() => {
+    if (!initialEmail || !initialToken) return;
+    let mounted = true;
+    setLoading(true);
+    submitUnsubscribe({ data: { email: initialEmail, token: initialToken } })
+      .then(() => {
+        if (mounted) setConfirmed(true);
+      })
+      .catch(() => {
+        // Invalid/expired token falls back to manual confirmation form
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [initialEmail, initialToken]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

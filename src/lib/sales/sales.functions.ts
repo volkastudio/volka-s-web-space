@@ -1,26 +1,61 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
-import {
-  getProductBySlug,
-  recordCtaClick,
-  resolveRegionRedirect,
-  listAdminProducts,
-  getAdminProductById,
-  saveAdminProduct,
-  duplicateAdminProduct,
-  listAdminBuyers,
-  createAdminBuyer,
-  importAdminBuyersBatch,
-  getAdminEmailSequences,
-  toggleSequenceActive,
-  updateSequenceStep,
-  sendTestSequenceEmail,
-  suppressEmail,
-  captureProductContact,
-  listAdminProductContacts,
-  type DigitalProductWithRegions,
-} from "./sales.server";
+import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import type { DigitalProductWithRegions } from "./sales.server";
+
+const productRegionSchema = z.object({
+  region_key: z.string().min(1).max(80),
+  label_fr: z.string().min(1).max(160),
+  label_en: z.string().min(1).max(160),
+  checkout_url: z.string().min(1).max(1000),
+  platform_name: z.string().min(1).max(80),
+  sort_order: z.number().int().min(0).max(1000),
+  is_active: z.boolean(),
+});
+
+const saveProductSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().min(1).max(120),
+  title: z.string().min(1).max(200),
+  headline: z.string().min(1).max(400),
+  cover_image: z.string().max(500).optional(),
+  description: z.string().min(1).max(10_000),
+  features: z.array(z.string().max(500)).max(50),
+  faq: z.array(z.object({ q: z.string().max(500), a: z.string().max(2000) })).max(50),
+  status: z.enum(["draft", "published", "archived"]),
+  trigger_keyword: z.string().max(120).optional(),
+  page_config: z.unknown().optional(),
+  regions: z.array(productRegionSchema).max(20),
+});
+
+const buyerInputSchema = z.object({
+  email: z.string().trim().email().max(200),
+  name: z.string().max(160).optional(),
+  country: z.string().max(120).optional(),
+  product_id: z.string().uuid().optional(),
+  product_title: z.string().min(1).max(200),
+  platform: z.string().min(1).max(80),
+  platform_order_ref: z.string().max(200).optional(),
+  amount_cents: z.number().int().min(0).optional(),
+  currency: z.string().max(10).optional(),
+  marketing_consent: z.enum(["yes", "no", "unknown"]),
+  consent_note: z.string().max(500).optional(),
+  source_tag: z.string().max(120).optional(),
+});
+
+const buyerImportRowSchema = z.object({
+  email: z.string().trim().email().max(200),
+  name: z.string().max(160).optional(),
+  country: z.string().max(120).optional(),
+  product_title: z.string().min(1).max(200),
+  platform: z.string().min(1).max(80),
+  platform_order_ref: z.string().max(200).optional(),
+  amount_cents: z.number().int().min(0).optional(),
+  currency: z.string().max(10).optional(),
+  marketing_consent: z.enum(["yes", "no", "unknown"]).optional(),
+  consent_note: z.string().max(500).optional(),
+  source_tag: z.string().max(120).optional(),
+});
 
 function getClientIp(headers: Headers): string | undefined {
   const forwarded = headers.get("x-forwarded-for");
@@ -39,6 +74,7 @@ export const getPublicProduct = createServerFn({ method: "GET" })
     z.object({ slug: z.string().min(1) }).parse(data)
   )
   .handler(async ({ data }): Promise<DigitalProductWithRegions | null> => {
+    const { getProductBySlug } = await import("./sales.server");
     return await getProductBySlug(data.slug);
   });
 
@@ -50,6 +86,7 @@ export const trackProductCta = createServerFn({ method: "POST" })
     z.object({ slug: z.string().min(1) }).parse(data)
   )
   .handler(async ({ data }): Promise<{ success: boolean }> => {
+    const { recordCtaClick } = await import("./sales.server");
     await recordCtaClick(data.slug);
     return { success: true };
   });
@@ -88,6 +125,7 @@ export const captureContact = createServerFn({ method: "POST" })
       // no server context available
     }
     try {
+      const { captureProductContact } = await import("./sales.server");
       return await captureProductContact(data, clientIp);
     } catch (err) {
       console.error("captureContact failed:", err);
@@ -104,6 +142,7 @@ export const getAdminProductContacts = createServerFn({ method: "GET" })
     z.object({ productId: z.string().uuid() }).parse(data)
   )
   .handler(async ({ data }) => {
+    const { listAdminProductContacts } = await import("./sales.server");
     return await listAdminProductContacts(data.productId);
   });
 
@@ -121,6 +160,7 @@ export const getRegionRedirectUrl = createServerFn({ method: "POST" })
       .parse(data)
   )
   .handler(async ({ data }): Promise<{ redirectUrl: string | null }> => {
+    const { resolveRegionRedirect } = await import("./sales.server");
     const url = await resolveRegionRedirect(data.slug, data.regionKey, data.sourceTag);
     return { redirectUrl: url };
   });
@@ -131,6 +171,7 @@ export const getRegionRedirectUrl = createServerFn({ method: "POST" })
 export const getAdminProducts = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async () => {
+    const { listAdminProducts } = await import("./sales.server");
     return await listAdminProducts();
   });
 
@@ -139,8 +180,11 @@ export const getAdminProducts = createServerFn({ method: "GET" })
  */
 export const getAdminProduct = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
-  .validator((data: unknown) => data as { id: string })
+  .validator((data: { id: string }) =>
+    z.object({ id: z.string().uuid() }).parse(data)
+  )
   .handler(async ({ data }) => {
+    const { getAdminProductById } = await import("./sales.server");
     return await getAdminProductById(data.id);
   });
 
@@ -149,9 +193,32 @@ export const getAdminProduct = createServerFn({ method: "GET" })
  */
 export const saveProduct = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
-  .validator((data: unknown) => data as Parameters<typeof saveAdminProduct>[0])
-  .handler(async ({ data }) => {
-    return await saveAdminProduct(data);
+  .validator((data: unknown) => saveProductSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { saveAdminProduct } = await import("./sales.server");
+    const payload = {
+      slug: data.slug,
+      title: data.title,
+      headline: data.headline,
+      description: data.description,
+      features: data.features,
+      faq: data.faq,
+      status: data.status,
+      regions: data.regions,
+      ...(data.id !== undefined ? { id: data.id } : {}),
+      ...(data.cover_image !== undefined ? { cover_image: data.cover_image } : {}),
+      ...(data.trigger_keyword !== undefined ? { trigger_keyword: data.trigger_keyword } : {}),
+      ...(data.page_config !== undefined ? { page_config: data.page_config } : {}),
+    };
+    const res = await saveAdminProduct(payload);
+    await logAdminAction({
+      actorId: context.userId,
+      action: data.id ? "product.update" : "product.create",
+      entity: "digital_products",
+      entityId: res.productId ?? null,
+      diff: { slug: data.slug, status: data.status },
+    });
+    return res;
   });
 
 /**
@@ -162,8 +229,17 @@ export const duplicateProduct = createServerFn({ method: "POST" })
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )
-  .handler(async ({ data }) => {
-    return await duplicateAdminProduct(data.id);
+  .handler(async ({ data, context }) => {
+    const { duplicateAdminProduct } = await import("./sales.server");
+    const cloned = await duplicateAdminProduct(data.id);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "product.duplicate",
+      entity: "digital_products",
+      entityId: cloned.id,
+      diff: { sourceId: data.id },
+    });
+    return cloned;
   });
 
 /**
@@ -177,9 +253,26 @@ export const getAdminBuyers = createServerFn({ method: "GET" })
     platform?: string | undefined;
     limit?: number | undefined;
     offset?: number | undefined;
-  }) => z.record(z.unknown()).parse(data || {}))
+  }) =>
+    z
+      .object({
+        search: z.string().max(120).optional(),
+        consent: z.enum(["all", "yes", "no", "unknown"]).optional(),
+        platform: z.string().max(80).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+        offset: z.number().int().min(0).optional(),
+      })
+      .parse(data || {})
+  )
   .handler(async ({ data }) => {
-    return await listAdminBuyers(data as Parameters<typeof listAdminBuyers>[0]);
+    const { listAdminBuyers } = await import("./sales.server");
+    return await listAdminBuyers({
+      ...(data.search !== undefined ? { search: data.search } : {}),
+      ...(data.consent !== undefined ? { consent: data.consent } : {}),
+      ...(data.platform !== undefined ? { platform: data.platform } : {}),
+      ...(data.limit !== undefined ? { limit: data.limit } : {}),
+      ...(data.offset !== undefined ? { offset: data.offset } : {}),
+    });
   });
 
 /**
@@ -187,9 +280,31 @@ export const getAdminBuyers = createServerFn({ method: "GET" })
  */
 export const addAdminBuyer = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
-  .validator((data: unknown) => data as Parameters<typeof createAdminBuyer>[0])
-  .handler(async ({ data }) => {
-    return await createAdminBuyer(data);
+  .validator((data: unknown) => buyerInputSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { createAdminBuyer } = await import("./sales.server");
+    const created = await createAdminBuyer({
+      email: data.email,
+      product_title: data.product_title,
+      platform: data.platform,
+      marketing_consent: data.marketing_consent,
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.country !== undefined ? { country: data.country } : {}),
+      ...(data.product_id !== undefined ? { product_id: data.product_id } : {}),
+      ...(data.platform_order_ref !== undefined ? { platform_order_ref: data.platform_order_ref } : {}),
+      ...(data.amount_cents !== undefined ? { amount_cents: data.amount_cents } : {}),
+      ...(data.currency !== undefined ? { currency: data.currency } : {}),
+      ...(data.consent_note !== undefined ? { consent_note: data.consent_note } : {}),
+      ...(data.source_tag !== undefined ? { source_tag: data.source_tag } : {}),
+    });
+    await logAdminAction({
+      actorId: context.userId,
+      action: "buyer.create",
+      entity: "buyers",
+      entityId: created.id,
+      diff: { platform: data.platform, product_title: data.product_title },
+    });
+    return created;
   });
 
 /**
@@ -197,11 +312,32 @@ export const addAdminBuyer = createServerFn({ method: "POST" })
  */
 export const importBuyersCsv = createServerFn({ method: "POST" })
   .middleware([requireAdminAuth])
-  .validator((data: { rows: Parameters<typeof importAdminBuyersBatch>[0] }) =>
-    z.object({ rows: z.array(z.record(z.unknown())) }).parse(data)
+  .validator((data: unknown) =>
+    z.object({ rows: z.array(buyerImportRowSchema).max(2000) }).parse(data)
   )
-  .handler(async ({ data }) => {
-    return await importAdminBuyersBatch(data.rows as Parameters<typeof importAdminBuyersBatch>[0]);
+  .handler(async ({ data, context }) => {
+    const { importAdminBuyersBatch } = await import("./sales.server");
+    const cleaned = data.rows.map((r) => ({
+      email: r.email,
+      product_title: r.product_title,
+      platform: r.platform,
+      ...(r.name !== undefined ? { name: r.name } : {}),
+      ...(r.country !== undefined ? { country: r.country } : {}),
+      ...(r.platform_order_ref !== undefined ? { platform_order_ref: r.platform_order_ref } : {}),
+      ...(r.amount_cents !== undefined ? { amount_cents: r.amount_cents } : {}),
+      ...(r.currency !== undefined ? { currency: r.currency } : {}),
+      ...(r.marketing_consent !== undefined ? { marketing_consent: r.marketing_consent } : {}),
+      ...(r.consent_note !== undefined ? { consent_note: r.consent_note } : {}),
+      ...(r.source_tag !== undefined ? { source_tag: r.source_tag } : {}),
+    }));
+    const res = await importAdminBuyersBatch(cleaned);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "buyer.import_csv",
+      entity: "buyers",
+      diff: { importedCount: res.importedCount, skippedCount: res.skippedCount },
+    });
+    return res;
   });
 
 /**
@@ -210,6 +346,7 @@ export const importBuyersCsv = createServerFn({ method: "POST" })
 export const getAdminSequences = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .handler(async () => {
+    const { getAdminEmailSequences } = await import("./sales.server");
     return await getAdminEmailSequences();
   });
 
@@ -221,8 +358,17 @@ export const toggleSequence = createServerFn({ method: "POST" })
   .validator((data: { sequenceId: string; active: boolean }) =>
     z.object({ sequenceId: z.string().uuid(), active: z.boolean() }).parse(data)
   )
-  .handler(async ({ data }) => {
-    return await toggleSequenceActive(data.sequenceId, data.active);
+  .handler(async ({ data, context }) => {
+    const { toggleSequenceActive } = await import("./sales.server");
+    const res = await toggleSequenceActive(data.sequenceId, data.active);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "email_sequence.toggle",
+      entity: "email_sequences",
+      entityId: data.sequenceId,
+      diff: { active: data.active },
+    });
+    return res;
   });
 
 /**
@@ -246,12 +392,21 @@ export const updateStep = createServerFn({ method: "POST" })
         })
         .parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { updateSequenceStep } = await import("./sales.server");
     const patch: { delay_days?: number; subject_fr?: string; body_fr?: string } = {};
     if (data.delay_days !== undefined) patch.delay_days = data.delay_days;
     if (data.subject_fr !== undefined) patch.subject_fr = data.subject_fr;
     if (data.body_fr !== undefined) patch.body_fr = data.body_fr;
-    return await updateSequenceStep(data.stepId, patch);
+    const res = await updateSequenceStep(data.stepId, patch);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "email_sequence_step.update",
+      entity: "email_sequence_steps",
+      entityId: data.stepId,
+      diff: patch,
+    });
+    return res;
   });
 
 /**
@@ -263,6 +418,7 @@ export const sendTestSequence = createServerFn({ method: "POST" })
     z.object({ stepId: z.string().uuid(), recipientEmail: z.string().email() }).parse(data)
   )
   .handler(async ({ data }) => {
+    const { sendTestSequenceEmail } = await import("./sales.server");
     return await sendTestSequenceEmail(data.stepId, data.recipientEmail);
   });
 
@@ -274,19 +430,48 @@ export const deleteProduct = createServerFn({ method: "POST" })
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { deleteAdminProduct } = await import("./sales.server");
-    return await deleteAdminProduct(data.id);
+    const res = await deleteAdminProduct(data.id);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "product.delete",
+      entity: "digital_products",
+      entityId: data.id,
+    });
+    return res;
   });
 
 /**
- * Public: One-click unsubscribe from buyer follow-up emails.
+ * Public: One-click unsubscribe from buyer follow-up emails (HMAC-verified or rate-limited form).
  */
 export const submitUnsubscribe = createServerFn({ method: "POST" })
-  .validator((data: { email: string }) =>
-    z.object({ email: z.string().email() }).parse(data)
+  .validator((data: { email: string; token?: string }) =>
+    z
+      .object({
+        email: z.string().email().max(200),
+        token: z.string().max(128).optional(),
+      })
+      .parse(data)
   )
   .handler(async ({ data }) => {
-    return await suppressEmail(data.email, "unsubscribe");
+    let clientIp: string | undefined;
+    try {
+      const { getRequest } = await import("@tanstack/react-start/server");
+      const req = getRequest();
+      if (req) clientIp = getClientIp(req.headers);
+    } catch {
+      // no server context available
+    }
+
+    const { suppressEmail, verifyUnsubscribeToken } = await import("./sales.server");
+    if (data.token) {
+      if (!verifyUnsubscribeToken(data.email, data.token)) {
+        throw new Error("Jeton de désabonnement invalide.");
+      }
+      return await suppressEmail(data.email, "unsubscribe");
+    }
+
+    return await suppressEmail(data.email, "unsubscribe", clientIp);
   });
 

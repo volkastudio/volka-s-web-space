@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { z } from "zod";
+import {
+  logAdminAction,
+  requireAdminAuth,
+  requireOwnerAuth,
+} from "@/integrations/supabase/admin-middleware";
 import type {
   AnalyticsFunnelData,
   AnalyticsOverviewData,
@@ -13,8 +18,11 @@ import type {
 export const getAnalyticsOverview = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
   .validator((input: unknown) => {
-    const data = input as { days?: number };
-    const days = data?.days === 30 || data?.days === 90 ? data.days : 7;
+    const parsed = z
+      .object({ days: z.number().int().optional() })
+      .optional()
+      .parse(input ?? {});
+    const days = parsed?.days === 30 || parsed?.days === 90 ? parsed.days : 7;
     return { days };
   })
   .handler(async ({ data }) => {
@@ -289,13 +297,14 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
  */
 export const getAnalyticsContent = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
-  .validator((input: unknown) => {
-    const data = input as { days?: number; entityType?: "all" | "post" | "case" };
-    return {
-      days: data?.days ?? 30,
-      entityType: data?.entityType ?? "all",
-    };
-  })
+  .validator((input: unknown) =>
+    z
+      .object({
+        days: z.number().int().min(1).max(365).default(30),
+        entityType: z.enum(["all", "post", "case"]).default("all"),
+      })
+      .parse(input ?? {}),
+  )
   .handler(async ({ data }) => {
     const { days, entityType } = data;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -412,10 +421,13 @@ export const getAnalyticsContent = createServerFn({ method: "GET" })
  */
 export const getAnalyticsFunnel = createServerFn({ method: "GET" })
   .middleware([requireAdminAuth])
-  .validator((input: unknown) => {
-    const data = input as { days?: number };
-    return { days: data?.days ?? 30 };
-  })
+  .validator((input: unknown) =>
+    z
+      .object({
+        days: z.number().int().min(1).max(365).default(30),
+      })
+      .parse(input ?? {}),
+  )
   .handler(async ({ data }) => {
     const { days } = data;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -598,8 +610,8 @@ export const getAnalyticsFunnel = createServerFn({ method: "GET" })
  * Triggers database rollup of analytics and purges events older than 30 days (D18).
  */
 export const runAnalyticsMaintenanceAction = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
-  .handler(async () => {
+  .middleware([requireOwnerAuth])
+  .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Rollup yesterday
@@ -613,6 +625,17 @@ export const runAnalyticsMaintenanceAction = createServerFn({ method: "POST" })
       "purge_old_site_events",
       { older_than_days: 30 },
     );
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "analytics.maintenance",
+      entity: "site_events",
+      diff: {
+        rollupTargetDate: yesterday,
+        deletedRawEvents: deletedCount ?? 0,
+        ok: !rollupError && !purgeError,
+      },
+    });
 
     return {
       ok: !rollupError && !purgeError,

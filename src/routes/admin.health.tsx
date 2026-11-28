@@ -34,9 +34,6 @@ export const Route = createFileRoute("/admin/health")({
       { title: "Santé & Sécurité — Volka Studio Admin" },
     ],
   }),
-  loader: async () => {
-    return await getHealthDashboardData();
-  },
   component: AdminHealthPage,
 });
 
@@ -146,13 +143,12 @@ const FLAGGED_PROBLEMS = [
 ] as const;
 
 function AdminHealthPage() {
-  const loaderData = Route.useLoaderData();
   const { role } = useAdminAuth();
 
-  const [health, setHealth] = React.useState<HealthSummary>(loaderData.health);
-  const [events, setEvents] = React.useState<SecurityEventItem[]>(
-    loaderData.events as unknown as SecurityEventItem[]
-  );
+  const [health, setHealth] = React.useState<HealthSummary | null>(null);
+  const [events, setEvents] = React.useState<SecurityEventItem[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [running, setRunning] = React.useState(false);
   const [filterSeverity, setFilterSeverity] = React.useState<
     "all" | "critical" | "warning" | "info"
@@ -160,6 +156,34 @@ function AdminHealthPage() {
   const [expandedEventId, setExpandedEventId] = React.useState<number | null>(null);
   const [expandedCheckKey, setExpandedCheckKey] = React.useState<string | null>(null);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+
+  // Load health data client-side once owner role is verified (browser session lives in localStorage)
+  React.useEffect(() => {
+    if (role !== "owner") {
+      if (role) setLoading(false);
+      return;
+    }
+
+    let mounted = true;
+    setLoading(true);
+    setLoadError(null);
+    getHealthDashboardData()
+      .then((res) => {
+        if (!mounted) return;
+        setHealth(res.health);
+        setEvents(res.events as unknown as SecurityEventItem[]);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!mounted) return;
+        setLoadError(err instanceof Error ? err.message : "Erreur lors du chargement du panneau Santé.");
+        setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [role]);
 
   // Auto-dismiss toast
   React.useEffect(() => {
@@ -183,6 +207,23 @@ function AdminHealthPage() {
           et le flux d'événements sensibles. Conformément à la règle D19, cet écran est
           strictement réservé aux comptes détenteurs du rôle Propriétaire (owner).
         </p>
+      </div>
+    );
+  }
+
+  if (loading || !health) {
+    return (
+      <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
+        {loadError ? (
+          <div className="rounded border border-terracotta/30 bg-terracotta/10 p-4 text-sm text-terracotta">
+            {loadError}
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-2 text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            <RefreshCw className="size-4 animate-spin text-gold" />
+            <span>Exécution des contrôles de santé...</span>
+          </div>
+        )}
       </div>
     );
   }
