@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -32,6 +32,7 @@ import { CursorFollower } from "@/components/cursor-follower";
 import { ImageReveal } from "@/components/image-reveal";
 import { LiquidGlassCard } from "@/components/liquid-glass-card";
 import { Marquee } from "@/components/marquee";
+import { LazyOnView } from "@/components/lazy-on-view";
 import { Reveal } from "@/components/reveal";
 import { ServiceSwiper } from "@/components/service-swiper";
 import { SplitHeading } from "@/components/split-heading";
@@ -39,7 +40,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TealBackground } from "@/components/teal-background";
 import { Button } from "@/components/ui/button";
-import { TestimonialGlobe } from "@/components/ui/testimonial-globe";
 import { getStaticCaseStudies, getStaticCaseStudy } from "@/data/case-studies";
 import { getStaticPost } from "@/data/posts";
 import { getStudioSpecialists } from "@/data/specialists";
@@ -49,6 +49,11 @@ import { cleanAlt, polishPost } from "@/lib/content-text";
 import { offers, getLocalizedOffer } from "@/data/offers";
 import { useI18n } from "@/i18n/context";
 import { absoluteUrl } from "@/lib/seo";
+
+// The globe (WebGL + its component) is loaded only when the visitor scrolls near it.
+const TestimonialGlobe = lazy(() =>
+  import("@/components/ui/testimonial-globe").then((m) => ({ default: m.TestimonialGlobe })),
+);
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -326,17 +331,21 @@ function Index() {
 
       {/* ─── Independent professionals: the globe stops on each profile ─── */}
       <section className="border-b border-border">
-        <TestimonialGlobe
-          items={specialists}
-          heading={t.studioPage.globeHeading}
-          caption={t.studioPage.globeCaption}
-          autoplay
-          autoRotate
-          interval={4000}
-          showStats={false}
-          labels={t.studioPage.globeLabels}
-          className="py-5 md:py-10"
-        />
+        <LazyOnView minHeight={640}>
+          <Suspense fallback={<div style={{ minHeight: 640 }} aria-hidden="true" />}>
+            <TestimonialGlobe
+              items={specialists}
+              heading={t.globe.heading}
+              caption={t.globe.caption}
+              autoplay
+              autoRotate
+              interval={4000}
+              showStats={false}
+              labels={t.globe.labels}
+              className="py-5 md:py-10"
+            />
+          </Suspense>
+        </LazyOnView>
       </section>
 
       {/* ─── Selected Work (Concepts sélectionnés: up to 4 concepts) ─── */}
@@ -535,13 +544,18 @@ function Index() {
               const isFeatured = index === 1;
 
               return (
-                <Reveal key={offer.id} delay={index * 100} className="h-full min-w-0">
+                // On phones the recommended offer comes first instead of sitting in the middle.
+                <Reveal
+                  key={offer.id}
+                  delay={index * 100}
+                  className={`h-full min-w-0 ${isFeatured ? "order-first md:order-none" : ""}`}
+                >
                   <LiquidGlassCard
                     variant="dark"
                     className={`flex h-full w-full min-w-0 flex-col p-5 sm:p-6 md:p-8 rounded-xl border transition-all duration-300 ${
                       isFeatured
-                        ? "ring-1 ring-mint/60 bg-pine/50 border-mint/50 shadow-2xl relative md:-translate-y-2 backdrop-blur-md"
-                        : "bg-pine/20 border-paper/15 text-paper hover:border-mint/40 hover:bg-pine/30 backdrop-blur-md"
+                        ? "ring-1 ring-mint/60 bg-pine/50 border-mint/50 shadow-2xl relative md:-translate-y-2 md:backdrop-blur-md"
+                        : "bg-pine/20 border-paper/15 text-paper hover:border-mint/40 hover:bg-pine/30 md:backdrop-blur-md"
                     }`}
                   >
                     {/* Header: index + recommended badge */}
@@ -646,7 +660,7 @@ function Index() {
           <Reveal>
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="max-w-2xl">
-                <p className="text-xs font-medium uppercase tracking-[0.2em] text-gold">
+                <p className="text-xs font-medium uppercase tracking-[0.2em] text-gold-ink">
                   {t.auditSection.eyebrow}
                 </p>
                 <h2 className="mt-3 font-display text-3xl sm:text-4xl font-light md:text-5xl text-primary">
@@ -684,7 +698,7 @@ function Index() {
                 </h2>
                 <Link
                   to="/journal"
-                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary transition-colors hover:text-gold"
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary transition-colors hover:text-gold-ink"
                 >
                   <span>{t.journal.allArticles}</span>
                   <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -692,9 +706,14 @@ function Index() {
               </div>
             </Reveal>
 
-            <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6 lg:gap-8">
-              {latestPosts.map((post, i) => (
-                <Reveal key={post.slug} delay={i * 80}>
+            {/* Phone: swipe sideways. From tablet up: three columns. One reveal for the whole row,
+                so cards that start off screen are never stuck invisible. */}
+            <Reveal className="-mx-5 mt-10 flex snap-x snap-mandatory scroll-pl-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 lg:gap-8">
+              {latestPosts.map((post) => (
+                <div
+                  key={post.slug}
+                  className="w-[80%] max-w-[340px] shrink-0 snap-start md:w-auto md:max-w-none"
+                >
                   <article>
                     <Link to="/journal/$slug" params={{ slug: post.slug }} className="group block">
                       <div className="aspect-[16/10] overflow-hidden rounded-sm bg-muted">
@@ -713,7 +732,7 @@ function Index() {
                           {post.reading_time_minutes} {t.journal.minRead}
                         </span>
                       </div>
-                      <h3 className="mt-2 font-display text-2xl leading-snug text-primary transition-colors group-hover:text-gold">
+                      <h3 className="mt-2 font-display text-2xl leading-snug text-primary transition-colors group-hover:text-gold-ink">
                         {post.title}
                       </h3>
                       <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
@@ -721,9 +740,9 @@ function Index() {
                       </p>
                     </Link>
                   </article>
-                </Reveal>
+                </div>
               ))}
-            </div>
+            </Reveal>
           </div>
         </section>
       )}

@@ -130,6 +130,28 @@ function LangSync() {
   return null;
 }
 
+/** First tab stop on every page: lets keyboard and screen-reader users jump past the header. */
+function SkipLink() {
+  const { locale } = useI18n();
+  return (
+    <a
+      href="#main"
+      onClick={(event) => {
+        event.preventDefault();
+        const main = document.querySelector<HTMLElement>("main");
+        if (!main) return;
+        main.setAttribute("tabindex", "-1");
+        main.style.outline = "none";
+        main.focus();
+        main.scrollIntoView();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-sm focus:bg-ochre focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-forest-black"
+    >
+      {locale === "fr" ? "Aller au contenu" : "Skip to content"}
+    </a>
+  );
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // The language comes from the address: "/en/..." is English, everything else French. The same
   // step builds the canonical and hreflang links for the page being shown (see lib/seo.ts).
@@ -240,6 +262,7 @@ function RootComponent() {
         <AnalyticsListener />
         {/* Keeps html[lang] in sync with the active locale and invalidates router loaders */}
         <LangSync />
+        <SkipLink />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <PageTransition enabled={transitionEnabled} preset={transitionPreset}>
           <Outlet />

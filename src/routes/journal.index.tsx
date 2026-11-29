@@ -156,7 +156,7 @@ function JournalIndexPage() {
                 onClick={() => setSelectedTag("all")}
                 className={`relative pb-3 text-xs font-mono uppercase tracking-[0.16em] transition-colors ${
                   selectedTag === "all"
-                    ? "text-gold font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
+                    ? "text-gold-ink font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -169,7 +169,7 @@ function JournalIndexPage() {
                   onClick={() => setSelectedTag(tag)}
                   className={`relative pb-3 text-xs font-mono uppercase tracking-[0.16em] transition-colors ${
                     selectedTag === tag
-                      ? "text-gold font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
+                      ? "text-gold-ink font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -205,7 +205,7 @@ function JournalIndexPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.14em] text-muted-foreground font-mono">
                         {featuredPost.tags[0] && (
-                          <span className="text-gold font-semibold">{featuredPost.tags[0]}</span>
+                          <span className="text-gold-ink font-semibold">{featuredPost.tags[0]}</span>
                         )}
                         <span>·</span>
                         <span className="flex items-center gap-1">
@@ -234,7 +234,7 @@ function JournalIndexPage() {
                       <Link
                         to="/journal/$slug"
                         params={{ slug: featuredPost.slug }}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-gold transition-colors hover:text-foreground"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-gold-ink transition-colors hover:text-foreground"
                       >
                         <span>{t.journal.readArticle}</span>
                         <ArrowUpRight className="size-3.5" />

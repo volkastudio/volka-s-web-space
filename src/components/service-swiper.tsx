@@ -95,7 +95,8 @@ export function ServiceSwiper({ items, ariaLabel, className }: ServiceSwiperProp
               <img
                 src={item.image}
                 alt={item.imageAlt}
-                loading={index === 0 ? "eager" : "lazy"}
+                loading="lazy"
+                decoding="async"
                 draggable={false}
                 className="absolute inset-0 size-full object-cover"
               />

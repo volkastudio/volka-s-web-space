@@ -79,6 +79,8 @@
   --color-terracotta: var(--terracotta);
   --color-ochre: var(--gold);
   --color-gold: var(--gold);
+  /* Gold for TEXT on light backgrounds (the plain gold is only 2.6:1 there; this is 4.6:1+) */
+  --color-gold-ink: var(--gold-ink);
   /* Semantic status tokens */
   --color-status-success: var(--status-success);
   --color-status-warning: var(--status-warning);
@@ -130,6 +132,7 @@
   --ivory: oklch(0.97 0.018 77.7);         /* #FCF5EB */
   --terracotta: oklch(0.53 0.135 48.5);    /* #A45727 */
   --gold: oklch(0.69 0.151 65.8);          /* #C8853A */
+  --gold-ink: oklch(0.52 0.12 65.8);       /* readable gold text on paper / ivory */
   /* Semantic Status Aliases */
   --status-success: oklch(0.82 0.055 168.8);
   --status-warning: oklch(0.69 0.151 65.8);

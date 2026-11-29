@@ -3,6 +3,11 @@ import type { Locale } from "@/i18n/types";
 /** Text left over from drafting that must never reach a visitor or a screen reader. */
 const DRAFT_TEXT = /(texte provisoire|[àa] confirmer|placeholder|lorem ipsum|\btodo\b|\btbd\b)/i;
 
+/** True when text is drafting leftovers rather than real copy. */
+export function isDraftText(text: string | null | undefined): boolean {
+  return DRAFT_TEXT.test(text ?? "");
+}
+
 function squeeze(text: string | null | undefined): string {
   return (text ?? "").replace(/\s+/g, " ").trim();
 }
@@ -14,7 +19,7 @@ function squeeze(text: string | null | undefined): string {
  */
 export function cleanAlt(alt: string | null | undefined, fallback: string | null | undefined = ""): string {
   const own = squeeze(alt);
-  const text = own && !DRAFT_TEXT.test(own) ? own : squeeze(fallback);
+  const text = own && !isDraftText(own) ? own : squeeze(fallback);
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 }
 

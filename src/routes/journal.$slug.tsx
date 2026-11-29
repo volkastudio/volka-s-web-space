@@ -249,7 +249,7 @@ function JournalArticlePage() {
           {/* Next Article link */}
           {next && (
             <div className="mt-16 border-t border-border/70 pt-10">
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-gold font-semibold">
+              <p className="text-xs font-mono uppercase tracking-[0.2em] text-gold-ink font-semibold">
                 {isFr ? "Article suivant" : "Next article"}
               </p>
               <Link
@@ -282,7 +282,7 @@ function JournalArticlePage() {
               </h3>
               <Link
                 to="/journal"
-                className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-gold hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-gold-ink hover:text-foreground transition-colors"
               >
                 <span>{t.journal.allArticles}</span>
                 <ArrowRight className="size-3.5" />
@@ -308,7 +308,7 @@ function JournalArticlePage() {
                     )}
 
                     <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground">
-                      {rel.tags[0] && <span className="text-gold font-semibold">{rel.tags[0]}</span>}
+                      {rel.tags[0] && <span className="text-gold-ink font-semibold">{rel.tags[0]}</span>}
                       <span>·</span>
                       <span className="flex items-center gap-1">
                         <Clock className="size-3" />
@@ -334,7 +334,7 @@ function JournalArticlePage() {
                     <Link
                       to="/journal/$slug"
                       params={{ slug: rel.slug }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-gold group-hover:text-foreground transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-gold-ink group-hover:text-foreground transition-colors"
                     >
                       <span>{t.journal.read}</span>
                       <ArrowUpRight className="size-3.5" />

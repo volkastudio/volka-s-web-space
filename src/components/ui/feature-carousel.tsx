@@ -42,10 +42,15 @@ function mod(n: number, m: number): number {
 
 type CardStatus = "active" | "prev" | "next" | "hidden";
 
-function getCardStatus(index: number, currentIndex: number, total: number): CardStatus {
+/** Signed distance (shortest way round) between a card and the active one. */
+function getCardOffset(index: number, currentIndex: number, total: number): number {
   let d = index - currentIndex;
   if (d > total / 2) d -= total;
   if (d < -total / 2) d += total;
+  return d;
+}
+
+function getCardStatus(d: number): CardStatus {
   if (d === 0) return "active";
   if (d === -1) return "prev";
   if (d === 1) return "next";
@@ -180,11 +185,11 @@ export function FeatureCarousel({
   // ── Motion transitions ──────────────────────────────────────────────────────
   const bezelTransition: Transition = prefersReducedMotion
     ? { duration: 0 }
-    : { type: "spring", stiffness: 120, damping: 24, mass: 0.9 };
+    : { type: "spring", stiffness: 150, damping: 25, mass: 0.9 };
 
   const cardTransition: Transition = prefersReducedMotion
     ? { duration: 0 }
-    : { type: "spring", stiffness: 250, damping: 26, mass: 0.85 };
+    : { type: "spring", stiffness: 160, damping: 24, mass: 0.9 };
 
   if (!items || total === 0 || !activeItem) return null;
 
@@ -318,25 +323,6 @@ export function FeatureCarousel({
                     <span className="text-base lg:text-lg tracking-wide whitespace-nowrap font-sans">
                       {item.label}
                     </span>
-                    {/* Autoplay timer on the active tab: shows that the tabs change by themselves
-                        and that the others are waiting to be picked. */}
-                    {isCenter && autoPlayMs > 0 && !prefersReducedMotion && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-[3px] bg-forest/10"
-                      >
-                        <motion.span
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: shouldPlay ? 1 : 0 }}
-                          transition={
-                            shouldPlay
-                              ? { duration: autoPlayMs / 1000, ease: "linear" }
-                              : { duration: 0.2 }
-                          }
-                          className="block h-full origin-left bg-forest/70"
-                        />
-                      </span>
-                    )}
                   </button>
                 </motion.div>
               );
@@ -374,7 +360,8 @@ export function FeatureCarousel({
           {/* Centered card stack */}
           <div className="relative w-full max-w-[300px] lg:max-w-[330px] aspect-[3/4] flex items-center justify-center">
             {items.map((item, index) => {
-              const status = getCardStatus(index, currentIndex, total);
+              const cardOffset = getCardOffset(index, currentIndex, total);
+              const status = getCardStatus(cardOffset);
               const isActive = status === "active";
               const isPrev = status === "prev";
               const isNext = status === "next";
@@ -389,7 +376,9 @@ export function FeatureCarousel({
                   aria-hidden={!isActive}
                   initial={false}
                   animate={{
-                    x: isActive ? 0 : isPrev ? -88 : isNext ? 88 : 0,
+                    // Cards that are two or more steps away wait on the side they will enter from,
+                    // so they never slide across the active card.
+                    x: isActive ? 0 : isPrev ? -88 : isNext ? 88 : cardOffset < 0 ? -132 : 132,
                     scale: isActive ? 1 : isPrev || isNext ? 0.86 : 0.72,
                     opacity: isActive ? 1 : isPrev || isNext ? 0.42 : 0,
                     rotate: isPrev ? -3 : isNext ? 3 : 0,
@@ -421,11 +410,15 @@ export function FeatureCarousel({
                       <motion.div
                         initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                        exit={
+                          prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: 8, transition: { duration: 0.2 } }
+                        }
                         transition={
                           prefersReducedMotion
                             ? { duration: 0 }
-                            : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+                            : { duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }
                         }
                         className="absolute inset-x-0 bottom-0 pt-28 pb-6 px-6 bg-gradient-to-t from-forest-black/95 via-forest-black/65 to-transparent flex flex-col justify-end pointer-events-none"
                       >

@@ -317,30 +317,3 @@ export function getStudioSpecialists(locale: Locale): GlobeTestimonial[] {
     quote: "",
   }));
 }
-
-export type StudioNeedId = "visibility" | "enquiries" | "sales";
-
-export const STUDIO_NEED_IDS: StudioNeedId[] = ["visibility", "enquiries", "sales"];
-
-/** Who joins a project for each need. Edit the ids to change a team. */
-const TEAMS: Record<StudioNeedId, string[]> = {
-  visibility: ["clarisse-houenou", "nadia-benali", "amara-diallo", "hannah-gallagher"],
-  enquiries: ["thomas-delacroix", "mateus-oliveira", "hannah-gallagher", "chidi-okafor"],
-  sales: ["kouassi-nguessan", "lotte-van-dijk", "chidi-okafor"],
-};
-
-export type StudioTeamMember = {
-  id: string;
-  firstName: string;
-  role: string;
-  image: string;
-};
-
-export function getStudioTeam(need: StudioNeedId, locale: Locale): StudioTeamMember[] {
-  return TEAMS[need].flatMap((id) => {
-    const s = SPECIALISTS.find((candidate) => candidate.id === id);
-    return s
-      ? [{ id: s.id, firstName: firstNameOf(s.name), role: s.role[locale], image: s.image }]
-      : [];
-  });
-}

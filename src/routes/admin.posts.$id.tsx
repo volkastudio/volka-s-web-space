@@ -32,6 +32,7 @@ import {
   type PostInput,
   type PostRecord,
 } from "@/lib/post-schema";
+import { isDraftText } from "@/lib/content-text";
 import { MarkdownContent } from "@/components/markdown-content";
 import { SocialContentLinks } from "@/components/social-content-links";
 
@@ -274,6 +275,17 @@ function AdminPostEditorPage() {
       }
 
       const nextStatus = statusOverride ?? form.status;
+
+      // Never publish drafting leftovers as alt text (screen readers and search engines read it)
+      if (nextStatus === "published") {
+        for (const lang of ["fr", "en"] as const) {
+          if (isDraftText(form.translations[lang]?.cover_alt)) {
+            throw new Error(
+              `The ${lang.toUpperCase()} image alt text still contains draft wording. Describe what the image shows, then publish.`,
+            );
+          }
+        }
+      }
 
       const payload: PostInput = {
         ...form,
@@ -990,6 +1002,19 @@ function AdminPostEditorPage() {
                 placeholder="Descriptive alt text for accessibility..."
                 className="mt-1.5 w-full rounded-sm border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-gold focus:outline-none"
               />
+              {isDraftText(currentTrans.cover_alt) ? (
+                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-destructive">
+                  <AlertCircle className="mt-px size-3 shrink-0" />
+                  <span>
+                    This still looks like draft wording. Describe what the image shows (one plain
+                    sentence) before publishing.
+                  </span>
+                </p>
+              ) : form.cover_path && !currentTrans.cover_alt?.trim() ? (
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Empty: the article title is used as the alt text in this language.
+                </p>
+              ) : null}
             </div>
           </div>
 

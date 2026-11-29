@@ -62,70 +62,12 @@ export const en: Translations = {
     p2: "Volka has no office. It brings hand-picked independent professionals together around each project.",
     discoverCta: "Discover the studio",
   },
-  studioPage: {
-    metaTitle: "The Volka studio — hand-picked independent professionals",
-    metaDescription:
-      "Volka brings together independent professionals from around the world to build the growth systems businesses need. Here is how we work.",
-    heroTitle: "No office. Hand-picked professionals.",
-    heroIntro:
-      "Volka is a studio with no headquarters and no walls. We bring together independent professionals from around the world (strategists, designers, developers, and specialists in advertising and sales) to build the systems that help your business be seen at its true level, attract the right customers, convert them and follow up with them.",
-    heroStartCta: "Start a project",
-    heroWorkCta: "See our work",
-    convictionTitle: "Businesses deserve to be perceived at their true level.",
-    convictionBody:
-      "A good business that people misunderstand loses customers it deserved. A polished website is no use if nobody finds it, and effective ads are wasted if the enquiries get lost afterwards. Having the right pieces is not enough: they have to work together.",
-    whyTitle: "Why a studio with no office",
-    whyParagraphs: [
-      "Many very good professionals choose to work independently. They excel in their field, but a growth project needs several of them: strategy, brand, a website, campaigns, sales follow-up. That is where Volka comes in.",
-      "Instead of keeping one fixed team for every need, we put together the small team each project calls for: the people who really know the subject, not whoever happens to be free. Volka scopes the project, divides the work, reviews every deliverable before it reaches you, and stays your point of contact from start to finish.",
-    ],
-    whyPoints: [
-      "The right profile for each problem.",
-      "One point of contact from start to finish.",
-      "A team sized to your project that changes as it does.",
-    ],
-    diagramAlt:
-      "Diagram: the client, Volka as the single point of contact, then a small team of professionals put together for the project",
-    diagramClient: "Your business",
-    diagramVolka: "Volka Studio",
-    diagramVolkaSub: "One point of contact · Scoping, review, follow-up",
-    diagramTeamLabel: "Small team put together for the project",
-    diagramRoles: ["Strategist", "Designer", "Developer", "Acquisition", "Sales & CRM"],
-    chooseTitle: "What we expect from every professional",
-    chooseIntro:
-      "Every professional who joins a Volka project meets four expectations. They come from all over the world; what counts is their level, not their address.",
-    chooseExpectations: [
-      {
-        title: "Work they can show.",
-        body: "Real projects we can examine before trusting them with yours.",
-      },
-      {
-        title: "Plain explanations.",
-        body: "They can say why they make a choice, in words you understand, without jargon.",
-      },
-      {
-        title: "A kept word.",
-        body: "Deadlines met, problems raised early, a commitment carried through to the end.",
-      },
-      {
-        title: "A client mindset.",
-        body: "They work for your business, not for their portfolio.",
-      },
-    ],
-    chooseClosing:
-      "The right professional is not always the most visible one: it is the one who knows your problem best.",
-    sampleAltPrefix: "Preview of a project:",
-    conceptTag: "Concept",
-    whereTitle: "Where we work",
-    whereParagraphs: [
-      "Volka is not tied to any one city. We work remotely, in French and English, mostly with businesses in West Africa, France and the UK, and with clients elsewhere. We have run projects in 12 countries.",
-      "Calls, documents and project follow-up all happen online. You always know who is working on what.",
-    ],
-    globeEyebrow: "Independent network",
-    globeHeading: "The specialists assembled for each project.",
-    globeCaption:
+  /** The globe of independent specialists, shown on the home page */
+  globe: {
+    heading: "The specialists assembled for each project.",
+    caption:
       "Hand-picked independents brought together around your bottleneck, from brand positioning to sales automation.",
-    globeLabels: {
+    labels: {
       previous: "Previous specialist",
       next: "Next specialist",
       pin: "Show profile for",
@@ -134,64 +76,6 @@ export const en: Translations = {
       countrySingular: "country",
       countryPlural: "countries",
     },
-    howTitle: "How we work",
-    howCommitments: [
-      {
-        title: "We start from your problem, not from a catalogue.",
-        body: "You do not need to work on everything: we start with what is holding your business back today.",
-      },
-      {
-        title: "We recommend what fits.",
-        body: "If the right intervention is not the one you had in mind, we tell you and explain why.",
-      },
-      {
-        title: "Everything is written down before we start.",
-        body: "Each proposal states what is included, what is not, the timeline and the price.",
-      },
-      {
-        title: "Outside costs are listed separately.",
-        body: "Advertising budgets, software subscriptions and paid tools are shown apart from our fees.",
-      },
-      {
-        title: "We do not promise results we do not control.",
-        body: "We promise clear work, delivered within the agreed scope, and we look with you at what it produces.",
-      },
-    ],
-    howLink: "See the three ways to work with us",
-    honestyTitle: "What you see in our projects",
-    honestyBody:
-      "Some of the projects we show are concepts: realistic briefs we designed to demonstrate our method and our standards. They are always labelled as such, and their figures are targets, not measured results. We publish a client's work only with their agreement, and with real results.",
-    honestyLink: "See all projects",
-    faqTitle: "Questions people ask",
-    faqs: [
-      {
-        q: "Why do you have no office?",
-        a: "Because your project needs the right people, not a place. Without an office, we can choose the best professional for each problem, wherever they are.",
-      },
-      {
-        q: "Who will work on my project?",
-        a: "A small team put together for your project. Before you sign, the proposal states who takes part and for what. Volka stays your point of contact.",
-      },
-      {
-        q: "Where are you based?",
-        a: "Nowhere in particular. We work remotely, mostly with businesses in West Africa, France and the UK. Volka's legal details are in the legal notice.",
-      },
-      {
-        q: "Which languages do you work in?",
-        a: "French and English. The site and the project form exist in both languages, and we write your proposal in the one you prefer.",
-      },
-      {
-        q: "What if a professional becomes unavailable?",
-        a: "Volka replaces them with someone of the same level and tells you. The follow-up stays with us, so your project does not start over.",
-      },
-    ],
-    closingHeadingPlain: "Let's talk about your",
-    closingHeadingEm: "project.",
-    closingBody:
-      "Share your situation, your priorities and your goals. We review your request carefully before suggesting the most relevant next step.",
-    closingStartCta: "Start a project",
-    closingAuditCta: "Request my free audit",
-    closingDirectPrompt: "Prefer to write to us directly?",
   },
   work: {
     eyebrow: "Concept projects",
@@ -204,7 +88,7 @@ export const en: Translations = {
   },
   services: {
     eyebrow: "Integrated digital solutions",
-    headline: "Five skills that work together.",
+    headline: "Five pillars that work together.",
     subtitle:
       "Connected capabilities brought together to solve business friction and make your growth systems work as one.",
     carouselAriaLabel: "Our 5 core service pillars",
@@ -212,7 +96,7 @@ export const en: Translations = {
     carouselPauseLabel: "Pause autoplay",
     tagline: "You don't need to work on everything. We start from the problem you have today.",
     taglineCta: "Describe your problem",
-    carouselHint: "Click a skill to explore it",
+    carouselHint: "Click a pillar to explore it",
     problems: [
       "Do clients see how good you are?",
       "Can the right people find you?",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getMediaUrl } from "./case-study-schema";
+import { isDraftText } from "./content-text";
 
 export { getMediaUrl };
 
@@ -112,7 +113,10 @@ export function resolvePost(
   const body_md = transLocale?.body_md || fallback?.body_md || "";
   const seo_title = transLocale?.seo_title || title;
   const seo_description = transLocale?.seo_description || excerpt;
-  const cover_alt = transLocale?.cover_alt || fallback?.cover_alt || title;
+  // Alt text must be in the reader's language and free of drafting leftovers. When the
+  // locale has no usable alt text, the localised title is a safe, accurate description.
+  const ownAlt = transLocale?.cover_alt?.trim();
+  const cover_alt = ownAlt && !isDraftText(ownAlt) ? ownAlt : title;
 
   return {
     id: record.id,

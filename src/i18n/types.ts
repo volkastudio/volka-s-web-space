@@ -47,36 +47,11 @@ export interface Translations {
     p2: string;
     discoverCta: string;
   };
-  studioPage: {
-    metaTitle: string;
-    metaDescription: string;
-    heroTitle: string;
-    heroIntro: string;
-    heroStartCta: string;
-    heroWorkCta: string;
-    convictionTitle: string;
-    convictionBody: string;
-    whyTitle: string;
-    whyParagraphs: string[];
-    whyPoints: string[];
-    diagramAlt: string;
-    diagramClient: string;
-    diagramVolka: string;
-    diagramVolkaSub: string;
-    diagramTeamLabel: string;
-    diagramRoles: string[];
-    chooseTitle: string;
-    chooseIntro: string;
-    chooseExpectations: { title: string; body: string }[];
-    chooseClosing: string;
-    sampleAltPrefix: string;
-    conceptTag: string;
-    whereTitle: string;
-    whereParagraphs: string[];
-    globeEyebrow: string;
-    globeHeading: string;
-    globeCaption: string;
-    globeLabels: {
+  /** The globe of independent specialists, shown on the home page */
+  globe: {
+    heading: string;
+    caption: string;
+    labels: {
       previous: string;
       next: string;
       pin: string;
@@ -85,20 +60,6 @@ export interface Translations {
       countrySingular: string;
       countryPlural: string;
     };
-    howTitle: string;
-    howCommitments: { title: string; body: string }[];
-    howLink: string;
-    honestyTitle: string;
-    honestyBody: string;
-    honestyLink: string;
-    faqTitle: string;
-    faqs: { q: string; a: string }[];
-    closingHeadingPlain: string;
-    closingHeadingEm: string;
-    closingBody: string;
-    closingStartCta: string;
-    closingAuditCta: string;
-    closingDirectPrompt: string;
   };
   work: {
     eyebrow: string;
