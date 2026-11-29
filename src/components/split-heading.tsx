@@ -55,11 +55,15 @@ export function SplitHeading({
       animate={isInView ? "visible" : "hidden"}
       style={{ display: "block" }}
     >
-      <Tag style={{ display: "flex", flexWrap: "wrap", gap: "0 0.28em", lineHeight: "inherit" }}>
+      <Tag
+        aria-label={children}
+        style={{ display: "flex", flexWrap: "wrap", lineHeight: "inherit" }}
+      >
         {words.map((w, i) => (
-          <span key={i} style={{ overflow: "hidden", display: "inline-block" }}>
-            <motion.span style={{ display: "inline-block" }} variants={word}>
+          <span key={i} aria-hidden="true" style={{ overflow: "hidden", display: "inline-block" }}>
+            <motion.span className="whitespace-pre" style={{ display: "inline-block" }} variants={word}>
               {w}
+              {i < words.length - 1 ? " " : ""}
             </motion.span>
           </span>
         ))}

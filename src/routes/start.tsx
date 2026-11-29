@@ -33,24 +33,36 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/start")({
   validateSearch: searchSchema,
   component: StartProject,
-  head: () => ({
-    meta: [
-      { title: "Démarrer un projet — Cadrage & Brief stratégique | Volka Studio" },
-      {
-        name: "description",
-        content:
-          "Présentez votre entreprise et vos priorités en quelques questions. Nous étudions votre demande avec attention pour vous recommander la formule d'intervention la plus pertinente.",
-      },
-      { property: "og:title", content: "Démarrer un projet — Volka Studio" },
-      {
-        property: "og:description",
-        content:
-          "Quelques questions pour comprendre votre activité, vos objectifs et concevoir l'accompagnement adapté.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    return {
+      meta: [
+        {
+          title: isEn
+            ? "Start a project — Scoping & Strategic Brief | Volka Studio"
+            : "Démarrer un projet — Cadrage & Brief stratégique | Volka Studio",
+        },
+        {
+          name: "description",
+          content: isEn
+            ? "Tell us about your business and priorities in a few questions. We review your request carefully to recommend the most relevant next step."
+            : "Présentez votre entreprise et vos priorités en quelques questions. Nous étudions votre demande avec attention pour vous recommander la formule d'intervention la plus pertinente.",
+        },
+        {
+          property: "og:title",
+          content: isEn ? "Start a project — Volka Studio" : "Démarrer un projet — Volka Studio",
+        },
+        {
+          property: "og:description",
+          content: isEn
+            ? "A few questions to understand your business, objectives, and the right engagement."
+            : "Quelques questions pour comprendre votre activité, vos objectifs et concevoir l'accompagnement adapté.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
 });
 
 /** Animated SVG check drawn on form success. */

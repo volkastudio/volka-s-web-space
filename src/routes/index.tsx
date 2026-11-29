@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
+import { useMemo } from "react";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -22,8 +23,8 @@ import { track } from "@/lib/analytics/tracker";
 import imgPerception from "@/assets/service-perception.webp";
 import imgAcquisition from "@/assets/service-acquisition.webp";
 import imgConversion from "@/assets/service-conversion.webp";
-import imgVentes from "@/assets/service-ventes.webp";
-import imgAutomatisation from "@/assets/service-automatisation.webp";
+import imgSales from "@/assets/service-sales.webp";
+import imgAutomation from "@/assets/service-automation.webp";
 
 import { CountUp } from "@/components/count-up";
 import { CurrencySwitcher } from "@/components/currency-switcher";
@@ -32,64 +33,78 @@ import { ImageReveal } from "@/components/image-reveal";
 import { LiquidGlassCard } from "@/components/liquid-glass-card";
 import { Marquee } from "@/components/marquee";
 import { Reveal } from "@/components/reveal";
+import { ServiceSwiper } from "@/components/service-swiper";
 import { SplitHeading } from "@/components/split-heading";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TealBackground } from "@/components/teal-background";
 import { Button } from "@/components/ui/button";
+import { TestimonialGlobe } from "@/components/ui/testimonial-globe";
 import { getStaticCaseStudies, getStaticCaseStudy } from "@/data/case-studies";
+import { getStaticPost } from "@/data/posts";
+import { getStudioSpecialists } from "@/data/specialists";
 import { getFeaturedCaseStudies } from "@/lib/cases.functions";
+import { getRecentPosts } from "@/lib/posts.functions";
+import { cleanAlt, polishPost } from "@/lib/content-text";
 import { offers, getLocalizedOffer } from "@/data/offers";
 import { useI18n } from "@/i18n/context";
 import { absoluteUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const featuredStudies = await getFeaturedCaseStudies();
-    return { featuredStudies };
+    const [featuredStudies, recentPosts] = await Promise.all([
+      getFeaturedCaseStudies(),
+      getRecentPosts(),
+    ]);
+    return { featuredStudies, recentPosts };
   },
   component: Index,
-  head: () => ({
-    meta: [
-      { title: "Volka Studio — Solutions digitales intégrées" },
-      {
-        name: "description",
-        content:
-          "Volka réunit stratégie, marque, technologie, marketing, vente et automatisation pour résoudre vos points de friction et faire fonctionner vos systèmes de croissance.",
-      },
-      { property: "og:title", content: "Volka Studio — Solutions digitales intégrées" },
-      {
-        property: "og:description",
-        content:
-          "Avoir les bons éléments ne suffit pas. Encore faut-il qu'ils travaillent ensemble. Découvrez l'approche intégrée de Volka Studio.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: absoluteUrl("/") },
-      { property: "og:image", content: absoluteUrl("/og-image.jpg") },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "ProfessionalService",
-          name: "Volka",
-          url: "https://volkastudio.com",
-          description:
-            "Volka construit les systèmes qui soutiennent la croissance des entreprises : Perception, Acquisition, Conversion, Ventes et Automatisation.",
-          sameAs: ["https://linkedin.com/company/volkastudio"],
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: "Cotonou",
-            addressCountry: "BJ",
-          },
-          areaServed: ["FR", "BE", "CH", "BJ", "CI", "SN", "TG", "EU"],
-          priceRange: "€€€",
-        }),
-      },
-    ],
-  }),
+  head: ({ match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    const title = isEn
+      ? "Volka Studio — Integrated Growth Systems"
+      : "Volka Studio — Solutions digitales intégrées";
+    const description = isEn
+      ? "Volka brings together strategy, brand identity, technology, marketing, sales, and automation to remove friction and make your growth systems work as one."
+      : "Volka réunit stratégie, marque, technologie, marketing, vente et automatisation pour résoudre vos points de friction et faire fonctionner vos systèmes de croissance.";
+    const ogDescription = isEn
+      ? "Having the right pieces is not enough: they have to work together. Discover Volka Studio's integrated approach."
+      : "Avoir les bons éléments ne suffit pas. Encore faut-il qu'ils travaillent ensemble. Découvrez l'approche intégrée de Volka Studio.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: ogDescription },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: absoluteUrl(isEn ? "/en" : "/") },
+        { property: "og:image", content: absoluteUrl("/og-image.jpg") },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ProfessionalService",
+            name: "Volka",
+            url: "https://volkastudio.com",
+            description: isEn
+              ? "Volka builds the systems behind business growth: Perception, Acquisition, Conversion, Sales, and Automation."
+              : "Volka construit les systèmes qui soutiennent la croissance des entreprises : Perception, Acquisition, Conversion, Ventes et Automatisation.",
+            sameAs: ["https://linkedin.com/company/volkastudio"],
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: "Cotonou",
+              addressCountry: "BJ",
+            },
+            areaServed: ["FR", "BE", "CH", "BJ", "CI", "SN", "TG", "EU"],
+            priceRange: "€€€",
+          }),
+        },
+      ],
+    };
+  },
 });
 
 // Icon map: one icon per pillar, keyed by zero-based index (01→0 … 05→4)
@@ -106,8 +121,8 @@ const SERVICE_IMAGES = [
   imgPerception,
   imgAcquisition,
   imgConversion,
-  imgVentes,
-  imgAutomatisation,
+  imgSales,
+  imgAutomation,
 ];
 
 /**
@@ -162,8 +177,14 @@ function ScrollArrow({ label }: { label: string }) {
 }
 
 function Index() {
-  const { featuredStudies } = Route.useLoaderData();
+  const { featuredStudies, recentPosts } = Route.useLoaderData();
   const { locale, t, formatOfferPrice, formatOfferPriceStructured } = useI18n();
+
+  // People on the globe, and the three latest journal articles (both switch language reactively).
+  const specialists = useMemo(() => getStudioSpecialists(locale), [locale]);
+  const latestPosts = (recentPosts ?? [])
+    .map((p) => polishPost(getStaticPost(p.slug, locale) || p, locale))
+    .slice(0, 3);
 
   // Localized case studies that switch reactively on locale toggle (supports up to 4 concepts)
   const displayedCases = (
@@ -275,7 +296,7 @@ function Index() {
       </section>
 
       {/* ─── Studio ─── */}
-      <section id="about" className="border-b border-border px-5 py-20 md:px-10 md:py-28 lg:px-14">
+      <section id="about" className="px-5 pt-20 pb-5 md:px-10 md:pt-28 md:pb-6 lg:px-14">
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.7fr_1.3fr]">
           <Reveal>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -301,6 +322,21 @@ function Index() {
             </Reveal>
           </div>
         </div>
+      </section>
+
+      {/* ─── Independent professionals: the globe stops on each profile ─── */}
+      <section className="border-b border-border">
+        <TestimonialGlobe
+          items={specialists}
+          heading={t.studioPage.globeHeading}
+          caption={t.studioPage.globeCaption}
+          autoplay
+          autoRotate
+          interval={4000}
+          showStats={false}
+          labels={t.studioPage.globeLabels}
+          className="py-5 md:py-10"
+        />
       </section>
 
       {/* ─── Selected Work (Concepts sélectionnés: up to 4 concepts) ─── */}
@@ -337,7 +373,7 @@ function Index() {
                         <ImageReveal delay={index * 80}>
                           <motion.img
                             src={study.image}
-                            alt={study.imageAlt}
+                            alt={cleanAlt(study.imageAlt, study.client)}
                             width={1600}
                             height={1200}
                             loading="lazy"
@@ -387,51 +423,35 @@ function Index() {
 
           {/* ── Section heading — full-width above both views ── */}
           <Reveal>
-            <div className="mb-10 md:mb-12">
+            <div className="mb-10 md:mb-14">
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
                 {t.services.eyebrow}
               </p>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              <h2 className="mt-4 max-w-4xl font-display text-4xl font-light leading-[1.05] tracking-tight text-primary text-balance sm:text-5xl md:text-6xl">
+                {t.services.headline}
+              </h2>
+              <p className="mt-5 max-w-2xl text-base font-light leading-relaxed text-muted-foreground md:text-lg">
                 {t.services.subtitle}
               </p>
             </div>
           </Reveal>
 
-          {/* ── Mobile list (unchanged, hidden from md up) ── */}
-          <div className="md:hidden">
-            {t.services.items.map((item, i) => (
-              <Reveal key={item.number} delay={i * 80}>
-                <article className="grid gap-3 border-t border-border py-7">
-                  <span className="text-xs text-gold font-mono">{item.number}</span>
-                  <div>
-                    <h3 className="font-display text-3xl font-semibold">{item.title}</h3>
-                    {item.keywords && item.keywords.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {item.keywords.map((kw) => (
-                          <span
-                            key={kw}
-                            className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
-                          >
-                            {kw}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-                    {item.description}
-                  </p>
-                </article>
-              </Reveal>
-            ))}
-            <Reveal delay={400}>
-              <div className="mt-8 border-t border-border pt-6">
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
-                  {t.services.tagline}
-                </p>
-              </div>
-            </Reveal>
-          </div>
+          {/* ── Phone: swipeable cards (hidden from md up, where the carousel takes over) ── */}
+          <Reveal>
+            <ServiceSwiper
+              items={t.services.items.map((item, i) => ({
+                id: `service-${item.number}`,
+                number: item.number,
+                title: item.title,
+                description: item.description,
+                problem: t.services.problems[i],
+                image: (SERVICE_IMAGES[i] ?? SERVICE_IMAGES[0]) as string,
+                imageAlt: item.imageAlt ?? item.title,
+                tags: item.keywords,
+              }))}
+              ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
+            />
+          </Reveal>
 
           {/* ── Tablet + Desktop carousel (hidden below md) ── */}
           <div className="hidden md:block">
@@ -439,7 +459,8 @@ function Index() {
               <FeatureCarousel
                 items={serviceCarouselItems(t.services.items, t.services.carouselLinkLabel)}
                 ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
-                autoPlayMs={6000}
+                autoPlayMs={3000}
+                hint={t.services.carouselHint}
                 onSelect={(item, index) => {
                   track("engagement", {
                     entityType: "general",
@@ -451,15 +472,22 @@ function Index() {
               />
             </Reveal>
 
-            {/* "You don't need to buy everything" tagline under carousel */}
-            <Reveal delay={300}>
-              <div className="mt-8 border-t border-border pt-6">
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-gold">
-                  {t.services.tagline}
-                </p>
-              </div>
-            </Reveal>
           </div>
+
+          {/* ── The key reassurance as a real sentence, with an action (phone and desktop) ── */}
+          <Reveal delay={200}>
+            <div className="mt-12 flex flex-col gap-6 md:mt-16 md:flex-row md:items-center md:justify-between md:gap-12">
+              <p className="max-w-2xl font-display text-2xl font-light leading-snug text-primary text-balance md:text-4xl">
+                {t.services.tagline}
+              </p>
+              <Button asChild className="w-full shrink-0 rounded-sm bg-ochre px-8 py-3.5 text-forest-black font-semibold hover:bg-ochre/90 shadow-md border-none min-h-12 inline-flex items-center justify-center gap-2 md:w-auto">
+                <Link to="/start">
+                  <span>{t.services.taglineCta}</span>
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </Button>
+            </div>
+          </Reveal>
 
         </div>
       </section>
@@ -613,7 +641,7 @@ function Index() {
       </section>
 
       {/* ─── Free Audit block ─── */}
-      <section id="audit" className="border-t border-border bg-ivory px-5 py-16 md:px-10 md:py-24 lg:px-14">
+      <section id="audit" className="border-t border-border bg-ivory px-5 pt-16 pb-12 md:px-10 md:pt-24 md:pb-16 lg:px-14">
         <div className="mx-auto max-w-7xl">
           <Reveal>
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -644,6 +672,61 @@ function Index() {
           </Reveal>
         </div>
       </section>
+
+      {/* ─── Journal: the three latest articles (same background as the audit block) ─── */}
+      {latestPosts.length > 0 && (
+        <section id="journal" className="bg-ivory px-5 pt-12 pb-16 md:px-10 md:pt-16 md:pb-24 lg:px-14">
+          <div className="mx-auto max-w-7xl">
+            <Reveal>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <h2 className="max-w-2xl font-display text-3xl font-light text-primary text-balance sm:text-4xl md:text-5xl">
+                  {t.journal.title}
+                </h2>
+                <Link
+                  to="/journal"
+                  className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary transition-colors hover:text-gold"
+                >
+                  <span>{t.journal.allArticles}</span>
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </Reveal>
+
+            <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6 lg:gap-8">
+              {latestPosts.map((post, i) => (
+                <Reveal key={post.slug} delay={i * 80}>
+                  <article>
+                    <Link to="/journal/$slug" params={{ slug: post.slug }} className="group block">
+                      <div className="aspect-[16/10] overflow-hidden rounded-sm bg-muted">
+                        {post.cover_image && (
+                          <img
+                            src={post.cover_image}
+                            alt={post.cover_alt || post.title}
+                            loading="lazy"
+                            className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
+                          />
+                        )}
+                      </div>
+                      <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">
+                        {post.tags[0] && <span className="font-medium text-terracotta">{post.tags[0]}</span>}
+                        <span>
+                          {post.reading_time_minutes} {t.journal.minRead}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 font-display text-2xl leading-snug text-primary transition-colors group-hover:text-gold">
+                        {post.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        {post.excerpt}
+                      </p>
+                    </Link>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ─── Footer / CTA ─── */}
       <SiteFooter />

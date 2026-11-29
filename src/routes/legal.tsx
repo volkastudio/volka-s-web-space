@@ -10,25 +10,37 @@ import { absoluteUrl } from "@/lib/seo";
 
 export const Route = createFileRoute("/legal")({
   component: LegalPage,
-  head: () => ({
-    meta: [
-      { title: "Mentions légales & Confidentialité — Volka Studio" },
-      {
-        name: "description",
-        content:
-          "Informations légales, cadre réglementaire et politique de confidentialité de Volka Studio, partenaire de croissance pour les entreprises.",
-      },
-      { property: "og:title", content: "Mentions légales — Volka Studio" },
-      {
-        property: "og:description",
-        content:
-          "Cadre légal, propriété intellectuelle et politique de protection des données de Volka Studio.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: absoluteUrl("/legal") },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    return {
+      meta: [
+        {
+          title: isEn
+            ? "Legal Notice & Privacy Policy — Volka Studio"
+            : "Mentions légales & Confidentialité — Volka Studio",
+        },
+        {
+          name: "description",
+          content: isEn
+            ? "Legal information, regulatory framework, and personal data protection policy of Volka Studio."
+            : "Informations légales, cadre réglementaire et politique de confidentialité de Volka Studio, partenaire de croissance pour les entreprises.",
+        },
+        {
+          property: "og:title",
+          content: isEn ? "Legal Notice — Volka Studio" : "Mentions légales — Volka Studio",
+        },
+        {
+          property: "og:description",
+          content: isEn
+            ? "Legal framework, intellectual property, and personal data protection policy of Volka Studio."
+            : "Cadre légal, propriété intellectuelle et politique de protection des données de Volka Studio.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: absoluteUrl(isEn ? "/en/legal" : "/legal") },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
 });
 
 function LegalPage() {

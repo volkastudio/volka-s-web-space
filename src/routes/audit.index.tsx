@@ -18,22 +18,40 @@ export const Route = createFileRoute("/audit/")({
       return null;
     }
   },
-  head: () => ({
-    meta: [
-      { title: "Audit de Croissance Gratuit — Diagnostic Site, Marketing ou Ventes | Volka Studio" },
-      {
-        name: "description",
-        content:
-          "Recevez un diagnostic écrit et personnalisé sur votre site, votre acquisition ou votre suivi commercial : ce qui fonctionne, ce qui bloque, et quoi corriger en priorité. Gratuit, en 48 h.",
-      },
-      { property: "og:title", content: "Audit de Croissance Gratuit — Volka Studio" },
-      {
-        property: "og:description",
-        content: "Un diagnostic écrit pour identifier précisément où votre activité perd des clients et quoi corriger en premier.",
-      },
-      { property: "og:image", content: absoluteUrl("/images/audit-showcase.jpg") },
-    ],
-  }),
+  head: ({ loaderData, match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    const days = loaderData?.deliveryDays;
+    const timingFr = days ? ` Livré par e-mail sous ${days} h.` : "";
+    const timingEn = days ? ` Delivered by email within ${days}h.` : "";
+    return {
+      meta: [
+        {
+          title: isEn
+            ? "Free Growth Audit — Website, Marketing or Sales Diagnostic | Volka Studio"
+            : "Audit de Croissance Gratuit — Diagnostic Site, Marketing ou Ventes | Volka Studio",
+        },
+        {
+          name: "description",
+          content: isEn
+            ? `Receive a written diagnostic of your website, acquisition, or sales follow-up: what works, what stalls, and what to fix first. Free, no commitment.${timingEn}`
+            : `Recevez un diagnostic écrit et personnalisé sur votre site, votre acquisition ou votre suivi commercial : ce qui fonctionne, ce qui bloque, et quoi corriger en priorité. Gratuit et sans engagement.${timingFr}`,
+        },
+        {
+          property: "og:title",
+          content: isEn
+            ? "Free Growth Audit — Volka Studio"
+            : "Audit de Croissance Gratuit — Volka Studio",
+        },
+        {
+          property: "og:description",
+          content: isEn
+            ? "A written diagnostic to identify where your business loses opportunities and what to fix first."
+            : "Un diagnostic écrit pour identifier précisément où votre activité perd des clients et quoi corriger en premier.",
+        },
+        { property: "og:image", content: absoluteUrl("/images/audit-showcase.jpg") },
+      ],
+    };
+  },
   component: AuditLandingPage,
 });
 

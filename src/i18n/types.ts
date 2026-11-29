@@ -45,6 +45,60 @@ export interface Translations {
     title: string;
     p1: string;
     p2: string;
+    discoverCta: string;
+  };
+  studioPage: {
+    metaTitle: string;
+    metaDescription: string;
+    heroTitle: string;
+    heroIntro: string;
+    heroStartCta: string;
+    heroWorkCta: string;
+    convictionTitle: string;
+    convictionBody: string;
+    whyTitle: string;
+    whyParagraphs: string[];
+    whyPoints: string[];
+    diagramAlt: string;
+    diagramClient: string;
+    diagramVolka: string;
+    diagramVolkaSub: string;
+    diagramTeamLabel: string;
+    diagramRoles: string[];
+    chooseTitle: string;
+    chooseIntro: string;
+    chooseExpectations: { title: string; body: string }[];
+    chooseClosing: string;
+    sampleAltPrefix: string;
+    conceptTag: string;
+    whereTitle: string;
+    whereParagraphs: string[];
+    globeEyebrow: string;
+    globeHeading: string;
+    globeCaption: string;
+    globeLabels: {
+      previous: string;
+      next: string;
+      pin: string;
+      itemSingular: string;
+      itemPlural: string;
+      countrySingular: string;
+      countryPlural: string;
+    };
+    howTitle: string;
+    howCommitments: { title: string; body: string }[];
+    howLink: string;
+    honestyTitle: string;
+    honestyBody: string;
+    honestyLink: string;
+    faqTitle: string;
+    faqs: { q: string; a: string }[];
+    closingHeadingPlain: string;
+    closingHeadingEm: string;
+    closingBody: string;
+    closingStartCta: string;
+    closingAuditCta: string;
+    closingDirectPrompt: string;
   };
   work: {
     eyebrow: string;
@@ -58,6 +112,8 @@ export interface Translations {
   };
   services: {
     eyebrow: string;
+    /** Large heading of the services section */
+    headline: string;
     subtitle: string;
     carouselAriaLabel?: string;
     carouselPlayLabel?: string;
@@ -66,6 +122,12 @@ export interface Translations {
     tagline: string;
     /** Carousel card link label */
     carouselLinkLabel: string;
+    /** Button next to the tagline (kept different from the other "Start a project" buttons) */
+    taglineCta: string;
+    /** Invitation shown under the skill tabs */
+    carouselHint: string;
+    /** One short problem per pillar (same order as `items`), shown first on the phone cards */
+    problems: string[];
     items: {
       number: string;
       title: string;

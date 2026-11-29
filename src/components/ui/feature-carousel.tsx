@@ -20,14 +20,16 @@ export type FeatureCarouselItem = {
 export type FeatureCarouselProps = {
   items: FeatureCarouselItem[];
   ariaLabel: string;
-  autoPlayMs?: number;   // default 6000; 0 = off
+  autoPlayMs?: number;   // default 3000; 0 = off
+  /** Short invitation shown under the tabs, e.g. "Click a skill to explore it". */
+  hint?: string;
   onSelect?: (item: FeatureCarouselItem, index: number) => void;
   className?: string;
 };
 
 // ─── Constants & Helpers ─────────────────────────────────────────────────────
 
-const ITEM_HEIGHT = 92; // px — slot spacing along the vertical bezel
+const ITEM_HEIGHT = 114; // px — slot spacing along the vertical bezel
 const BEZEL_RADIUS = 4; // render 9 slots [-4..+4] so peripheral pillars loop under fade masks
 const BEZEL_OFFSETS = Array.from(
   { length: BEZEL_RADIUS * 2 + 1 },
@@ -52,8 +54,8 @@ function getCardStatus(index: number, currentIndex: number, total: number): Card
 
 function getSlotVisuals(offset: number) {
   const abs = Math.abs(offset);
-  const scale = offset === 0 ? 1.04 : Math.max(0.7, 1 - abs * 0.08);
-  const opacity = offset === 0 ? 1 : Math.max(0, 1 - abs * 0.27);
+  const scale = offset === 0 ? 1.12 : Math.max(0.7, 1 - abs * 0.1);
+  const opacity = offset === 0 ? 1 : Math.max(0, 1 - abs * 0.28);
   // Subtle cylindrical bezel tilt backward as items curve away from the active focal row
   const rotateX = Math.max(-52, Math.min(52, offset * -13));
   return { scale, opacity, rotateX };
@@ -64,7 +66,8 @@ function getSlotVisuals(offset: number) {
 export function FeatureCarousel({
   items,
   ariaLabel,
-  autoPlayMs = 6000,
+  autoPlayMs = 3000,
+  hint,
   onSelect,
   className,
 }: FeatureCarouselProps) {
@@ -125,7 +128,7 @@ export function FeatureCarousel({
   }, []);
 
   // ── Autoplay ────────────────────────────────────────────────────────────────
-  const COOLDOWN_MS = 8000; // resume autoplay this many ms after the last manual click
+  const COOLDOWN_MS = 7000; // after a click, wait this long, then autoplay restarts on its own
 
   const shouldPlay =
     autoPlayMs > 0 &&
@@ -215,19 +218,25 @@ export function FeatureCarousel({
           onMouseLeave={() => setIsChipHovered(false)}
           className={cn(
             "relative z-30 flex items-center justify-center overflow-hidden select-none",
-            "w-full h-[360px] lg:h-full lg:w-[42%]",
+            "w-full h-[400px] lg:h-full lg:w-[42%]",
             "bg-forest",
           )}
         >
           {/* Top + bottom forest gradient masks so peripheral pillars dissolve smoothly */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-28 lg:h-36 z-40 bg-gradient-to-b from-forest via-forest/85 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-24 lg:h-32 z-40 bg-gradient-to-b from-forest via-forest/85 to-transparent"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 lg:h-36 z-40 bg-gradient-to-t from-forest via-forest/85 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 lg:h-32 z-40 bg-gradient-to-t from-forest via-forest/85 to-transparent"
           />
+
+          {hint && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-4 z-50 text-center text-xs font-light tracking-wide text-paper/70 lg:bottom-6">
+              {hint}
+            </p>
+          )}
 
           {/* Centered 3D perspective drum */}
           <div
@@ -268,7 +277,7 @@ export function FeatureCarousel({
                   }}
                   transition={bezelTransition}
                   className={cn(
-                    "absolute inset-x-0 flex items-center justify-center",
+                    "absolute inset-x-0 flex items-center justify-center px-4",
                     isCenter ? "z-20" : "z-10",
                   )}
                 >
@@ -288,8 +297,9 @@ export function FeatureCarousel({
                     onClick={() => selectByOffset(offset)}
                     type="button"
                     className={cn(
-                      "relative flex items-center justify-center gap-3 px-8 py-3.5 rounded-sm border",
-                      "transition-colors duration-300 text-center cursor-pointer",
+                      "relative flex w-[min(88%,330px)] lg:w-[min(86%,350px)] items-center justify-center gap-3.5 overflow-hidden px-7 py-4 lg:px-8 lg:py-5 rounded-sm border",
+                      "transition-[color,border-color,background-color,transform] duration-300 text-center cursor-pointer",
+                      !isCenter && "hover:-translate-y-0.5 hover:bg-forest-black/40",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint focus-visible:ring-offset-2 focus-visible:ring-offset-forest",
                       isCenter
                         ? "bg-paper text-forest border-paper shadow-lg font-medium"
@@ -299,15 +309,34 @@ export function FeatureCarousel({
                     {Icon && (
                       <Icon
                         className={cn(
-                          "size-[18px] shrink-0 transition-colors duration-300",
+                          "size-5 lg:size-6 shrink-0 transition-colors duration-300",
                           isCenter ? "text-forest" : "text-mint/70",
                         )}
                         aria-hidden="true"
                       />
                     )}
-                    <span className="text-sm tracking-wide whitespace-nowrap font-sans">
+                    <span className="text-base lg:text-lg tracking-wide whitespace-nowrap font-sans">
                       {item.label}
                     </span>
+                    {/* Autoplay timer on the active tab: shows that the tabs change by themselves
+                        and that the others are waiting to be picked. */}
+                    {isCenter && autoPlayMs > 0 && !prefersReducedMotion && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[3px] bg-forest/10"
+                      >
+                        <motion.span
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: shouldPlay ? 1 : 0 }}
+                          transition={
+                            shouldPlay
+                              ? { duration: autoPlayMs / 1000, ease: "linear" }
+                              : { duration: 0.2 }
+                          }
+                          className="block h-full origin-left bg-forest/70"
+                        />
+                      </span>
+                    )}
                   </button>
                 </motion.div>
               );

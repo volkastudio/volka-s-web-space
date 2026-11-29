@@ -59,7 +59,139 @@ export const fr: Translations = {
     eyebrow: "Le studio",
     title: "Les entreprises méritent d'être perçues à leur vrai niveau.",
     p1: "Une campagne peut attirer du monde sans générer de demandes. Un site peut présenter une belle image sans rendre l'offre convaincante. Des prospects peuvent montrer de l'intérêt, puis disparaître faute de suivi. Dans chaque cas, le problème ne se résout pas nécessairement en ajoutant une prestation. Il faut comprendre ce qui bloque, voir ce qui dépend de quoi, puis intervenir au bon endroit.",
-    p2: "C'est ainsi que travaille Volka : nous prenons du recul sur votre activité, identifions les éléments qui méritent d'être renforcés et réunissons les compétences nécessaires pour les faire fonctionner ensemble.",
+    p2: "Volka n'a pas de bureau. Elle réunit des professionnels indépendants, triés sur le volet, autour de chaque projet.",
+    discoverCta: "Découvrir le studio",
+  },
+  studioPage: {
+    metaTitle: "Le studio Volka — des indépendants triés sur le volet",
+    metaDescription:
+      "Volka réunit des professionnels indépendants du monde entier pour construire les systèmes de croissance des entreprises. Voici comment nous travaillons.",
+    heroTitle: "Pas de bureau. Des professionnels triés sur le volet.",
+    heroIntro:
+      "Volka est un studio sans siège ni murs. Nous réunissons des professionnels indépendants du monde entier (stratèges, designers, développeurs, spécialistes de la publicité et des ventes) pour construire les systèmes qui aident votre entreprise à être perçue à son vrai niveau, à attirer les bons clients, à les convertir et à les suivre.",
+    heroStartCta: "Démarrer un projet",
+    heroWorkCta: "Voir nos projets",
+    convictionTitle: "Les entreprises méritent d'être perçues à leur vrai niveau.",
+    convictionBody:
+      "Une bonne entreprise mal comprise perd des clients qu'elle méritait. Un site soigné ne sert à rien si personne ne le trouve, et la meilleure publicité est gaspillée si les demandes sont ensuite oubliées. Avoir les bons éléments ne suffit pas : encore faut-il qu'ils travaillent ensemble.",
+    whyTitle: "Pourquoi un studio sans bureau",
+    whyParagraphs: [
+      "Beaucoup de très bons professionnels choisissent de travailler en indépendants. Ils excellent dans leur domaine, mais un projet de croissance en demande plusieurs : une stratégie, une image, un site, des campagnes, un suivi des ventes. C'est là que Volka intervient.",
+      "Plutôt que de garder une équipe fixe pour tous les besoins, nous composons pour chaque projet la petite équipe qui convient : les personnes qui connaissent vraiment le sujet, pas celles qui se trouvent disponibles. Volka cadre le projet, répartit le travail, relit chaque livrable avant qu'il ne vous soit remis et reste votre point de contact du début à la fin.",
+    ],
+    whyPoints: [
+      "Le bon profil pour chaque problème.",
+      "Un seul interlocuteur du début à la fin.",
+      "Une équipe à la taille de votre projet, qui évolue avec lui.",
+    ],
+    diagramAlt:
+      "Schéma : le client, Volka comme seul interlocuteur, puis une petite équipe de professionnels composée pour le projet",
+    diagramClient: "Votre entreprise",
+    diagramVolka: "Volka Studio",
+    diagramVolkaSub: "Un seul interlocuteur · Cadrage, relecture, suivi",
+    diagramTeamLabel: "Petite équipe composée pour le projet",
+    diagramRoles: ["Stratège", "Designer", "Développeur", "Acquisition", "Ventes & CRM"],
+    chooseTitle: "Ce que nous attendons de chaque professionnel",
+    chooseIntro:
+      "Chaque professionnel qui rejoint un projet Volka répond à quatre attentes. Ils viennent du monde entier ; ce qui compte, c'est leur niveau, pas leur adresse.",
+    chooseExpectations: [
+      {
+        title: "Un travail qu'il peut montrer.",
+        body: "Des réalisations réelles, que nous pouvons examiner avant de lui confier un projet.",
+      },
+      {
+        title: "Des explications simples.",
+        body: "Il sait dire pourquoi il fait un choix, avec des mots que vous comprenez, sans jargon.",
+      },
+      {
+        title: "Une parole tenue.",
+        body: "Des délais respectés, des problèmes signalés tôt, un engagement mené jusqu'au bout.",
+      },
+      {
+        title: "Le sens du client.",
+        body: "Il travaille pour votre entreprise, pas pour son portfolio.",
+      },
+    ],
+    chooseClosing:
+      "Le bon professionnel n'est pas toujours le plus visible : c'est celui qui connaît le mieux votre problème.",
+    sampleAltPrefix: "Aperçu d'une réalisation :",
+    conceptTag: "Concept",
+    whereTitle: "Où nous travaillons",
+    whereParagraphs: [
+      "Volka n'est attachée à aucune ville. Nous travaillons à distance, en français et en anglais, surtout avec des entreprises d'Afrique de l'Ouest, de France et du Royaume-Uni, et avec des clients d'ailleurs. Nous avons mené des projets dans 12 pays.",
+      "Appels, documents et suivi se font en ligne. Vous savez toujours qui travaille sur quoi.",
+    ],
+    globeEyebrow: "Réseau d'indépendants",
+    globeHeading: "Les profils qui composent chaque projet.",
+    globeCaption:
+      "Des spécialistes indépendants réunis selon votre besoin, de la stratégie de marque à l'automatisation des ventes.",
+    globeLabels: {
+      previous: "Profil précédent",
+      next: "Profil suivant",
+      pin: "Voir le profil de",
+      itemSingular: "spécialiste",
+      itemPlural: "spécialistes",
+      countrySingular: "pays",
+      countryPlural: "pays",
+    },
+    howTitle: "Notre façon de travailler",
+    howCommitments: [
+      {
+        title: "Nous partons de votre problème, pas d'un catalogue.",
+        body: "Vous n'avez pas besoin de tout acheter : nous commençons par ce qui freine votre activité aujourd'hui.",
+      },
+      {
+        title: "Nous recommandons ce qui convient.",
+        body: "Si la bonne intervention n'est pas celle que vous aviez en tête, nous vous le disons et nous expliquons pourquoi.",
+      },
+      {
+        title: "Tout est écrit avant de commencer.",
+        body: "Chaque proposition indique ce qui est inclus, ce qui ne l'est pas, les délais et le prix.",
+      },
+      {
+        title: "Les frais extérieurs sont séparés.",
+        body: "Budgets publicitaires, abonnements logiciels et outils payants sont indiqués à part de nos honoraires.",
+      },
+      {
+        title: "Nous ne promettons pas de résultats qui ne dépendent pas de nous.",
+        body: "Nous promettons un travail clair, livré dans le périmètre convenu, et nous regardons avec vous ce qu'il produit.",
+      },
+    ],
+    howLink: "Voir les trois façons de collaborer",
+    honestyTitle: "Ce que vous voyez dans nos projets",
+    honestyBody:
+      "Certains projets que nous présentons sont des concepts : des briefs réalistes que nous avons conçus pour montrer notre méthode et notre niveau d'exigence. Ils sont toujours signalés comme tels, et leurs chiffres sont des objectifs, pas des résultats mesurés. Nous ne publions le travail d'un client qu'avec son accord, et avec des résultats réels.",
+    honestyLink: "Voir tous les projets",
+    faqTitle: "Questions que l'on nous pose",
+    faqs: [
+      {
+        q: "Pourquoi n'avez-vous pas de bureau ?",
+        a: "Parce que votre projet a besoin des bonnes personnes, pas d'un lieu. Sans bureau, nous pouvons choisir le meilleur professionnel pour chaque problème, où qu'il soit.",
+      },
+      {
+        q: "Qui travaillera sur mon projet ?",
+        a: "Une petite équipe composée pour votre projet. Avant que vous ne signiez, la proposition indique qui intervient et pour quoi faire. Volka reste votre point de contact.",
+      },
+      {
+        q: "Où êtes-vous basés ?",
+        a: "Nulle part en particulier. Nous travaillons à distance, surtout avec des entreprises d'Afrique de l'Ouest, de France et du Royaume-Uni. Les informations légales de Volka figurent dans les mentions légales.",
+      },
+      {
+        q: "Dans quelles langues travaillez-vous ?",
+        a: "En français et en anglais. Le site et le formulaire de projet existent dans les deux langues, et nous rédigeons votre proposition dans celle de votre choix.",
+      },
+      {
+        q: "Que se passe-t-il si un professionnel n'est plus disponible ?",
+        a: "Volka le remplace par un profil de même niveau et vous en informe. Le suivi reste chez nous : votre projet ne repart pas de zéro.",
+      },
+    ],
+    closingHeadingPlain: "Parlons de votre",
+    closingHeadingEm: "projet.",
+    closingBody:
+      "Partagez votre situation, vos priorités et vos objectifs. Nous étudions votre demande avec attention avant de vous proposer la suite la plus pertinente.",
+    closingStartCta: "Démarrer un projet",
+    closingAuditCta: "Demander mon audit gratuit",
+    closingDirectPrompt: "Vous préférez nous écrire directement ?",
   },
   work: {
     eyebrow: "Projets concepts",
@@ -72,12 +204,22 @@ export const fr: Translations = {
   },
   services: {
     eyebrow: "Solutions digitales intégrées",
+    headline: "Cinq expertises qui travaillent ensemble.",
     subtitle:
       "Des expertises complémentaires réunies pour résoudre vos points de friction et faire fonctionner vos systèmes dans la même direction.",
     carouselAriaLabel: "Nos 5 piliers d'intervention",
     carouselPlayLabel: "Lancer le défilement automatique",
     carouselPauseLabel: "Mettre en pause le défilement automatique",
     tagline: "Vous n'avez pas besoin de tout traiter. Nous partons du problème que vous avez aujourd'hui.",
+    taglineCta: "Décrire mon problème",
+    carouselHint: "Cliquez sur une expertise pour la découvrir",
+    problems: [
+      "Vos clients voient-ils la qualité de votre travail ?",
+      "Les bonnes personnes vous trouvent-elles ?",
+      "Vos visiteurs vous contactent-ils vraiment ?",
+      "Vos demandes deviennent-elles des ventes ?",
+      "Votre équipe refait-elle les mêmes tâches à la main ?",
+    ],
     carouselLinkLabel: "Audit gratuit",
     items: [
       {

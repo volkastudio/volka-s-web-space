@@ -149,7 +149,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
             {/* Liquid Glass Language Switcher */}
             <LanguageSwitcher />
 
-            <Button asChild variant="volka" size="volka" className="shrink-0 whitespace-nowrap shadow-sm">
+            <Button asChild variant="volka" size="volka" className="shrink-0 whitespace-nowrap normal-case tracking-normal shadow-sm">
               <Link to="/start">
                 {t.nav.start} <ArrowUpRight className="size-3.5" />
               </Link>
@@ -282,7 +282,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
                 <Link
                   to="/start"
                   onClick={close}
-                  className="inline-flex h-14 items-center gap-3 rounded-sm bg-ochre px-8 text-xs font-semibold uppercase tracking-[0.18em] text-forest-black transition-colors hover:bg-ochre/90"
+                  className="inline-flex h-14 items-center gap-3 rounded-sm bg-ochre px-8 text-sm font-semibold text-forest-black transition-colors hover:bg-ochre/90"
                 >
                   {t.nav.start} <ArrowUpRight className="size-4" />
                 </Link>

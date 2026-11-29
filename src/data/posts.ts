@@ -1,3 +1,6 @@
+import koroFoodsImage from "@/assets/case-koro-foods.webp";
+import sayoImage from "@/assets/case-sayo.webp";
+import thePalmImage from "@/assets/case-the-palm.webp";
 import type { PostRecord, ResolvedPost } from "@/lib/post-schema";
 import { resolvePost } from "@/lib/post-schema";
 
@@ -9,7 +12,7 @@ export const initialPosts: PostRecord[] = [
     published_at: "2026-10-15T10:00:00Z",
     created_at: "2026-10-15T10:00:00Z",
     updated_at: "2026-10-15T10:00:00Z",
-    cover_path: "cases/case-koro-foods.jpg",
+    cover_path: koroFoodsImage,
     tags: ["Stratégie", "Budget", "Afrique de l'Ouest"],
     reading_time_minutes: 6,
     social_links: {
@@ -112,7 +115,7 @@ An authoritative website is a compound of distinct disciplines:
     published_at: "2026-10-18T14:00:00Z",
     created_at: "2026-10-18T14:00:00Z",
     updated_at: "2026-10-18T14:00:00Z",
-    cover_path: "cases/case-sayo.jpg",
+    cover_path: sayoImage,
     tags: ["Engineering", "Performance", "Mobile"],
     reading_time_minutes: 5,
     social_links: {
@@ -190,7 +193,7 @@ Here, your core audience browses your brand on mid-range Android devices, on met
     published_at: "2026-10-20T09:30:00Z",
     created_at: "2026-10-20T09:30:00Z",
     updated_at: "2026-10-20T09:30:00Z",
-    cover_path: "cases/case-the-palm.jpg",
+    cover_path: thePalmImage,
     tags: ["Conversion", "WhatsApp", "E-commerce"],
     reading_time_minutes: 4,
     social_links: {

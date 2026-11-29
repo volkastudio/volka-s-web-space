@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteRouteImport } from './routes/admin.route'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as StartRouteImport } from './routes/start'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
 import { Route as AdminAuditsRouteImport } from './routes/admin.audits'
@@ -66,6 +67,11 @@ const LegalRoute = LegalRouteImport.update({
 const StartRoute = StartRouteImport.update({
   id: '/start',
   path: '/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
+  '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
+  '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
@@ -324,6 +332,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
+  '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
@@ -366,6 +375,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/legal'
     | '/start'
+    | '/studio'
     | '/admin/appearance'
     | '/admin/audits'
     | '/admin/health'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/'
     | '/legal'
     | '/start'
+    | '/studio'
     | '/admin/appearance'
     | '/admin/audits'
     | '/admin/health'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/legal'
     | '/start'
+    | '/studio'
     | '/admin/appearance'
     | '/admin/audits'
     | '/admin/health'
@@ -486,6 +498,7 @@ export interface RootRouteChildren {
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   LegalRoute: typeof LegalRoute
   StartRoute: typeof StartRoute
+  StudioRoute: typeof StudioRoute
   AuditConfirmationRoute: typeof AuditConfirmationRoute
   AuditDemandeRoute: typeof AuditDemandeRoute
   AuditRapportRoute: typeof AuditRapportRoute
@@ -529,6 +542,13 @@ declare module '@tanstack/react-router' {
       path: '/start'
       fullPath: '/start'
       preLoaderRoute: typeof StartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -839,6 +859,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRouteRoute: AdminRouteRouteWithChildren,
   LegalRoute: LegalRoute,
   StartRoute: StartRoute,
+  StudioRoute: StudioRoute,
   AuditConfirmationRoute: AuditConfirmationRoute,
   AuditDemandeRoute: AuditDemandeRoute,
   AuditRapportRoute: AuditRapportRoute,

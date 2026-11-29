@@ -15,6 +15,7 @@ import { useReadTracking } from "@/lib/analytics/use-read-tracking";
 import { track } from "@/lib/analytics/tracker";
 import { getPostDetail } from "@/lib/posts.functions";
 import { getStaticPost } from "@/data/posts";
+import { polishPost } from "@/lib/content-text";
 
 export const Route = createFileRoute("/journal/$slug")({
   loader: async ({ params }) => {
@@ -79,13 +80,16 @@ function JournalArticlePage() {
   const isFr = locale === "fr";
 
   // Reactive localization that switches instantly on locale toggle
-  const post = getStaticPost(initialPost.slug, locale) || initialPost;
+  const post = polishPost(getStaticPost(initialPost.slug, locale) || initialPost, locale);
   const next = (initialNext?.slug ? getStaticPost(initialNext.slug, locale) : null) || initialNext;
 
   // Related articles come from the loader (back-office posts, or static ones as a fallback).
   // Where a static translation exists it is swapped in so the language toggle applies instantly.
   const relatedArticles = React.useMemo(
-    () => (initialRelated ?? []).map((rel) => getStaticPost(rel.slug, locale) || rel),
+    () =>
+      (initialRelated ?? []).map((rel) =>
+        polishPost(getStaticPost(rel.slug, locale) || rel, locale),
+      ),
     [initialRelated, locale],
   );
 

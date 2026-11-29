@@ -24,7 +24,7 @@ const buttonVariants = cva(
         default: "h-9 px-4 py-2",
         sm: "h-8 rounded-sm px-3 text-xs",
         lg: "h-10 rounded-sm px-8",
-        volka: "h-12 rounded-sm px-6 text-xs uppercase tracking-[0.16em]",
+        volka: "h-12 rounded-sm px-6 text-sm font-semibold normal-case tracking-normal",
         icon: "h-9 w-9",
       },
     },

@@ -20,24 +20,36 @@ export const Route = createFileRoute("/cases/")({
     return { studies };
   },
   component: CasesIndex,
-  head: () => ({
-    meta: [
-      { title: "Projets concepts — Perception, Acquisition & Conversion | Volka Studio" },
-      {
-        name: "description",
-        content:
-          "Projets concepts Volka : identités de marque, plateformes digitales et systèmes de croissance pensés pour des entreprises ambitieuses. Chaque projet illustre notre approche intégrée.",
-      },
-      { property: "og:title", content: "Projets concepts — Volka Studio" },
-      {
-        property: "og:description",
-        content:
-          "Découvrez comment Volka conçoit des marques cohérentes, des plateformes performantes et des systèmes qui font avancer l'activité.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    return {
+      meta: [
+        {
+          title: isEn
+            ? "Concept Projects — Perception, Acquisition & Conversion | Volka Studio"
+            : "Projets concepts — Perception, Acquisition & Conversion | Volka Studio",
+        },
+        {
+          name: "description",
+          content: isEn
+            ? "Volka concept projects: brand identities, digital platforms, and growth systems designed for ambitious businesses."
+            : "Projets concepts Volka : identités de marque, plateformes digitales et systèmes de croissance pensés pour des entreprises ambitieuses. Chaque projet illustre notre approche intégrée.",
+        },
+        {
+          property: "og:title",
+          content: isEn ? "Concept Projects — Volka Studio" : "Projets concepts — Volka Studio",
+        },
+        {
+          property: "og:description",
+          content: isEn
+            ? "See how Volka designs coherent brands, performant platforms, and connected growth systems."
+            : "Découvrez comment Volka conçoit des marques cohérentes, des plateformes performantes et des systèmes qui font avancer l'activité.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
 });
 
 function CasesIndex() {

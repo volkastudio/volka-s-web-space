@@ -1,5 +1,5 @@
 import { motion, useInView, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type CountUpProps = {
   /** Target number */
@@ -14,7 +14,8 @@ type CountUpProps = {
 };
 
 /**
- * Animates a number from 0 to `to` when it enters the viewport.
+ * Renders the real target value in SSR HTML (for crawlers, no-JS visitors, and screen readers),
+ * then animates smoothly up to `to` once mounted and scrolled into view.
  */
 export function CountUp({
   to,
@@ -26,18 +27,30 @@ export function CountUp({
   const ref = useRef<HTMLSpanElement>(null);
   const shouldReduce = useReducedMotion();
   const isInView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const [hasAnimated, setHasAnimated] = useState(false);
 
   const spring = useSpring(0, { duration: duration * 1000, bounce: 0 });
   const display = useTransform(spring, (v) => `${prefix}${Math.round(v)}${suffix}`);
 
   useEffect(() => {
-    if (isInView && !shouldReduce) spring.set(to);
-    if (shouldReduce) spring.set(to);
-  }, [isInView, to, spring, shouldReduce]);
+    if (shouldReduce) {
+      spring.set(to);
+      return;
+    }
+    if (isInView && !hasAnimated) {
+      setHasAnimated(true);
+      spring.set(to);
+    }
+  }, [isInView, hasAnimated, to, spring, shouldReduce]);
 
   return (
-    <motion.span ref={ref} className={className}>
-      {display}
-    </motion.span>
+    <span ref={ref} className={className}>
+      <span className={hasAnimated && !shouldReduce ? "sr-only" : undefined}>
+        {prefix}
+        {to}
+        {suffix}
+      </span>
+      {hasAnimated && !shouldReduce && <motion.span aria-hidden="true">{display}</motion.span>}
+    </span>
   );
 }

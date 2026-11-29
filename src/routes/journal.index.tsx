@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/context";
 import { getPostsList } from "@/lib/posts.functions";
 import { getStaticPosts, getStaticPost } from "@/data/posts";
+import { polishPost } from "@/lib/content-text";
 import { useStudioSocials } from "@/lib/studio-socials";
 import type { ResolvedPost } from "@/lib/post-schema";
 
@@ -21,23 +22,37 @@ export const Route = createFileRoute("/journal/")({
     return { posts };
   },
   component: JournalIndexPage,
-  head: () => ({
-    meta: [
-      { title: "Journal Volka — Analyses sur la croissance, l'acquisition et la conversion" },
-      {
-        name: "description",
-        content:
-          "Guides pratiques, retours d'expérience et analyses sur les systèmes de croissance, l'acquisition digitale, la conversion et le suivi commercial. Par l'équipe Volka Studio.",
-      },
-      { property: "og:title", content: "Journal Volka — Analyses & Guides pratiques" },
-      {
-        property: "og:description",
-        content:
-          "Des idées concrètes pour faire avancer votre croissance dans la bonne direction : acquisition, conversion, automatisation.",
-      },
-      { property: "og:type", content: "website" },
-    ],
-  }),
+  head: ({ match }) => {
+    const isEn = match.context?.urlLocale === "en";
+    return {
+      meta: [
+        {
+          title: isEn
+            ? "Volka Journal — Insights on Growth Systems, Acquisition & Conversion"
+            : "Journal Volka — Analyses sur la croissance, l'acquisition et la conversion",
+        },
+        {
+          name: "description",
+          content: isEn
+            ? "Practical guides and insights on business growth systems, digital acquisition, conversion architecture, and sales follow-up by Volka Studio."
+            : "Guides pratiques, retours d'expérience et analyses sur les systèmes de croissance, l'acquisition digitale, la conversion et le suivi commercial. Par l'équipe Volka Studio.",
+        },
+        {
+          property: "og:title",
+          content: isEn
+            ? "Volka Journal — Analysis & Practical Guides"
+            : "Journal Volka — Analyses & Guides pratiques",
+        },
+        {
+          property: "og:description",
+          content: isEn
+            ? "Concrete ideas to move your business growth in the right direction."
+            : "Des idées concrètes pour faire avancer votre croissance dans la bonne direction : acquisition, conversion, automatisation.",
+        },
+        { property: "og:type", content: "website" },
+      ],
+    };
+  },
 });
 
 function JournalIndexPage() {
@@ -49,9 +64,9 @@ function JournalIndexPage() {
   // Reactive posts list that updates immediately on locale toggle
   const posts = React.useMemo(() => {
     if (initialPosts && initialPosts.length > 0) {
-      return initialPosts.map((p) => getStaticPost(p.slug, locale) || p);
+      return initialPosts.map((p) => polishPost(getStaticPost(p.slug, locale) || p, locale));
     }
-    return getStaticPosts(locale);
+    return getStaticPosts(locale).map((p) => polishPost(p, locale));
   }, [initialPosts, locale]);
 
   // Extract all unique tags across posts

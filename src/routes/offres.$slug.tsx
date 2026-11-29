@@ -18,36 +18,65 @@ export const Route = createFileRoute("/offres/$slug")({
     if (!offer) throw notFound();
     return { offer };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
+    const isEn = match.context?.urlLocale === "en";
     const offer = loaderData?.offer;
     if (!offer) {
       return {
-        meta: [{ title: "Offre introuvable — Volka Studio" }, { name: "robots", content: "noindex" }],
+        meta: [
+          { title: isEn ? "Offer not found — Volka Studio" : "Offre introuvable — Volka Studio" },
+          { name: "robots", content: "noindex" },
+        ],
       };
     }
 
-    const seoMeta: Record<string, { title: string; description: string }> = {
+    const seoMeta: Record<string, { fr: { title: string; description: string }; en: { title: string; description: string } }> = {
       "resoudre-un-probleme-precis": {
-        title: "Résoudre un problème précis — Intervention ciblée dès 750 € | Volka Studio",
-        description:
-          "Une intervention ciblée pour débloquer un point de friction identifié : positionnement, conversion, flux CRM ou automatisation. Périmètre clair, dès 750 € HT.",
+        fr: {
+          title: "Résoudre un problème précis — Intervention ciblée dès 750 € | Volka Studio",
+          description:
+            "Une intervention ciblée pour débloquer un point de friction identifié : positionnement, conversion, flux CRM ou automatisation. Périmètre clair, dès 750 € HT.",
+        },
+        en: {
+          title: "Solve a specific problem — Focused intervention from €750 | Volka Studio",
+          description:
+            "A focused engagement to fix one identified bottleneck: positioning, conversion, CRM workflows, or automation. Clear scope from €750 excl. VAT.",
+        },
       },
       "construire-un-systeme-de-croissance-coherent": {
-        title: "Construire un système de croissance cohérent — Dès 2 500 € | Volka Studio",
-        description:
-          "Reliez les bons éléments de votre activité : marque, site web, acquisition et suivi commercial coordonnés autour d'un même objectif. À partir de 2 500 € HT.",
+        fr: {
+          title: "Construire un système de croissance cohérent — Dès 2 500 € | Volka Studio",
+          description:
+            "Reliez les bons éléments de votre activité : marque, site web, acquisition et suivi commercial coordonnés autour d'un même objectif. À partir de 2 500 € HT.",
+        },
+        en: {
+          title: "Build a coherent growth system — From €2,500 | Volka Studio",
+          description:
+            "Connect the key parts of your business: brand, website, acquisition, and sales follow-up built around one growth objective. From €2,500 excl. VAT.",
+        },
       },
       "faire-progresser-le-systeme-dans-la-duree": {
-        title: "Accompagnement continu & Optimisation — Dès 500 €/mois | Volka Studio",
-        description:
-          "Accompagnement récurrent pour piloter, mesurer et optimiser votre système : campagnes, contenus, conversion et suivi commercial. À partir de 500 € HT/mois.",
+        fr: {
+          title: "Accompagnement continu & Optimisation — Dès 500 €/mois | Volka Studio",
+          description:
+            "Accompagnement récurrent pour piloter, mesurer et optimiser votre système : campagnes, contenus, conversion et suivi commercial. À partir de 500 € HT/mois.",
+        },
+        en: {
+          title: "Ongoing growth support — From €500/month | Volka Studio",
+          description:
+            "Recurring support to manage, measure, and refine your growth system: campaigns, content, conversion, and CRM follow-up. From €500/month excl. VAT.",
+        },
       },
     };
 
-    const currentSeo = seoMeta[offer.slug] ?? {
-      title: `${offer.name} — Volka Studio`,
-      description: offer.tagline,
-    };
+    const localizedOffer = offer.translations[isEn ? "en" : "fr"];
+    const entry = seoMeta[offer.slug];
+    const currentSeo = entry
+      ? entry[isEn ? "en" : "fr"]
+      : {
+          title: `${localizedOffer.name} — Volka Studio`,
+          description: localizedOffer.tagline,
+        };
 
     return {
       meta: [
