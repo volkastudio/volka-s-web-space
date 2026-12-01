@@ -24,6 +24,7 @@ import {
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { InquiryCrmPanel } from "@/components/admin/inquiry-crm-panel";
 
 type InquiryRow = Database["public"]["Tables"]["project_inquiries"]["Row"];
 
@@ -41,7 +42,6 @@ function AdminInquiryDetailPage() {
   const { id } = Route.useParams();
   const [inquiry, setInquiry] = React.useState<InquiryRow | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [status, setStatus] = React.useState<string>("new");
   const [internalNotes, setInternalNotes] = React.useState<string>("");
   const [savingNotes, setSavingNotes] = React.useState(false);
   const [resendingMail, setResendingMail] = React.useState(false);
@@ -57,17 +57,13 @@ function AdminInquiryDetailPage() {
         const data = await getAdminInquiry({ data: { id } });
         if (mounted && data) {
           setInquiry(data);
-          setStatus(data.status);
           setInternalNotes(data.internal_notes || "");
 
           // If inquiry was 'new', automatically mark as 'read'
           if (data.status === "new") {
             updateInquiry({ data: { id, status: "read" } })
               .then((updated) => {
-                if (mounted) {
-                  setInquiry(updated);
-                  setStatus("read");
-                }
+                if (mounted) setInquiry(updated);
               })
               .catch(() => {});
           }
@@ -86,23 +82,6 @@ function AdminInquiryDetailPage() {
       mounted = false;
     };
   }, [id]);
-
-  const handleStatusChange = async (newStatus: string) => {
-    setStatus(newStatus);
-    try {
-      const updated = await updateInquiry({
-        data: {
-          id,
-          status: newStatus as "new" | "read" | "replied" | "won" | "lost" | "spam",
-        },
-      });
-      setInquiry(updated);
-      setFeedback("Statut mis à jour.");
-      setTimeout(() => setFeedback(null), 3000);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to update status");
-    }
-  };
 
   const handleSaveNotes = async () => {
     setSavingNotes(true);
@@ -368,35 +347,9 @@ function AdminInquiryDetailPage() {
           {/* Triage Status Card */}
           <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-4">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
-              Suivi
+              Suivi commercial
             </h2>
-
-            <div className="space-y-2">
-              <span className="text-xs uppercase tracking-wider text-muted-foreground">
-                Étape
-              </span>
-              <select
-                value={status}
-                onChange={(e) => handleStatusChange(e.target.value)}
-                className="h-11 w-full rounded-sm border border-border bg-card px-3 text-xs font-medium uppercase tracking-wider"
-              >
-                <option value="new">Nouveau</option>
-                <option value="read">Lu, en analyse</option>
-                <option value="replied">Répondu</option>
-                <option value="won">Gagné</option>
-                <option value="lost">Perdu ou refusé</option>
-                <option value="spam">Spam</option>
-              </select>
-            </div>
-
-            <div className="space-y-2 pt-2 border-t border-border">
-              <span className="text-xs uppercase tracking-wider text-muted-foreground">
-                Canal préféré
-              </span>
-              <p className="text-xs font-medium capitalize text-foreground">
-                {inquiry.preferred_channel}
-              </p>
-            </div>
+            <InquiryCrmPanel inquiry={inquiry} onUpdated={setInquiry} />
           </div>
 
           {/* Client Details Card */}
@@ -428,6 +381,13 @@ function AdminInquiryDetailPage() {
                   <span>{inquiry.company}</span>
                 </div>
               )}
+
+              <p className="border-t border-border pt-3 text-muted-foreground">
+                Canal préféré :{" "}
+                <span className="font-medium capitalize text-foreground">
+                  {inquiry.preferred_channel}
+                </span>
+              </p>
             </div>
           </div>
 
