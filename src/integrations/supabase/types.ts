@@ -42,6 +42,10 @@ export type Database = {
           last_contacted_at: string | null
           first_response_at: string | null
           status_changed_at: string
+          first_source: string | null
+          first_referrer_host: string | null
+          first_campaign: string | null
+          first_landing_path: string | null
         }
         Insert: {
           budget_range: string
@@ -70,6 +74,10 @@ export type Database = {
           last_contacted_at?: string | null
           first_response_at?: string | null
           status_changed_at?: string
+          first_source?: string | null
+          first_referrer_host?: string | null
+          first_campaign?: string | null
+          first_landing_path?: string | null
         }
         Update: {
           budget_range?: string
@@ -98,6 +106,10 @@ export type Database = {
           last_contacted_at?: string | null
           first_response_at?: string | null
           status_changed_at?: string
+          first_source?: string | null
+          first_referrer_host?: string | null
+          first_campaign?: string | null
+          first_landing_path?: string | null
         }
         Relationships: []
       }

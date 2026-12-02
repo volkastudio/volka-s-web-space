@@ -67,3 +67,6 @@ CREATE POLICY "owner manages inquiry activity"
   TO authenticated
   USING (public.has_role('owner'))
   WITH CHECK (public.has_role('owner'));
+
+-- 4. Make the API see the new columns and table straight away
+NOTIFY pgrst, 'reload schema';

@@ -136,9 +136,38 @@ export const submitInquiry = createServerFn({ method: "POST" })
       return { ok: true as const };
     }
 
-    const { data: row, error } = await supabaseAdmin
-      .from("project_inquiries")
-      .insert({
+    // Where did this visitor come from? Read it from the first anonymous event of their tab session.
+    // Fail open: a visitor who opted out of measurement simply has no source.
+    let attribution: {
+      first_source: string | null;
+      first_referrer_host: string | null;
+      first_campaign: string | null;
+      first_landing_path: string | null;
+    } = { first_source: null, first_referrer_host: null, first_campaign: null, first_landing_path: null };
+    if (data.sessionId) {
+      try {
+        const { data: first } = await supabaseAdmin
+          .from("site_events")
+          .select("source, utm_source, referrer_host, utm_campaign, path")
+          .eq("session_id", data.sessionId)
+          .eq("event_name", "pageview")
+          .order("created_at", { ascending: true })
+          .limit(1);
+        const event = first?.[0];
+        if (event) {
+          attribution = {
+            first_source: (event.utm_source || event.source || null)?.slice(0, 100) ?? null,
+            first_referrer_host: event.referrer_host?.slice(0, 100) ?? null,
+            first_campaign: event.utm_campaign?.slice(0, 100) ?? null,
+            first_landing_path: event.path?.slice(0, 200) ?? null,
+          };
+        }
+      } catch (err) {
+        console.error("Inquiry attribution lookup failed", err);
+      }
+    }
+
+    const baseRow = {
         name: data.name,
         email: data.email,
         company: data.company || null,
@@ -153,9 +182,19 @@ export const submitInquiry = createServerFn({ method: "POST" })
         locale: data.locale ?? "fr",
         ip_hash: ipHash,
         user_agent: userAgent,
-      })
+    };
+
+    let result = await supabaseAdmin
+      .from("project_inquiries")
+      .insert({ ...baseRow, ...attribution })
       .select("id")
       .single();
+    if (result.error && Object.values(attribution).some(Boolean)) {
+      // A lead is never lost over a tracking column (for instance a migration not applied yet).
+      console.error("Inquiry insert with attribution failed, retrying without", result.error.message);
+      result = await supabaseAdmin.from("project_inquiries").insert(baseRow).select("id").single();
+    }
+    const { data: row, error } = result;
 
     if (error || !row) {
       console.error("Failed to store project inquiry", error?.message);

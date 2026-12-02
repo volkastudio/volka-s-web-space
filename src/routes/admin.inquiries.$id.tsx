@@ -25,6 +25,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { InquiryCrmPanel } from "@/components/admin/inquiry-crm-panel";
+import { inquiryLocation, sourceLabel } from "@/lib/admin/crm";
 
 type InquiryRow = Database["public"]["Tables"]["project_inquiries"]["Row"];
 
@@ -303,14 +304,22 @@ function AdminInquiryDetailPage() {
               </div>
             </div>
 
-            {inquiry.referral_source && (
-              <div className="pt-3 border-t border-border">
+            <div className="grid gap-4 border-t border-border pt-3 sm:grid-cols-2">
+              <div>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  Source
+                  Venu de
                 </span>
-                <p className="mt-1 text-xs text-foreground/80">{inquiry.referral_source}</p>
+                <p className="mt-1 text-xs text-foreground/80">{sourceLabel(inquiry)}</p>
               </div>
-            )}
+              {inquiryLocation(inquiry) && (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Localisation
+                  </span>
+                  <p className="mt-1 text-xs text-foreground/80">{inquiryLocation(inquiry)}</p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Section: Internal Studio Notes */}

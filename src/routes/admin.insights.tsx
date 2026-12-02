@@ -37,6 +37,7 @@ import {
   setTrackingOptOut,
 } from "@/lib/analytics/tracker";
 import { Button } from "@/components/ui/button";
+import { formatEUR } from "@/lib/admin/crm";
 
 export const Route = createFileRoute("/admin/insights")({
   head: () => ({
@@ -739,7 +740,9 @@ function AdminInsightsPage() {
                   Entonnoir de Conversion — Brief Projet (/start)
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Parcours visiteur de la découverte jusqu'à l'envoi du brief qualifié
+                  {funnelData
+                    ? `Sessions des ${funnelData.funnelWindowDays} derniers jours, de la découverte à l'envoi du brief. Les événements détaillés ne sont conservés que 30 jours.`
+                    : "Parcours visiteur de la découverte jusqu'à l'envoi du brief"}
                 </p>
               </div>
               <Button
@@ -870,7 +873,7 @@ function AdminInsightsPage() {
             {/* Prospects par Canal */}
             <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
               <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-                Prospects Reçus par Canal Réseau
+                Prospects par canal d'origine
               </h4>
               <div className="mt-4 space-y-3">
                 {funnelData?.leadsBySource.map((item) => (
@@ -885,6 +888,139 @@ function AdminInsightsPage() {
                       <div
                         style={{ width: `${item.percentage}%` }}
                         className="h-full rounded-full bg-ochre"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Which channels bring clients */}
+          <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
+            <h4 className="font-display text-lg font-medium border-b border-border pb-3">
+              Quels canaux amènent des clients
+            </h4>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              Canal d'origine enregistré sur chaque brief, avec le montant signé. « Non détecté »
+              regroupe les visiteurs qui ont refusé la mesure et les briefs reçus avant ce suivi.
+            </p>
+            {funnelData && funnelData.sourcePerformance.length > 0 ? (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-border text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold">Canal</th>
+                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Briefs</th>
+                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Gagnés</th>
+                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Réussite</th>
+                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Signé</th>
+                      <th scope="col" className="py-2.5 pl-3 text-right font-semibold">En cours</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {funnelData.sourcePerformance.map((row) => (
+                      <tr key={row.source}>
+                        <td className="py-3 pr-4 font-medium text-forest-black">{row.source}</td>
+                        <td className="py-3 px-3 text-right tabular-nums">{row.leads}</td>
+                        <td className="py-3 px-3 text-right tabular-nums">{row.won}</td>
+                        <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
+                          {row.winRate === null ? "—" : `${row.winRate}%`}
+                        </td>
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
+                          {formatEUR(row.wonValue)}
+                        </td>
+                        <td className="py-3 pl-3 text-right tabular-nums text-muted-foreground">
+                          {formatEUR(row.openValue)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="py-6 text-center text-xs text-muted-foreground">
+                Aucun brief sur cette période.
+              </p>
+            )}
+          </div>
+
+          {/* Pipeline health and where prospects are based */}
+          <div className="grid gap-8 lg:grid-cols-2">
+            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
+              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
+                Pipeline et pertes
+              </h4>
+              {funnelData && (
+                <div className="mt-4 space-y-4 text-xs">
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
+                    {(
+                      [
+                        ["Nouveaux", funnelData.pipelineConversion.newLeads],
+                        ["En échange", funnelData.pipelineConversion.inConversation],
+                        ["Devis envoyés", funnelData.pipelineConversion.proposalSent],
+                        ["Gagnés", funnelData.pipelineConversion.won],
+                        ["Perdus", funnelData.pipelineConversion.lost],
+                      ] as const
+                    ).map(([label, n]) => (
+                      <div key={label} className="flex justify-between">
+                        <dt className="text-muted-foreground">{label}</dt>
+                        <dd className="font-semibold tabular-nums">{n}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="text-muted-foreground">
+                    Brief → signature :{" "}
+                    <span className="font-semibold text-foreground">
+                      {funnelData.pipelineConversion.conversionRate}%
+                    </span>
+                    {" · "}
+                    première réponse en{" "}
+                    <span className="font-semibold text-foreground">
+                      {funnelData.avgTimeToReviewHours === null
+                        ? "—"
+                        : `${funnelData.avgTimeToReviewHours} h`}
+                    </span>{" "}
+                    en moyenne
+                  </p>
+                  <div className="border-t border-border pt-3">
+                    <p className="mb-2 font-medium">Raisons des pertes</p>
+                    {funnelData.lossReasons.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {funnelData.lossReasons.map((r) => (
+                          <li key={r.reason} className="flex justify-between">
+                            <span className="text-muted-foreground">{r.reason}</span>
+                            <span className="font-semibold tabular-nums">{r.count}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Aucun prospect perdu. Choisissez une raison quand vous en marquez un.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
+              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
+                Prospects par localisation
+              </h4>
+              <div className="mt-4 space-y-3">
+                {funnelData?.leadsByLocation.map((item) => (
+                  <div key={item.location} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-forest-black">{item.location}</span>
+                      <span className="tabular-nums font-semibold text-forest-black">
+                        {item.count} ({item.percentage}%)
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
+                      <div
+                        style={{ width: `${item.percentage}%` }}
+                        className="h-full rounded-full bg-forest"
                       />
                     </div>
                   </div>

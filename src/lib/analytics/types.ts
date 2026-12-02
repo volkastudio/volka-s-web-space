@@ -104,12 +104,32 @@ export interface FunnelStepData {
   dropOffPercent: number;
 }
 
+export interface SourcePerformanceRow {
+  source: string;
+  leads: number;
+  won: number;
+  lost: number;
+  /** Still in play: new, read, replied or proposal. */
+  open: number;
+  /** Signed value in EUR (deal value, or the offer's starting price when none was entered). */
+  wonValue: number;
+  openValue: number;
+  /** Won ÷ (won + lost), in percent; null until one deal is closed. */
+  winRate: number | null;
+}
+
 export interface AnalyticsFunnelData {
   periodDays: number;
+  /** Raw events are kept 30 days, so the two funnels cover min(periodDays, 30). */
+  funnelWindowDays: number;
   projectBriefFunnel: FunnelStepData[];
   auditFunnel: FunnelStepData[];
+  /** Channel recorded on each brief when it was sent (Instagram, Google, Direct…). */
   leadsBySource: Array<{ source: string; count: number; percentage: number }>;
+  /** Where the prospect says their business is based. */
+  leadsByLocation: Array<{ location: string; count: number; percentage: number }>;
   leadsByOffer: Array<{ offer: string; count: number; percentage: number }>;
+  sourcePerformance: SourcePerformanceRow[];
   pipelineConversion: {
     newLeads: number;
     inConversation: number;
@@ -119,6 +139,7 @@ export interface AnalyticsFunnelData {
     conversionRate: number;
   };
   lossReasons: Array<{ reason: string; count: number }>;
-  avgTimeToReviewHours: number;
+  /** Average hours from a brief arriving to the first reply; null until one is recorded. */
+  avgTimeToReviewHours: number | null;
 }
 

@@ -25,6 +25,8 @@ export const inquirySchema = z.object({
   website: z.string().max(200).optional(),
   /** Milliseconds between the form mounting and the submit click, measured on the client. */
   elapsedMs: z.number().int().nonnegative().optional(),
+  /** Anonymous per-tab session id, used once on the server to find where the visitor came from. */
+  sessionId: z.string().max(100).optional(),
 });
 
 export type InquiryInput = z.infer<typeof inquirySchema>;

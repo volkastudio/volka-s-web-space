@@ -288,6 +288,50 @@ export function leadPriority(
   return { score, label: "Froid", className: "bg-muted text-muted-foreground border-border" };
 }
 
+/* ── Where a brief came from ───────────────────────────────────────────── */
+
+export const UNKNOWN_SOURCE = "Non détecté";
+
+/** Groups raw sources (utm values, referrer hosts) into readable channels. */
+export function normalizeSource(raw: string | null | undefined): string {
+  const s = (raw ?? "").trim().toLowerCase();
+  if (!s) return UNKNOWN_SOURCE;
+  if (s === "direct" || s === "(direct)" || s === "no-js") return "Direct";
+  if (/instagram|^ig$|^ig[-_]/.test(s)) return "Instagram";
+  if (/(^|\.)google\./.test(s) || s === "google") return "Google";
+  if (/linkedin|^lnkd/.test(s)) return "LinkedIn";
+  if (/facebook|^fb$|^fb[-_]|^m\.me$/.test(s)) return "Facebook";
+  if (/whatsapp|^wa\.me$|^wa$/.test(s)) return "WhatsApp";
+  if (/tiktok/.test(s)) return "TikTok";
+  if (/youtube|^youtu\.be$/.test(s)) return "YouTube";
+  if (/^t\.co$|twitter|^x\.com$/.test(s)) return "X";
+  if (/bing\.|duckduckgo|ecosia|qwant/.test(s)) return "Moteurs de recherche";
+  if (/volkastudio\.com$/.test(s)) return "Site Volka";
+  return s.replace(/^www\./, "");
+}
+
+/** "Instagram · campagne x · arrivé sur /journal/…", or "Non détecté". */
+export function sourceLabel(
+  inquiry: Pick<
+    InquiryRow,
+    "first_source" | "first_referrer_host" | "first_campaign" | "first_landing_path"
+  >,
+): string {
+  const channel = normalizeSource(inquiry.first_source ?? inquiry.first_referrer_host);
+  const parts = [channel];
+  if (inquiry.first_campaign) parts.push(`campagne ${inquiry.first_campaign}`);
+  if (inquiry.first_landing_path) parts.push(`arrivé sur ${inquiry.first_landing_path}`);
+  return parts.join(" · ");
+}
+
+/** The /start form stores the visitor's town in referral_source as "Localisation: …". */
+export function inquiryLocation(
+  inquiry: Pick<InquiryRow, "referral_source">,
+): string | null {
+  const raw = inquiry.referral_source?.replace(/^Localisation\s*:\s*/i, "").trim();
+  return raw ? raw : null;
+}
+
 /* ── Dashboard roll-up ─────────────────────────────────────────────────── */
 
 export interface CrmTodoItem {

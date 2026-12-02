@@ -5,9 +5,11 @@ import { InquiryCrmPanel } from "@/components/admin/inquiry-crm-panel";
 import {
   STATUS_META,
   asStatus,
+  inquiryLocation,
   leadPriority,
   offerLabel,
   relTime,
+  sourceLabel,
   type InquiryRow,
 } from "@/lib/admin/crm";
 
@@ -142,8 +144,12 @@ export function InquirySheet({ inquiry, onClose, onUpdated }: Props) {
               <dd className="mt-0.5">{inquiry.timeline}</dd>
             </div>
             <div>
-              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Source</dt>
-              <dd className="mt-0.5">{inquiry.referral_source || "—"}</dd>
+              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Localisation</dt>
+              <dd className="mt-0.5">{inquiryLocation(inquiry) ?? "—"}</dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Venu de</dt>
+              <dd className="mt-0.5">{sourceLabel(inquiry)}</dd>
             </div>
           </dl>
 

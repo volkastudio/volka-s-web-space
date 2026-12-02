@@ -23,7 +23,7 @@ import { inquirySchema, type InquiryInput } from "@/lib/inquiry-schema";
 import { offers } from "@/data/offers";
 import { useI18n } from "@/i18n/context";
 import { easeVolkaOut } from "@/lib/motion";
-import { track } from "@/lib/analytics/tracker";
+import { getOrCreateSessionId, track } from "@/lib/analytics/tracker";
 
 const searchSchema = z.object({
   offer: z.string().optional(),
@@ -614,6 +614,7 @@ function StartProject() {
       website: honeypot,
       locale,
       elapsedMs: Math.max(0, Date.now() - mountedAt.current),
+      sessionId: getOrCreateSessionId() || undefined,
     };
 
     const parsed = inquirySchema.safeParse(payload);
@@ -639,7 +640,6 @@ function StartProject() {
 
       track("start_submit", {
         path: "/start",
-        ...(location ? { source: location } : {}),
         metadata: { offer: selectedOffer, timeline, budgetRange },
       });
     } catch (error) {
