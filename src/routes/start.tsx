@@ -21,6 +21,7 @@ import {
 import { submitInquiry } from "@/lib/inquiries.functions";
 import { inquirySchema, type InquiryInput } from "@/lib/inquiry-schema";
 import { offers } from "@/data/offers";
+import { getPillar } from "@/data/pillars";
 import { useI18n } from "@/i18n/context";
 import { easeVolkaOut } from "@/lib/motion";
 import { getOrCreateSessionId, track } from "@/lib/analytics/tracker";
@@ -28,6 +29,8 @@ import { getOrCreateSessionId, track } from "@/lib/analytics/tracker";
 const searchSchema = z.object({
   offer: z.string().optional(),
   source: z.string().optional(),
+  /** Set by the pillar pages (/approche/<slug>) so the form opens with the matching goal ticked. */
+  pillar: z.string().optional(),
 });
 
 export const Route = createFileRoute("/start")({
@@ -146,7 +149,9 @@ function StartProject() {
   const [websiteStatus, setWebsiteStatus] = useState<WebsiteStatus>("");
   const [websiteUrl, setWebsiteUrl] = useState("");
 
-  const [primaryGoal, setPrimaryGoal] = useState("");
+  // Arriving from a pillar page: the matching goal is already selected (the visitor can change it).
+  const presetGoal = (search.pillar ? PRIMARY_GOALS[getPillar(search.pillar)?.startGoalIndex ?? -1] : undefined) ?? "";
+  const [primaryGoal, setPrimaryGoal] = useState<string>(presetGoal);
   const [problemDescription, setProblemDescription] = useState("");
   const [vision, setVision] = useState("");
 

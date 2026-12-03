@@ -47,6 +47,7 @@ import { getFeaturedCaseStudies } from "@/lib/cases.functions";
 import { getRecentPosts } from "@/lib/posts.functions";
 import { cleanAlt, polishPost } from "@/lib/content-text";
 import { offers, getLocalizedOffer } from "@/data/offers";
+import { pillars } from "@/data/pillars";
 import { useI18n } from "@/i18n/context";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -141,17 +142,17 @@ function serviceCarouselItems(
   return items.map((item, idx) => {
     const icon = SERVICE_ICONS[idx] as LucideIcon | undefined;
     const image = (SERVICE_IMAGES[idx] ?? SERVICE_IMAGES[0]) as string;
+    const pillarSlug = pillars[idx]?.slug;
     const result: FeatureCarouselItem = {
       id: `service-${item.number}`,
       label: item.title,
       description: item.description,
       image,
       imageAlt: item.imageAlt ?? item.title,
-      link: {
-        to: "/audit",
-        label: linkLabel,
-      },
     };
+    if (pillarSlug !== undefined) {
+      result.link = { slug: pillarSlug, label: linkLabel };
+    }
     if (icon !== undefined) {
       result.icon = icon;
     }
@@ -457,6 +458,8 @@ function Index() {
                 image: (SERVICE_IMAGES[i] ?? SERVICE_IMAGES[0]) as string,
                 imageAlt: item.imageAlt ?? item.title,
                 tags: item.keywords,
+                slug: pillars[i]?.slug,
+                linkLabel: t.services.pillarCta,
               }))}
               ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
             />
@@ -466,7 +469,7 @@ function Index() {
           <div className="hidden md:block">
             <Reveal>
               <FeatureCarousel
-                items={serviceCarouselItems(t.services.items, t.services.carouselLinkLabel)}
+                items={serviceCarouselItems(t.services.items, t.services.pillarCta)}
                 ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
                 autoPlayMs={3000}
                 hint={t.services.carouselHint}

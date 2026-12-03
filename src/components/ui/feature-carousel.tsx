@@ -1,7 +1,8 @@
 import * as React from "react";
 import type { Transition } from "motion/react";
 import { motion, AnimatePresence } from "motion/react";
-import type { LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ─── Public API types ────────────────────────────────────────────────────────
@@ -14,7 +15,8 @@ export type FeatureCarouselItem = {
   imageAlt: string;    // localised
   icon?: LucideIcon;   // lucide-react
   tags?: string[];     // keyword chips on the card
-  link?: { to: string; label: string };
+  /** Opens the pillar page /approche/<slug> from the active card. */
+  link?: { slug: string; label: string };
 };
 
 export type FeatureCarouselProps = {
@@ -404,6 +406,17 @@ export function FeatureCarousel({
                     )}
                   />
 
+                  {/* The whole active card opens its pillar page. The text overlay below lets clicks
+                      through, so this link receives them. */}
+                  {isActive && item.link && (
+                    <Link
+                      to="/approche/$slug"
+                      params={{ slug: item.link.slug }}
+                      aria-label={`${item.label}: ${item.link.label}`}
+                      className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
+                    />
+                  )}
+
                   {/* Dark bottom scrim + text overlay — only on active card */}
                   <AnimatePresence>
                     {isActive && (
@@ -441,6 +454,15 @@ export function FeatureCarousel({
                         <p className="mt-1.5 text-sm leading-relaxed text-paper/85 font-light">
                           {item.description}
                         </p>
+                        {item.link && (
+                          <span
+                            aria-hidden="true"
+                            className="mt-4 inline-flex w-fit items-center gap-2 text-sm font-medium text-mint"
+                          >
+                            {item.link.label}
+                            <ArrowUpRight className="size-4" />
+                          </span>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>

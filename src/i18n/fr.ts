@@ -105,6 +105,7 @@ export const fr: Translations = {
       "Votre équipe refait-elle les mêmes tâches à la main ?",
     ],
     carouselLinkLabel: "Audit gratuit",
+    pillarCta: "Découvrir ce pilier",
     items: [
       {
         number: "01",

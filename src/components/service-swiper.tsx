@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -12,6 +13,10 @@ export type ServiceSwiperItem = {
   image: string;
   imageAlt: string;
   tags?: string[] | undefined;
+  /** Pillar page slug: when set, the whole card opens /approche/<slug>. */
+  slug?: string | undefined;
+  /** Visible label of that link, e.g. "Découvrir ce pilier". */
+  linkLabel?: string | undefined;
 };
 
 type ServiceSwiperProps = {
@@ -101,6 +106,16 @@ export function ServiceSwiper({ items, ariaLabel, className }: ServiceSwiperProp
                 className="absolute inset-0 size-full object-cover"
               />
 
+              {/* The whole card is one link to its pillar page (swiping sideways still scrolls). */}
+              {item.slug && (
+                <Link
+                  to="/approche/$slug"
+                  params={{ slug: item.slug }}
+                  aria-label={`${item.title}${item.linkLabel ? `: ${item.linkLabel}` : ""}`}
+                  className="absolute inset-0 z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mint"
+                />
+              )}
+
               {/* Scrim: dark enough under the text for AA contrast, clear above so the image still shows */}
               <div
                 aria-hidden="true"
@@ -118,6 +133,15 @@ export function ServiceSwiper({ items, ariaLabel, className }: ServiceSwiperProp
                 <p className="mt-3 line-clamp-3 text-sm font-light leading-relaxed text-paper/90">
                   {item.description}
                 </p>
+
+                {item.slug && item.linkLabel && (
+                  <span
+                    aria-hidden="true"
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-mint"
+                  >
+                    {item.linkLabel} →
+                  </span>
+                )}
               </div>
             </article>
           </li>

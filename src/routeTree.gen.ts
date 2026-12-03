@@ -24,6 +24,7 @@ import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMailRouteImport } from './routes/admin.mail'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminSocialsRouteImport } from './routes/admin.socials'
+import { Route as ApprocheSlugRouteImport } from './routes/approche.$slug'
 import { Route as AuditIndexRouteImport } from './routes/audit.index'
 import { Route as AuditConfirmationRouteImport } from './routes/audit.confirmation'
 import { Route as AuditDemandeRouteImport } from './routes/audit.demande'
@@ -123,6 +124,11 @@ const AdminSocialsRoute = AdminSocialsRouteImport.update({
   id: '/socials',
   path: '/socials',
   getParentRoute: () => AdminRouteRoute,
+} as any)
+const ApprocheSlugRoute = ApprocheSlugRouteImport.update({
+  id: '/approche/$slug',
+  path: '/approche/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuditIndexRoute = AuditIndexRouteImport.update({
   id: '/audit/',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
   '/audit/rapport': typeof AuditRapportRoute
@@ -300,6 +307,7 @@ export interface FileRoutesByTo {
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
   '/audit/rapport': typeof AuditRapportRoute
@@ -342,6 +350,7 @@ export interface FileRoutesById {
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
   '/audit/rapport': typeof AuditRapportRoute
@@ -385,6 +394,7 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/media'
     | '/admin/socials'
+    | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
     | '/audit/rapport'
@@ -425,6 +435,7 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/media'
     | '/admin/socials'
+    | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
     | '/audit/rapport'
@@ -466,6 +477,7 @@ export interface FileRouteTypes {
     | '/admin/mail'
     | '/admin/media'
     | '/admin/socials'
+    | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
     | '/audit/rapport'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   LegalRoute: typeof LegalRoute
   StartRoute: typeof StartRoute
   StudioRoute: typeof StudioRoute
+  ApprocheSlugRoute: typeof ApprocheSlugRoute
   AuditConfirmationRoute: typeof AuditConfirmationRoute
   AuditDemandeRoute: typeof AuditDemandeRoute
   AuditRapportRoute: typeof AuditRapportRoute
@@ -620,6 +633,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/socials'
       preLoaderRoute: typeof AdminSocialsRouteImport
       parentRoute: typeof AdminRouteRoute
+    }
+    '/approche/$slug': {
+      id: '/approche/$slug'
+      path: '/approche/$slug'
+      fullPath: '/approche/$slug'
+      preLoaderRoute: typeof ApprocheSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/audit/': {
       id: '/audit/'
@@ -860,6 +880,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalRoute: LegalRoute,
   StartRoute: StartRoute,
   StudioRoute: StudioRoute,
+  ApprocheSlugRoute: ApprocheSlugRoute,
   AuditConfirmationRoute: AuditConfirmationRoute,
   AuditDemandeRoute: AuditDemandeRoute,
   AuditRapportRoute: AuditRapportRoute,

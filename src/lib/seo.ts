@@ -36,6 +36,7 @@ const INDEXABLE: RegExp[] = [
   /^\/journal\/[^/]+$/,
   /^\/legal$/,
   /^\/offres\/[^/]+$/,
+  /^\/approche\/[^/]+$/,
 ];
 
 export function isIndexablePath(path: string): boolean {

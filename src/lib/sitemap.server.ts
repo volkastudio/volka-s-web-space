@@ -11,6 +11,7 @@
  */
 import { initialCaseStudies } from "@/data/case-studies";
 import { offers } from "@/data/offers";
+import { pillars } from "@/data/pillars";
 import { initialPosts } from "@/data/posts";
 import { localizedUrl } from "@/lib/seo";
 
@@ -97,6 +98,11 @@ export async function handleSitemap(): Promise<Response> {
     ...FIXED_PAGES,
     ...offers.map((o): Entry => ({
       path: `/offres/${o.slug}`,
+      changefreq: "monthly",
+      priority: 0.8,
+    })),
+    ...pillars.map((p): Entry => ({
+      path: `/approche/${p.slug}`,
       changefreq: "monthly",
       priority: 0.8,
     })),

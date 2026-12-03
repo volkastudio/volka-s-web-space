@@ -83,6 +83,8 @@ export interface Translations {
     tagline: string;
     /** Carousel card link label */
     carouselLinkLabel: string;
+    /** Link on each pillar card, opens the pillar page (/approche/<slug>) */
+    pillarCta: string;
     /** Button next to the tagline (kept different from the other "Start a project" buttons) */
     taglineCta: string;
     /** Invitation shown under the skill tabs */
