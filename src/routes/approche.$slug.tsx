@@ -1,16 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
-import imgPerception from "@/assets/service-perception.webp";
-import imgAcquisition from "@/assets/service-acquisition.webp";
-import imgConversion from "@/assets/service-conversion.webp";
-import imgSales from "@/assets/service-sales.webp";
-import imgAutomation from "@/assets/service-automation.webp";
-
 import { ActionList } from "@/components/pillar/action-list";
 import { ConnectionRail } from "@/components/pillar/connection-rail";
 import { Faq } from "@/components/pillar/faq";
 import { PillarHero } from "@/components/pillar/pillar-hero";
+import { PillarPicture } from "@/components/pillar/pillar-picture";
 import { ScrollProgress } from "@/components/pillar/scroll-progress";
+import { SituationSection } from "@/components/pillar/situation-section";
 import { SpotlightCard } from "@/components/pillar/spotlight-card";
 import { SymptomCheck, type OfferChoice } from "@/components/pillar/symptom-check";
 import { Reveal } from "@/components/reveal";
@@ -20,7 +16,8 @@ import { SplitHeading } from "@/components/split-heading";
 import { TealBackground } from "@/components/teal-background";
 import { Button } from "@/components/ui/button";
 import { getLocalizedOffer, getOffer } from "@/data/offers";
-import { getPillar, pillars, type Pillar, type PillarSlug } from "@/data/pillars";
+import { pillarImage } from "@/data/pillar-images";
+import { getPillar, pillars, type Pillar } from "@/data/pillars";
 import { useI18n } from "@/i18n/context";
 import { localizedUrl } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -89,14 +86,6 @@ export const Route = createFileRoute("/approche/$slug")({
   notFoundComponent: PillarNotFound,
 });
 
-const IMAGES: Record<PillarSlug, string> = {
-  perception: imgPerception,
-  acquisition: imgAcquisition,
-  conversion: imgConversion,
-  ventes: imgSales,
-  automatisation: imgAutomation,
-};
-
 function PillarNotFound() {
   const { locale } = useI18n();
   const isFr = locale === "fr";
@@ -127,7 +116,7 @@ const sectionClass = "px-5 py-20 md:px-10 md:py-28 lg:px-14";
 
 function PillarPage() {
   const { pillar } = Route.useLoaderData();
-  const { locale, t, formatOfferPrice } = useI18n();
+  const { locale, t } = useI18n();
   const isFr = locale === "fr";
   const tr = (fr: string, en: string) => (isFr ? fr : en);
   const copy = pillar.copy[locale];
@@ -138,7 +127,7 @@ function PillarPage() {
     slug: p.slug,
     index: p.index,
     name: p.copy[locale].name,
-    image: IMAGES[p.slug],
+    image: pillarImage(p.slug, "hero"),
     imageAlt: t.services.items[i]?.imageAlt ?? p.copy[locale].name,
   }));
 
@@ -150,8 +139,6 @@ function PillarPage() {
       id: offer.id,
       slug: offer.slug,
       name: localized.name,
-      tagline: localized.tagline,
-      price: formatOfferPrice(offer),
     };
   };
   const fewOffer = toChoice(pillar.offerFit.few);
@@ -195,28 +182,49 @@ function PillarPage() {
         columnsLabel={tr("Les cinq piliers", "The five pillars")}
       />
 
-      {/* ─── Do you recognise this? (the live part) ─── */}
-      <section className={cn(sectionClass, "bg-background")}>
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+      {/* ─── What we do (right under the hero) ─── */}
+      <section className={cn(sectionClass, "bg-ivory")}>
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[5fr_7fr] lg:grid-rows-[auto_1fr] lg:gap-x-20 lg:gap-y-12">
+          <div className="lg:col-start-2 lg:row-start-1">
             <SplitHeading
               as="h2"
               className="font-display text-4xl font-light leading-[1.05] tracking-tight text-primary md:text-6xl"
             >
-              {tr("Reconnaissez-vous la situation ?", "Do you recognise this?")}
+              {tr("Ce que nous faisons", "What we do")}
             </SplitHeading>
             <Reveal delay={150}>
-              <p className="mt-5 max-w-sm text-base font-light leading-relaxed text-muted-foreground md:text-lg">
+              <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-muted-foreground md:text-lg">
                 {tr(
-                  "Cochez ce qui vous ressemble. La page vous indique par où commencer.",
-                  "Tick what sounds like you. The page tells you where to start.",
+                  "Nous partons de votre situation. Voici ce que cela couvre le plus souvent.",
+                  "We start from your situation. This is what it most often covers.",
                 )}
               </p>
             </Reveal>
           </div>
+          <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-28 lg:self-start">
+            <PillarPicture
+              src={pillarImage(pillar.slug, "work")}
+              frameClassName="aspect-[3/2] lg:aspect-[4/5]"
+              className="mt-0"
+            />
+          </div>
+          <div className="lg:col-start-2 lg:row-start-2">
+            <ActionList actions={copy.actions} />
+          </div>
+        </div>
+      </section>
 
-          {fewOffer && manyOffer && (
-            <Reveal delay={100}>
+      {/* ─── Do you recognise this? (the live part) ─── */}
+      <SituationSection
+        title={tr("Reconnaissez-vous la situation ?", "Do you recognise this?")}
+        lede={tr(
+          "Cochez ce qui vous ressemble. La page vous indique par où commencer.",
+          "Tick what sounds like you. The page tells you where to start.",
+        )}
+        image={pillarImage(pillar.slug, "situation")}
+        imageStyle={pillar.slug === "perception" ? "ascii" : "photo"}
+      >
+        {fewOffer && manyOffer && (
               <SymptomCheck
                 pillarSlug={pillar.slug}
                 symptoms={copy.symptoms}
@@ -227,8 +235,8 @@ function PillarPage() {
                     "Tick what sounds like you to see where to start.",
                   ),
                   few: tr(
-                    "Un point précis à débloquer. Cette formule suffit probablement pour commencer.",
-                    "One specific point to unblock. This engagement is probably enough to start.",
+                    "Un point précis à débloquer. Une intervention ciblée suffit probablement pour commencer.",
+                    "One specific point to unblock. A focused engagement is probably enough to start.",
                   ),
                   many: tr(
                     "Plusieurs éléments sont touchés. Un système coordonné sera plus efficace.",
@@ -238,38 +246,11 @@ function PillarPage() {
                     "Indication, pas un devis. Le périmètre exact se précise avec vous.",
                     "A guide, not a quote. The exact scope is settled with you.",
                   ),
-                  counter: (count, total) => tr(`${count} sur ${total}`, `${count} of ${total}`),
                   cta,
-                  details: tr("Voir le détail de la formule", "See the details of this engagement"),
                 }}
               />
-            </Reveal>
-          )}
-        </div>
-      </section>
-
-      {/* ─── What we do ─── */}
-      <section className={cn(sectionClass, "bg-ivory")}>
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <SplitHeading
-              as="h2"
-              className="font-display text-4xl font-light leading-[1.05] tracking-tight text-primary md:text-6xl"
-            >
-              {tr("Ce que nous faisons", "What we do")}
-            </SplitHeading>
-            <Reveal delay={150}>
-              <p className="mt-5 max-w-sm text-base font-light leading-relaxed text-muted-foreground md:text-lg">
-                {tr(
-                  "Nous partons de votre situation. Voici ce que cela couvre le plus souvent.",
-                  "We start from your situation. This is what it most often covers.",
-                )}
-              </p>
-            </Reveal>
-          </div>
-          <ActionList actions={copy.actions} />
-        </div>
-      </section>
+        )}
+      </SituationSection>
 
       {/* ─── What you receive ─── */}
       <section className={cn(sectionClass, "relative isolate overflow-hidden bg-forest text-paper")}>

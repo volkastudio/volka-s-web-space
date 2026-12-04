@@ -1,16 +1,21 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
-import { ArrowUpRight, Check, ArrowLeft, AlertCircle, ArrowRight } from "lucide-react";
+import { ArrowUpRight, Check, ArrowLeft, ArrowRight, X } from "lucide-react";
 
+import { ActionList } from "@/components/pillar/action-list";
+import { ProcessSteps } from "@/components/pillar/process-steps";
+import { ScrollProgress } from "@/components/pillar/scroll-progress";
+import { SpotlightCard } from "@/components/pillar/spotlight-card";
 import { CurrencySwitcher } from "@/components/currency-switcher";
 import { TealBackground } from "@/components/teal-background";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SplitHeading } from "@/components/split-heading";
 import { Button } from "@/components/ui/button";
 import { getOffer, getLocalizedOffer, offers } from "@/data/offers";
 import { useI18n } from "@/i18n/context";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/offres/$slug")({
   loader: ({ params }) => {
@@ -126,36 +131,23 @@ function OfferNotFound() {
   );
 }
 
-const easeOut = [0.22, 1, 0.36, 1] as [number, number, number, number];
-
-// Distinct accent per offer
-const offerVisualThemes: Record<
-  string,
-  {
-    accentText: string;
-    badgeBg: string;
-  }
-> = {
-  "01": {
-    accentText: "text-gold",
-    badgeBg: "border-gold/30 bg-gold/10 text-gold",
-  },
-  "02": {
-    accentText: "text-mint",
-    badgeBg: "border-mint/30 bg-mint/10 text-mint",
-  },
-  "03": {
-    accentText: "text-gold",
-    badgeBg: "border-gold/30 bg-gold/10 text-gold",
-  },
+// Accent colour of the price, per offer
+const offerAccent: Record<string, string> = {
+  "01": "text-gold",
+  "02": "text-mint",
+  "03": "text-gold",
 };
+
+const sectionClass = "px-5 py-20 md:px-10 md:py-28 lg:px-14";
+const headingClass =
+  "font-display text-4xl font-light leading-[1.05] tracking-tight text-primary md:text-6xl";
 
 function OfferPage() {
   const { offer: baseOffer } = Route.useLoaderData();
   const { locale, formatOfferPriceStructured, t } = useI18n();
   const isFr = locale === "fr";
   const offer = getLocalizedOffer(baseOffer, locale);
-  const theme = offerVisualThemes[offer.index] ?? offerVisualThemes["01"]!;
+  const accent = offerAccent[offer.index] ?? "text-gold";
   const priceStructured = formatOfferPriceStructured(offer);
 
   // The mobile price bar only appears once the hero (which already shows the price) is scrolled past.
@@ -181,149 +173,109 @@ function OfferPage() {
 
   return (
     <main className="bg-background text-foreground">
-      {/* ─── Full-screen Hero ─── */}
+      <ScrollProgress />
+
+      {/* ─── Hero ─── */}
       <section
         ref={heroRef}
-        className="relative isolate min-h-svh flex flex-col justify-between overflow-hidden bg-forest-black text-primary-foreground"
+        className="relative isolate flex min-h-svh flex-col justify-between overflow-hidden bg-forest-black text-primary-foreground"
       >
         <TealBackground variant="glow" />
-
-        {/* Floating frosted SiteHeader */}
         <SiteHeader variant="overlay" />
 
-        {/* Hero content container */}
-        <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pt-32 pb-14 md:px-10 md:pt-40 md:pb-20 lg:px-14">
-          {/* Back link */}
-          <motion.div
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, ease: easeOut }}
-            className="mb-8"
+        <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-14 pt-32 md:px-10 md:pb-20 md:pt-40 lg:px-14">
+          <Link
+            to="/"
+            hash="services"
+            className="animate-volka-fade mb-8 inline-flex w-fit items-center gap-2 text-sm text-primary-foreground/60 transition-colors hover:text-primary-foreground"
           >
-            <Link
-              to="/"
-              hash="services"
-              className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary-foreground/50 transition-colors hover:text-primary-foreground"
-            >
-              <ArrowLeft className="size-3.5" /> {t.offerDetail.backToOffers}
-            </Link>
-          </motion.div>
+            <ArrowLeft className="size-4" aria-hidden="true" /> {t.offerDetail.backToOffers}
+          </Link>
 
-          {/* Big number watermark + Content grid */}
           <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
-              {/* Big "01 / 02 / 03" Display Tag */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.1, ease: easeOut }}
-                className="flex items-center gap-4"
-              >
-                <span className="font-display text-6xl sm:text-7xl md:text-8xl font-light text-white/20 select-none tracking-tighter">
+              <p className="animate-volka-rise animate-delay-100 flex items-baseline gap-4">
+                <span
+                  aria-hidden="true"
+                  className="select-none font-display text-6xl font-light tracking-tighter text-white/20 sm:text-7xl md:text-8xl"
+                >
                   {offer.index}
                 </span>
-                <span
-                  className={`inline-flex items-center rounded-sm border px-3 py-1 text-xs font-mono uppercase tracking-[0.18em] ${theme.badgeBg}`}
-                >
-                  {isFr ? `Offre ${offer.index}` : `Offer ${offer.index}`}
+                <span className="text-sm font-medium text-gold">
+                  {t.offerDetail.formula} {offer.index}
                 </span>
-              </motion.div>
+              </p>
 
-              {/* Title */}
-              <motion.h1
-                className="mt-4 font-display text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-medium tracking-tight text-balance leading-[0.98]"
-                initial={{ opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.2, ease: easeOut }}
-              >
+              <h1 className="animate-volka-rise animate-delay-200 mt-4 text-balance font-display text-4xl font-medium leading-[0.98] tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
                 {offer.name}
-              </motion.h1>
+              </h1>
 
-              {/* Tagline */}
-              <motion.p
-                className="mt-6 max-w-2xl text-lg sm:text-xl font-light leading-relaxed text-primary-foreground/80"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.35, ease: easeOut }}
-              >
+              <p className="animate-volka-rise animate-delay-350 mt-6 max-w-2xl text-lg font-light leading-relaxed text-primary-foreground/80 sm:text-xl">
                 {offer.tagline}
-              </motion.p>
+              </p>
             </div>
 
-            {/* Price block & Rectangular Button */}
-            <motion.div
-              className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-6 sm:p-8 backdrop-blur-md lg:min-w-[340px]"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.45, ease: easeOut }}
-            >
+            {/* Price: a solid panel, not glass, so the figures are always readable */}
+            <div className="animate-volka-rise animate-delay-500 flex flex-col gap-5 rounded-sm bg-forest p-6 sm:p-8 lg:min-w-[340px]">
               <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary-foreground/60">
-                  {priceStructured.prefix}
-                </span>
-                <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1">
+                <span className="text-sm text-primary-foreground/70">{priceStructured.prefix}</span>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   <span
-                    className={`font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight tabular-nums ${theme.accentText}`}
+                    className={`font-display text-4xl font-bold tabular-nums tracking-tight sm:text-5xl md:text-6xl ${accent}`}
                   >
                     {priceStructured.amount}
                   </span>
                   {priceStructured.vatNote && (
-                    <span className="text-xs font-mono uppercase tracking-wider text-primary-foreground/60 font-medium">
+                    <span className="text-sm font-medium text-primary-foreground/70">
                       {priceStructured.vatNote}
                     </span>
                   )}
                   {priceStructured.suffix && (
-                    <span className="text-base sm:text-lg font-light text-primary-foreground/70">
+                    <span className="text-base font-light text-primary-foreground/70 sm:text-lg">
                       {priceStructured.suffix}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="pt-1">
-                <CurrencySwitcher variant="dark" />
-              </div>
+              <CurrencySwitcher variant="dark" />
 
-              {/* One clean rectangular button */}
               <Button
                 asChild
                 variant="volka"
                 size="volka"
-                className="mt-2 h-auto min-h-12 w-full whitespace-normal rounded-sm py-3 text-left"
+                className="mt-1 h-auto min-h-12 w-full whitespace-normal rounded-sm py-3 text-left"
               >
                 <Link to="/start" search={{ offer: offer.id }}>
                   <span className="min-w-0">{offer.cta}</span>
-                  <ArrowUpRight className="size-4" />
+                  <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
               </Button>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── Mobile Sticky Bar (appears after the hero) ─── */}
+      {/* ─── Mobile price bar (appears after the hero) ─── */}
       <div
         aria-hidden={!showStickyBar}
         {...(!showStickyBar ? { inert: true } : {})}
-        className={`fixed bottom-0 inset-x-0 z-40 bg-forest-black/95 backdrop-blur-md border-t border-white/15 px-5 py-3.5 flex items-center justify-between md:hidden transition-transform duration-300 ${
-          showStickyBar ? "translate-y-0" : "translate-y-full pointer-events-none"
-        }`}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 flex items-center justify-between bg-forest-black px-5 py-3.5 transition-transform duration-300 md:hidden",
+          showStickyBar ? "translate-y-0" : "pointer-events-none translate-y-full",
+        )}
       >
         <div className="flex min-w-0 flex-col">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-primary-foreground/60">
-            {priceStructured.prefix}
-          </span>
+          <span className="text-xs text-primary-foreground/70">{priceStructured.prefix}</span>
           <div className="flex items-baseline gap-1.5">
-            <span className={`font-display text-2xl font-bold ${theme.accentText}`}>
+            <span className={`font-display text-2xl font-bold ${accent}`}>
               {priceStructured.amount}
             </span>
             {priceStructured.vatNote && (
-              <span className="text-[10px] font-mono uppercase text-primary-foreground/60">
-                {priceStructured.vatNote}
-              </span>
+              <span className="text-xs text-primary-foreground/70">{priceStructured.vatNote}</span>
             )}
             {priceStructured.suffix && (
-              <span className="text-xs text-primary-foreground/60">{priceStructured.suffix}</span>
+              <span className="text-xs text-primary-foreground/70">{priceStructured.suffix}</span>
             )}
           </div>
         </div>
@@ -331,39 +283,36 @@ function OfferPage() {
         <Button asChild variant="volka" size="sm" className="shrink-0 rounded-sm px-4 text-xs">
           <Link to="/start" search={{ offer: offer.id }}>
             <span>{isFr ? "Démarrer" : "Start"}</span>
-            <ArrowUpRight className="size-3.5" />
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
         </Button>
       </div>
 
-      {/* ─── Pitch: who this is for, how it works, what the price means ─── */}
-      <section className="bg-background px-5 py-16 md:px-10 md:py-24 lg:px-14">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+      {/* ─── The situation, how it works, what the price means ─── */}
+      <section className={cn(sectionClass, "bg-background")}>
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
           <Reveal>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              {isFr ? "L'approche" : "The approach"}
-            </p>
-            <p className="mt-5 font-display text-2xl font-light leading-snug text-foreground md:text-3xl">
+            <p className="text-balance font-display text-3xl font-light leading-snug text-primary md:text-5xl">
               {offer.pitch}
             </p>
           </Reveal>
 
           <Reveal delay={120}>
-            <div className="space-y-8">
+            <div className="space-y-10">
               <div>
-                <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                <h2 className="font-display text-2xl font-medium text-primary md:text-3xl">
                   {isFr ? "Comment ça se passe" : "How it works"}
-                </p>
-                <p className="mt-3 text-base font-light leading-relaxed text-foreground/85">
+                </h2>
+                <p className="mt-3 text-base font-light leading-relaxed text-foreground/85 md:text-lg">
                   {offer.howItWorks}
                 </p>
               </div>
 
-              <div className="rounded-sm border border-gold/40 bg-gold/5 p-5 md:p-6">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-gold">
+              <div className="rounded-sm bg-ivory p-6 md:p-7">
+                <h2 className="text-base font-medium text-gold-ink">
                   {isFr ? "Ce que signifie le tarif de départ" : "What the starting price means"}
-                </p>
-                <p className="mt-2 text-sm font-light leading-relaxed text-foreground/85">
+                </h2>
+                <p className="mt-2 text-base font-light leading-relaxed text-foreground/85">
                   {offer.priceMeaning}
                 </p>
               </div>
@@ -372,128 +321,107 @@ function OfferPage() {
         </div>
       </section>
 
-      {/* ─── Inclusions: Numbered list with thin dividing lines ─── */}
-      <section className="border-t border-border bg-background px-5 py-20 md:px-10 md:py-28 lg:px-14">
-        <div className="mx-auto max-w-7xl">
-          <Reveal>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              {isFr ? "Contenu" : "Scope"}
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-medium tracking-tight md:text-5xl">
+      {/* ─── Scope ─── */}
+      <section className={cn(sectionClass, "bg-ivory")}>
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SplitHeading as="h2" className={headingClass}>
               {t.offerDetail.whatsIncluded}
-            </h2>
-            <p className="mt-3 max-w-2xl text-base font-light leading-relaxed text-muted-foreground">
-              {t.offerDetail.whatsIncludedSubtitle}
-            </p>
-          </Reveal>
-
-          {/* Numbered rows with thin dividing lines (like homepage services) */}
-          <div className="mt-14 divide-y divide-border border-y border-border">
-            {offer.includes.map((item, idx) => (
-              <Reveal key={item} delay={idx * 60}>
-                <div className="group flex items-baseline gap-6 md:gap-10 py-6 md:py-8 transition-colors hover:bg-muted/20 px-2 sm:px-4">
-                  <span className="font-mono text-xs md:text-sm font-semibold text-gold shrink-0">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <p className="font-display text-xl md:text-2xl font-light leading-snug text-foreground group-hover:text-gold transition-colors">
-                    {item}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+            </SplitHeading>
+            <Reveal delay={150}>
+              <p className="mt-5 max-w-sm text-base font-light leading-relaxed text-muted-foreground md:text-lg">
+                {t.offerDetail.whatsIncludedSubtitle}
+              </p>
+            </Reveal>
           </div>
 
-          <p className="mt-10 text-xs leading-relaxed text-muted-foreground/80 max-w-3xl">
-            {t.offers.pricingNote}
-          </p>
+          <div>
+            <ActionList size="md" actions={offer.includes.map((item) => ({ title: item }))} />
+            <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+              {t.offers.pricingNote}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* ─── Fit Guide: "For you if / Not for you if" + Orientation ─── */}
-      <section className="border-t border-border bg-background px-5 py-20 md:px-10 md:py-28 lg:px-14">
-        <div className="mx-auto max-w-7xl">
-          <Reveal>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-              {t.offerDetail.fitGuideTitle}
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-medium tracking-tight md:text-5xl">
+      {/* ─── Is it the right fit? ─── */}
+      <section className={cn(sectionClass, "relative isolate overflow-hidden bg-forest text-paper")}>
+        <TealBackground variant="quiet" />
+        <div className="relative mx-auto max-w-7xl">
+          <div className="max-w-3xl">
+            <SplitHeading
+              as="h2"
+              className="font-display text-4xl font-light leading-[1.05] tracking-tight text-paper md:text-6xl"
+            >
               {isFr ? "Cette offre vous correspond-elle ?" : "Is this the right fit for you?"}
-            </h2>
-            <p className="mt-3 max-w-2xl text-base font-light leading-relaxed text-muted-foreground">
-              {t.offerDetail.fitGuideSubtitle}
-            </p>
-          </Reveal>
-
-          {/* 2-column Fit Guide comparison */}
-          <div className="mt-14 grid gap-8 md:grid-cols-2">
-            {/* For you if... */}
-            <Reveal delay={100}>
-              <div className="h-full rounded-2xl border border-border bg-muted/20 p-7 sm:p-9">
-                <div className="flex items-center gap-3 border-b border-border/80 pb-5">
-                  <span className="flex size-7 items-center justify-center rounded-sm bg-primary/10 text-primary">
-                    <Check className="size-4" />
-                  </span>
-                  <h3 className="font-display text-2xl font-medium">
-                    {t.offerDetail.forYouIfTitle}
-                  </h3>
-                </div>
-
-                <ul className="mt-6 space-y-5">
-                  {offer.fitGuide.forYouIf.map((q, i) => (
-                    <li key={i} className="flex items-start gap-4 text-sm font-light leading-relaxed text-foreground/90">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                      <span>{q}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-
-            {/* Not for you if... */}
-            <Reveal delay={200}>
-              <div className="h-full rounded-2xl border border-border bg-muted/20 p-7 sm:p-9">
-                <div className="flex items-center gap-3 border-b border-border/80 pb-5">
-                  <span className="flex size-7 items-center justify-center rounded-sm bg-terracotta/10 text-terracotta">
-                    <AlertCircle className="size-4" />
-                  </span>
-                  <h3 className="font-display text-2xl font-medium">
-                    {t.offerDetail.notForYouIfTitle}
-                  </h3>
-                </div>
-
-                <ul className="mt-6 space-y-5">
-                  {offer.fitGuide.notForYouIf.map((q, i) => (
-                    <li key={i} className="flex items-start gap-4 text-sm font-light leading-relaxed text-muted-foreground">
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-terracotta/60" />
-                      <span>{q}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            </SplitHeading>
+            <Reveal delay={150}>
+              <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-paper/80 md:text-lg">
+                {t.offerDetail.fitGuideSubtitle}
+              </p>
             </Reveal>
           </div>
 
-          {/* Orientation callout */}
-          <Reveal delay={300}>
-            <div className="mt-10 rounded-2xl border border-gold/30 bg-gold/5 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="mt-12 grid gap-4 md:mt-16 md:grid-cols-2 md:gap-6">
+            <Reveal delay={100} className="h-full">
+              <SpotlightCard className="h-full">
+                <div className="p-6 md:p-8">
+                  <h3 className="font-display text-2xl font-medium text-mint md:text-3xl">
+                    {t.offerDetail.forYouIfTitle}
+                  </h3>
+                  <ul className="mt-6 space-y-5">
+                    {offer.fitGuide.forYouIf.map((q) => (
+                      <li key={q} className="flex items-start gap-4 text-base font-light leading-relaxed text-paper/90">
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-sm bg-mint text-forest">
+                          <Check className="size-4" aria-hidden="true" />
+                        </span>
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </SpotlightCard>
+            </Reveal>
+
+            <Reveal delay={200} className="h-full">
+              <SpotlightCard className="h-full">
+                <div className="p-6 md:p-8">
+                  <h3 className="font-display text-2xl font-medium text-paper md:text-3xl">
+                    {t.offerDetail.notForYouIfTitle}
+                  </h3>
+                  <ul className="mt-6 space-y-5">
+                    {offer.fitGuide.notForYouIf.map((q) => (
+                      <li key={q} className="flex items-start gap-4 text-base font-light leading-relaxed text-paper/80">
+                        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-sm bg-paper/15 text-paper">
+                          <X className="size-4" aria-hidden="true" />
+                        </span>
+                        <span>{q}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </SpotlightCard>
+            </Reveal>
+          </div>
+
+          {/* Orientation */}
+          <Reveal delay={150}>
+            <div className="mt-4 flex flex-col gap-6 rounded-sm bg-forest-black p-6 md:mt-6 md:flex-row md:items-center md:justify-between md:p-8">
               <div className="max-w-3xl">
-                <p className="text-xs font-mono font-medium uppercase tracking-[0.18em] text-gold">
-                  {t.offerDetail.orientationTitle}
-                </p>
-                <p className="mt-2 text-base font-light leading-relaxed text-foreground">
+                <h3 className="text-base font-medium text-gold">{t.offerDetail.orientationTitle}</h3>
+                <p className="mt-2 text-base font-light leading-relaxed text-paper md:text-lg">
                   {offer.fitGuide.guidance}
                 </p>
               </div>
 
-              {localizedRecommended && (
+              {localizedRecommended && recommendedAlternative && (
                 <Button
                   asChild
-                  variant="outline"
-                  className="h-auto min-h-10 w-full justify-between whitespace-normal rounded-sm border-gold/40 py-2.5 text-left text-foreground transition-colors hover:bg-gold hover:text-forest-black md:w-auto md:shrink-0"
+                  className="h-auto min-h-12 w-full justify-between whitespace-normal rounded-sm bg-paper/10 px-5 py-3 text-left font-medium text-paper transition-colors hover:bg-gold hover:text-forest-black md:w-auto md:shrink-0"
                 >
-                  <Link to="/offres/$slug" params={{ slug: localizedRecommended.slug }}>
+                  <Link to="/offres/$slug" params={{ slug: recommendedAlternative.slug }}>
                     <span className="min-w-0">{localizedRecommended.name}</span>
-                    <ArrowRight className="size-4" />
+                    <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                 </Button>
               )}
@@ -502,176 +430,114 @@ function OfferPage() {
         </div>
       </section>
 
-      {/* ─── Process: Simple numbered timeline ─── */}
-      <section className="border-t border-border bg-background px-5 py-20 md:px-10 md:py-28 lg:px-14">
+      {/* ─── Process ─── */}
+      <section className={cn(sectionClass, "bg-background")}>
         <div className="mx-auto max-w-7xl">
-          <Reveal>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-              {t.offerDetail.howItWorks}
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-medium tracking-tight md:text-5xl">
+          <div className="max-w-3xl">
+            <SplitHeading as="h2" className={headingClass}>
               {t.offerDetail.howItWorksTitle}
-            </h2>
-          </Reveal>
-
-          {/* Numbered timeline */}
-          <div className="relative mt-16">
-            {/* Connecting horizontal line on desktop */}
-            <div
-              aria-hidden="true"
-              className="hidden md:block absolute top-6 left-0 right-0 h-[1px] bg-border"
-            />
-
-            <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-4">
-              {t.offerDetail.steps.map((st, idx) => (
-                <Reveal key={st.n} delay={idx * 100}>
-                  <div className="relative flex flex-col">
-                    {/* Step indicator node */}
-                    <div className="relative flex items-center mb-6">
-                      <span className="flex size-12 items-center justify-center rounded-full border border-border bg-background text-sm font-mono font-semibold text-gold shadow-sm group-hover:border-gold">
-                        {st.n}
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-2xl font-medium text-foreground">
-                      {st.title}
-                    </h3>
-                    <p className="mt-3 text-sm font-light leading-relaxed text-muted-foreground">
-                      {st.desc}
-                    </p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+            </SplitHeading>
+          </div>
+          <div className="mt-14 md:mt-20">
+            <ProcessSteps steps={t.offerDetail.steps} />
           </div>
         </div>
       </section>
 
-      {/* ─── Choosing between offers: Full-width comparative strip ─── */}
-      <section className="border-t border-border bg-muted/20 px-5 py-20 md:px-10 md:py-28 lg:px-14">
+      {/* ─── The three offers ─── */}
+      <section className={cn(sectionClass, "bg-ivory")}>
         <div className="mx-auto max-w-7xl">
-          <Reveal>
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-12">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                  {isFr ? "Les trois offres" : "The three offers"}
-                </p>
-                <h2 className="mt-3 font-display text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight">
-                  {t.offerDetail.compareTitle}
-                </h2>
-              </div>
-              <p className="max-w-md text-sm font-light text-muted-foreground">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <SplitHeading as="h2" className={cn(headingClass, "max-w-3xl")}>
+              {t.offerDetail.compareTitle}
+            </SplitHeading>
+            <Reveal delay={150}>
+              <p className="max-w-md text-base font-light leading-relaxed text-muted-foreground">
                 {t.offerDetail.compareSubtitle}
               </p>
-            </div>
-          </Reveal>
+            </Reveal>
+          </div>
 
-          {/* 3-column side-by-side comparison strip */}
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 items-stretch">
-            {offers.map((item) => {
+          <div className="mt-12 grid grid-cols-1 items-stretch gap-4 md:mt-16 md:grid-cols-3 md:gap-6">
+            {offers.map((item, index) => {
               const loc = getLocalizedOffer(item, locale);
               const p = formatOfferPriceStructured(item);
               const isCurrent = item.id === baseOffer.id;
 
               return (
-                <div
-                  key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-7 sm:p-8 transition-all ${
-                    isCurrent
-                      ? "border-gold/60 bg-gold/[0.04] shadow-lg ring-1 ring-gold/30"
-                      : "border-border bg-background hover:border-gold/40"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-medium text-gold">
-                        {item.index}
-                      </span>
-                      {isCurrent && (
-                        <span className="rounded-sm bg-gold/15 px-2.5 py-0.5 text-[11px] font-mono font-medium text-gold uppercase tracking-wider">
-                          {t.offerDetail.currentOffer}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="mt-4 font-display text-2xl font-medium leading-snug">
-                      {loc.name}
-                    </h3>
-
-                    <div className="mt-4 flex items-baseline gap-1.5 flex-wrap">
-                      <span className="text-xs font-mono uppercase text-muted-foreground">
-                        {p.prefix}
-                      </span>
-                      <span className="font-display text-2xl font-bold text-foreground">
-                        {p.amount}
-                      </span>
-                      {p.vatNote && (
-                        <span className="text-[11px] font-mono uppercase text-muted-foreground">
-                          {p.vatNote}
-                        </span>
-                      )}
-                      {p.suffix && (
-                        <span className="text-xs text-muted-foreground">{p.suffix}</span>
-                      )}
-                    </div>
-
-                    <p className="mt-4 text-sm font-light leading-relaxed text-muted-foreground">
-                      {loc.tagline}
-                    </p>
-                  </div>
-
-                  <div className="mt-8 border-t border-border/60 pt-5">
-                    {isCurrent ? (
-                      <span className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-gold font-medium">
-                        <Check className="size-3.5" /> {t.offerDetail.currentOffer}
-                      </span>
-                    ) : (
-                      <Link
-                        to="/offres/$slug"
-                        params={{ slug: item.slug }}
-                        className="group inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors hover:text-gold"
-                      >
-                        <span>{t.offerDetail.viewOffer}</span>
-                        <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </Link>
+                <Reveal key={item.id} delay={index * 100} className="h-full">
+                  <div
+                    className={cn(
+                      "flex h-full flex-col justify-between rounded-sm p-6 transition-colors duration-300 md:p-8",
+                      isCurrent ? "bg-forest text-paper" : "bg-background hover:bg-muted",
                     )}
+                  >
+                    <div>
+                      <p className={cn("text-sm font-medium", isCurrent ? "text-gold" : "text-gold-ink")}>
+                        {isCurrent ? t.offerDetail.currentOffer : `${t.offerDetail.formula} ${item.index}`}
+                      </p>
+
+                      <h3 className="mt-3 font-display text-2xl font-medium leading-snug md:text-3xl">
+                        {loc.name}
+                      </h3>
+
+                      <div className="mt-4 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <span className={cn("text-sm", isCurrent ? "text-paper/70" : "text-muted-foreground")}>
+                          {p.prefix}
+                        </span>
+                        <span className="font-display text-3xl font-bold tabular-nums">{p.amount}</span>
+                        {p.vatNote && (
+                          <span className={cn("text-sm", isCurrent ? "text-paper/70" : "text-muted-foreground")}>
+                            {p.vatNote}
+                          </span>
+                        )}
+                        {p.suffix && (
+                          <span className={cn("text-sm", isCurrent ? "text-paper/70" : "text-muted-foreground")}>
+                            {p.suffix}
+                          </span>
+                        )}
+                      </div>
+
+                      <p
+                        className={cn(
+                          "mt-4 text-base font-light leading-relaxed",
+                          isCurrent ? "text-paper/85" : "text-foreground/80",
+                        )}
+                      >
+                        {loc.tagline}
+                      </p>
+                    </div>
+
+                    <div className="mt-8">
+                      {isCurrent ? (
+                        <Button
+                          asChild
+                          className="h-auto min-h-12 w-full justify-between whitespace-normal rounded-sm border-none bg-ochre px-5 py-3 text-left font-semibold text-forest-black hover:bg-ochre/90"
+                        >
+                          <Link to="/start" search={{ offer: item.id }}>
+                            <span className="min-w-0">{loc.cta}</span>
+                            <ArrowUpRight className="size-4" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                      ) : (
+                        <Link
+                          to="/offres/$slug"
+                          params={{ slug: item.slug }}
+                          className="group inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-gold-ink"
+                        >
+                          <span>{t.offerDetail.viewOffer}</span>
+                          <ArrowUpRight
+                            className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </Reveal>
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* ─── Single Dark Closing CTA Block ─── */}
-      <section className="relative isolate overflow-hidden bg-forest-black px-5 py-20 text-primary-foreground md:px-10 md:py-28 lg:px-14 border-t border-white/10">
-        <TealBackground variant="quiet" />
-
-        <div className="relative mx-auto max-w-7xl">
-          <Reveal>
-            <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-              <div className="max-w-2xl">
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-mint">
-                  {t.offerDetail.readyTitle}
-                </p>
-                <h2 className="mt-4 font-display text-4xl sm:text-6xl md:text-7xl font-light tracking-tight text-balance">
-                  {t.offerDetail.readyHeadline}
-                </h2>
-                <p className="mt-4 text-base sm:text-lg font-light leading-relaxed text-primary-foreground/80">
-                  {t.offerDetail.readyBody}
-                </p>
-              </div>
-
-              <div>
-                <Button asChild variant="volka" size="volka" className="rounded-sm">
-                  <Link to="/start" search={{ offer: offer.id }}>
-                    <span>{offer.cta}</span>
-                    <ArrowUpRight className="size-4" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </Reveal>
         </div>
       </section>
 

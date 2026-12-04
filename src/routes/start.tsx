@@ -31,6 +31,8 @@ const searchSchema = z.object({
   source: z.string().optional(),
   /** Set by the pillar pages (/approche/<slug>) so the form opens with the matching goal ticked. */
   pillar: z.string().optional(),
+  /** Set by the pillar pages: indexes of the situations the visitor ticked, e.g. "0,2". */
+  symptoms: z.string().optional(),
 });
 
 export const Route = createFileRoute("/start")({
@@ -152,7 +154,22 @@ function StartProject() {
   // Arriving from a pillar page: the matching goal is already selected (the visitor can change it).
   const presetGoal = (search.pillar ? PRIMARY_GOALS[getPillar(search.pillar)?.startGoalIndex ?? -1] : undefined) ?? "";
   const [primaryGoal, setPrimaryGoal] = useState<string>(presetGoal);
-  const [problemDescription, setProblemDescription] = useState("");
+  // ...and the situations they ticked there become the start of the description (editable).
+  const presetProblem = (() => {
+    const list = (search.pillar ? getPillar(search.pillar)?.copy[locale].symptoms : undefined) ?? [];
+    if (!search.symptoms || list.length === 0) return "";
+    const indexes = [...new Set(search.symptoms.split(",").map(Number))].filter(
+      (i) => Number.isInteger(i) && i >= 0 && i < list.length,
+    );
+    return indexes
+      .sort((a, b) => a - b)
+      .flatMap((i) => {
+        const text = list[i];
+        return text ? [`- ${text}`] : [];
+      })
+      .join("\n");
+  })();
+  const [problemDescription, setProblemDescription] = useState(presetProblem);
   const [vision, setVision] = useState("");
 
   const [selectedOffer, setSelectedOffer] = useState<string>(presetOffer);
