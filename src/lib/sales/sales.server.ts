@@ -3,7 +3,8 @@ import crypto from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { z } from "zod";
 import { hashIdentifier } from "@/lib/admin/security.server";
-import { resolvePageConfig, type SalesPageConfig } from "./sales-config";
+import { DEFAULT_SALES_PAGE_CONFIG, resolvePageConfig, type SalesPageConfig } from "./sales-config";
+import { mapCsvRow } from "./product-csv";
 
 const UNSUBSCRIBE_WINDOW_MS = 60 * 60 * 1000;
 const UNSUBSCRIBE_MAX_PER_HOUR = 5;
@@ -945,6 +946,128 @@ export async function createDemoProduct() {
   });
 
   return { productId: result.productId ?? null, slug };
+}
+
+export interface CsvImportResult {
+  /** Line number in the CSV file (the header is line 1). */
+  line: number;
+  slug: string;
+  action: "created" | "updated" | "error";
+  message: string;
+}
+
+/**
+ * Admin: creates or updates products from CSV lines (matched on the slug). On an update, empty cells
+ * keep what the page already has. A new product without a payment link is saved as a draft.
+ */
+export async function importProductsFromCsv(
+  rows: Record<string, string>[],
+): Promise<CsvImportResult[]> {
+  const results: CsvImportResult[] = [];
+
+  for (const [index, row] of rows.entries()) {
+    const line = index + 2;
+    const patch = mapCsvRow(row);
+    if (!patch.slug) {
+      results.push({ line, slug: "", action: "error", message: "slug manquant ou invalide" });
+      continue;
+    }
+
+    try {
+      const { data: existing } = await supabaseAdmin
+        .from("digital_products")
+        .select("*, product_regions(*)")
+        .eq("slug", patch.slug)
+        .maybeSingle();
+      const current = (existing as unknown as Record<string, unknown> | null) ?? null;
+
+      if (!current && !patch.title) {
+        results.push({ line, slug: patch.slug, action: "error", message: "title obligatoire pour créer une page" });
+        continue;
+      }
+
+      const base = current ? resolvePageConfig(current["page_config"]) : DEFAULT_SALES_PAGE_CONFIG;
+      const pageConfig = {
+        ...base,
+        ...(patch.cta_label ? { cta_label: patch.cta_label } : {}),
+        page: { ...base.page, ...patch.page },
+        capture: { ...base.capture, ...(patch.capture_mode ? { mode: patch.capture_mode } : {}) },
+      };
+
+      const existingRegions = (
+        (current?.["product_regions"] as Record<string, unknown>[] | undefined) ?? []
+      ).map((r, i) => ({
+        region_key: String(r["region_key"] ?? "monde"),
+        label_fr: String(r["label_fr"] ?? "Monde"),
+        label_en: String(r["label_en"] ?? "Worldwide"),
+        checkout_url: String(r["checkout_url"] ?? ""),
+        platform_name: String(r["platform_name"] ?? "chariow"),
+        sort_order: typeof r["sort_order"] === "number" ? r["sort_order"] : i,
+        is_active: r["is_active"] !== false,
+      }));
+
+      const regions = patch.checkout_url
+        ? [
+            {
+              region_key: "monde",
+              label_fr: "Monde",
+              label_en: "Worldwide",
+              checkout_url: patch.checkout_url,
+              platform_name: /chariow/i.test(patch.checkout_url)
+                ? "chariow"
+                : /whop/i.test(patch.checkout_url)
+                  ? "whop"
+                  : "autre",
+              sort_order: 0,
+              is_active: true,
+            },
+          ]
+        : existingRegions;
+
+      const notes = [...patch.warnings];
+      let status: "draft" | "published" | "archived" =
+        patch.status ?? ((current?.["status"] as "draft" | "published" | "archived" | undefined) ?? "draft");
+      if (status === "published" && regions.length === 0) {
+        status = "draft";
+        notes.push("gardée en brouillon : il manque checkout_url");
+      }
+
+      const coverImage = patch.cover_image ?? (current?.["cover_image"] as string | null | undefined) ?? "";
+      const trigger =
+        patch.trigger_keyword ?? (current?.["trigger_keyword"] as string | null | undefined) ?? "";
+
+      await saveAdminProduct({
+        ...(current ? { id: String(current["id"]) } : {}),
+        slug: patch.slug,
+        title: patch.title ?? String(current?.["title"] ?? ""),
+        headline: patch.headline ?? String(current?.["headline"] ?? ""),
+        ...(coverImage ? { cover_image: coverImage } : {}),
+        description: patch.description ?? String(current?.["description"] ?? ""),
+        features: patch.features ?? (current?.["features"] as string[] | undefined) ?? [],
+        faq: patch.faq ?? (current?.["faq"] as { q: string; a: string }[] | undefined) ?? [],
+        status,
+        ...(trigger ? { trigger_keyword: trigger } : {}),
+        page_config: pageConfig,
+        regions,
+      });
+
+      results.push({
+        line,
+        slug: patch.slug,
+        action: current ? "updated" : "created",
+        message: notes.length > 0 ? notes.join(" ; ") : "ok",
+      });
+    } catch (err) {
+      results.push({
+        line,
+        slug: patch.slug,
+        action: "error",
+        message: err instanceof Error ? err.message : "erreur inconnue",
+      });
+    }
+  }
+
+  return results;
 }
 
 /**

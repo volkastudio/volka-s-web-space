@@ -16,6 +16,8 @@ import {
   Pencil,
   Mail,
   Trash2,
+  Upload,
+  FileDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +27,9 @@ import {
   saveProduct,
   deleteProduct,
   createDemoProductPage,
+  importProductsCsv,
 } from "@/lib/sales/sales.functions";
+import { buildCsvTemplate, parseCsv } from "@/lib/sales/product-csv";
 
 export const Route = createFileRoute("/admin/sales/")({
   head: () => ({
@@ -62,6 +66,44 @@ function AdminSalesIndexPage() {
   const [deleting, setDeleting] = React.useState<string | null>(null);
   const [creatingDemo, setCreatingDemo] = React.useState(false);
   const [demoMessage, setDemoMessage] = React.useState<string | null>(null);
+  const [importing, setImporting] = React.useState(false);
+  const [importResults, setImportResults] = React.useState<
+    { line: number; slug: string; action: "created" | "updated" | "error"; message: string }[] | null
+  >(null);
+  const [importError, setImportError] = React.useState<string | null>(null);
+  const csvInputRef = React.useRef<HTMLInputElement>(null);
+
+  const downloadTemplate = () => {
+    const blob = new Blob([`﻿${buildCsvTemplate()}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "modele-produits.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsvFile = async (file: File) => {
+    setImportError(null);
+    setImportResults(null);
+    setImporting(true);
+    try {
+      const rows = parseCsv(await file.text());
+      if (rows.length === 0) throw new Error("Le fichier est vide ou la première ligne (les noms de colonnes) manque.");
+      if (!Object.prototype.hasOwnProperty.call(rows[0], "slug")) {
+        throw new Error("Colonne « slug » introuvable. Téléchargez le modèle pour voir les colonnes attendues.");
+      }
+      if (rows.length > 100) throw new Error("100 produits maximum par fichier.");
+      const results = await importProductsCsv({ data: { rows } });
+      setImportResults(results);
+      const refreshed = await getAdminProducts();
+      setProducts(refreshed as unknown as ProductItem[]);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "L'import a échoué.");
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const handleCreateDemo = async () => {
     setCreatingDemo(true);
@@ -153,6 +195,37 @@ function AdminSalesIndexPage() {
             <Sparkles className="size-3.5 mr-1.5" />
             {creatingDemo ? "Création..." : "Page d'exemple"}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={downloadTemplate}
+            className="min-h-[36px] text-xs border-pine/20 text-forest-black/70 active:scale-95"
+          >
+            <FileDown className="size-3.5 mr-1.5" /> Modèle CSV
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => csvInputRef.current?.click()}
+            disabled={importing}
+            className="min-h-[36px] text-xs border-pine/20 text-forest-black/70 active:scale-95"
+          >
+            <Upload className="size-3.5 mr-1.5" />
+            {importing ? "Import..." : "Importer un CSV"}
+          </Button>
+          <input
+            ref={csvInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleCsvFile(file);
+              e.target.value = "";
+            }}
+          />
           <Link
             to="/admin/sales/editor"
             className="inline-flex min-h-[36px] items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-pine hover:bg-pine/90 text-paper transition-colors active:scale-95 shadow-xs"
@@ -168,6 +241,33 @@ function AdminSalesIndexPage() {
           <a href="/tools/demo-agent-ia-whatsapp" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-terracotta">
             Ouvrir
           </a>
+        </div>
+      )}
+
+      {importError && (
+        <div role="alert" className="rounded-md border border-terracotta/40 bg-terracotta/10 p-3 text-xs text-forest-black/80">
+          {importError}
+        </div>
+      )}
+      {importResults && (
+        <div role="status" className="rounded-md border border-pine/20 bg-soft-paper/70 p-3 text-xs text-forest-black/80 space-y-2">
+          <p className="font-semibold">
+            Import terminé : {importResults.filter((r) => r.action === "created").length} créée(s),{" "}
+            {importResults.filter((r) => r.action === "updated").length} mise(s) à jour,{" "}
+            {importResults.filter((r) => r.action === "error").length} erreur(s).
+          </p>
+          <ul className="space-y-1">
+            {importResults.map((r) => (
+              <li key={`${r.line}-${r.slug}`} className={r.action === "error" ? "text-terracotta" : ""}>
+                Ligne {r.line} · <span className="font-mono">{r.slug || "?"}</span> ·{" "}
+                {r.action === "created" ? "créée" : r.action === "updated" ? "mise à jour" : "erreur"}
+                {r.message && r.message !== "ok" ? ` — ${r.message}` : ""}
+              </li>
+            ))}
+          </ul>
+          <p className="text-forest-black/60">
+            Les images (couverture, scène, aperçus) se collent en URL dans le fichier, ou s'ajoutent ensuite dans l'éditeur de chaque page.
+          </p>
         </div>
       )}
 

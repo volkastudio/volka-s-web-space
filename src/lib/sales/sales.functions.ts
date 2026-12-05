@@ -240,6 +240,34 @@ export const createDemoProductPage = createServerFn({ method: "POST" })
   });
 
 /**
+ * Admin: create or update product pages from the lines of a CSV file (parsed in the browser).
+ */
+export const importProductsCsv = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator((data: unknown) =>
+    z
+      .object({
+        rows: z.array(z.record(z.string(), z.string().max(20_000))).min(1).max(100),
+      })
+      .parse(data)
+  )
+  .handler(async ({ data, context }) => {
+    const { importProductsFromCsv } = await import("./sales.server");
+    const results = await importProductsFromCsv(data.rows);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "product.import_csv",
+      entity: "digital_products",
+      diff: {
+        created: results.filter((r) => r.action === "created").length,
+        updated: results.filter((r) => r.action === "updated").length,
+        errors: results.filter((r) => r.action === "error").length,
+      },
+    });
+    return results;
+  });
+
+/**
  * Admin: Clone product.
  */
 export const duplicateProduct = createServerFn({ method: "POST" })
