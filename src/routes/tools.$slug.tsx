@@ -14,6 +14,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SplitHeading } from "@/components/split-heading";
 import { useAdsConsent } from "@/lib/analytics/consent";
 import { trackPixel } from "@/lib/analytics/meta-pixel";
+import { track } from "@/lib/analytics/tracker";
 import { formatPrice, discountPercent } from "@/lib/sales/format-price";
 import {
   captureContact,
@@ -80,8 +81,8 @@ function PriceBlock({
   return (
     <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
       <span
-        className={`font-sans font-bold leading-none tracking-tight ${
-          size === "lg" ? "text-3xl md:text-4xl" : size === "md" ? "text-2xl" : "text-xl"
+        className={`font-display font-medium leading-none ${
+          size === "lg" ? "text-4xl md:text-5xl" : size === "md" ? "text-3xl" : "text-2xl"
         } ${dark ? "text-paper" : "text-forest-black"}`}
       >
         {formatPrice(price, currency)}
@@ -123,6 +124,61 @@ function ProductPage() {
   const ctaRef = React.useRef<HTMLDivElement>(null);
   const tracked = React.useRef(false);
   const viewed = React.useRef(false);
+  const viewLogged = React.useRef(false);
+
+  // First-party analytics (no cookie, anonymous, shown in Ventes → Statistiques). Every event carries
+  // the page style so the two hero styles can be compared.
+  const heroStyle = page.hero_style;
+  const trackSales = React.useCallback(
+    (name: "sales_view" | "sales_cta_click" | "sales_outbound" | "sales_lead" | "engagement", extra: Record<string, unknown> = {}, depth?: { scrollDepth: number; durationSeconds: number }) =>
+      track(name, {
+        entityType: "sales",
+        entityId: product.slug,
+        ...(depth ?? {}),
+        metadata: { hero_style: heroStyle, ...extra },
+      }),
+    [product.slug, heroStyle],
+  );
+
+  // One page view per visit
+  React.useEffect(() => {
+    if (viewLogged.current) return;
+    viewLogged.current = true;
+    trackSales("sales_view");
+  }, [trackSales]);
+
+  // "Engaged" visit: the visitor scrolled 30 % of the page, or stayed 20 seconds with the tab open.
+  React.useEffect(() => {
+    const started = Date.now();
+    let sent = false;
+    let maxScroll = 0;
+    let timer = 0;
+    const stop = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+    const send = () => {
+      if (sent) return;
+      sent = true;
+      stop();
+      trackSales("engagement", {}, {
+        scrollDepth: Math.min(100, Math.round(maxScroll)),
+        durationSeconds: Math.round((Date.now() - started) / 1000),
+      });
+    };
+    function onScroll() {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - window.innerHeight;
+      if (total <= 0) return;
+      maxScroll = Math.max(maxScroll, (window.scrollY / total) * 100);
+      if (maxScroll >= 30) send();
+    }
+    timer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") send();
+    }, 20_000);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return stop;
+  }, [trackSales]);
 
   const pixelParams = React.useMemo(
     () => ({
@@ -168,6 +224,7 @@ function ProductPage() {
         data: { slug: product.slug, regionKey: region.region_key, sourceTag },
       });
       if (res.redirectUrl) {
+        trackSales("sales_outbound");
         window.location.href = res.redirectUrl;
         return;
       }
@@ -179,7 +236,8 @@ function ProductPage() {
     }
   };
 
-  const onBuy = () => {
+  const onBuy = (location: "hero" | "bar" = "hero") => {
+    trackSales("sales_cta_click", { location });
     if (!tracked.current) {
       tracked.current = true;
       trackProductCta({ data: { slug: product.slug } }).catch(() => {});
@@ -194,6 +252,7 @@ function ProductPage() {
 
   const onCaptureSubmit = async (values: { email: string; name: string; consent: boolean }) => {
     setBusy(true);
+    trackSales("sales_lead");
     // Never block a sale: the visitor goes to the checkout whatever the result.
     await captureContact({
       data: {
@@ -232,7 +291,7 @@ function ProductPage() {
     unavailable ? (
       <p className="text-sm opacity-70">Ce produit n'est pas encore disponible. Revenez bientôt.</p>
     ) : (
-      <button type="button" onClick={onBuy} disabled={busy} className={ctaBase}>
+      <button type="button" onClick={() => onBuy("hero")} disabled={busy} className={ctaBase}>
         {busy && !dialogOpen ? (
           <Loader2 className="size-5 animate-spin" aria-hidden="true" />
         ) : (
@@ -329,7 +388,7 @@ function ProductPage() {
                   className="justify-center"
                 />
               )}
-              <h1 className="mt-3 text-balance font-sans text-[1.9rem] font-bold leading-[1.08] tracking-tight sm:text-4xl">
+              <h1 className="mt-3 text-balance font-display text-[2.4rem] font-light leading-[1.04] tracking-tight sm:text-5xl">
                 {product.title}
               </h1>
               {(downloadsChip || page.format_badge) && (
@@ -373,7 +432,7 @@ function ProductPage() {
                 )}
                 {downloadsChip}
               </div>
-              <h1 className="mt-4 text-balance font-sans text-[2rem] font-bold leading-[1.06] tracking-tight sm:text-5xl lg:mt-6 lg:text-6xl">
+              <h1 className="mt-4 text-balance font-display text-[2.7rem] font-light leading-[1.02] tracking-tight sm:text-6xl lg:mt-6 lg:text-7xl">
                 {product.title}
               </h1>
               {product.headline && (
@@ -427,7 +486,7 @@ function ProductPage() {
                   {!unavailable && (
                     <button
                       type="button"
-                      onClick={onBuy}
+                      onClick={() => onBuy("hero")}
                       disabled={busy}
                       tabIndex={-1}
                       aria-hidden="true"
@@ -609,7 +668,7 @@ function ProductPage() {
         >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 sm:px-6">
             <div className="min-w-0">
-              <p className="hidden truncate font-sans text-lg font-bold text-forest-black lg:block">
+              <p className="hidden truncate font-display text-xl font-medium text-forest-black lg:block">
                 {product.title}
               </p>
               {page.price !== null ? (
@@ -621,14 +680,14 @@ function ProductPage() {
                   size="sm"
                 />
               ) : (
-                <span className="font-sans text-lg font-bold text-forest-black lg:hidden">
+                <span className="font-display text-xl font-medium text-forest-black lg:hidden">
                   {product.title}
                 </span>
               )}
             </div>
             <button
               type="button"
-              onClick={onBuy}
+              onClick={() => onBuy("bar")}
               disabled={busy}
               tabIndex={ctaPosition === "visible" ? -1 : 0}
               className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-sm bg-ochre px-6 text-base font-semibold text-forest-black disabled:opacity-70"

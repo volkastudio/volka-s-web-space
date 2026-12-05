@@ -47,6 +47,7 @@ import { Route as AdminInquiriesIdRouteImport } from './routes/admin.inquiries.$
 import { Route as AdminPostsIndexRouteImport } from './routes/admin.posts.index'
 import { Route as AdminPostsIdRouteImport } from './routes/admin.posts.$id'
 import { Route as AdminSalesIndexRouteImport } from './routes/admin.sales.index'
+import { Route as AdminSalesAnalyticsRouteImport } from './routes/admin.sales.analytics'
 import { Route as AdminSalesBuyersRouteImport } from './routes/admin.sales.buyers'
 import { Route as AdminSalesEditorRouteImport } from './routes/admin.sales.editor'
 import { Route as AdminSalesSequencesRouteImport } from './routes/admin.sales.sequences'
@@ -241,6 +242,11 @@ const AdminSalesIndexRoute = AdminSalesIndexRouteImport.update({
   path: '/sales/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminSalesAnalyticsRoute = AdminSalesAnalyticsRouteImport.update({
+  id: '/sales/analytics',
+  path: '/sales/analytics',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminSalesBuyersRoute = AdminSalesBuyersRouteImport.update({
   id: '/sales/buyers',
   path: '/sales/buyers',
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/admin/cases/$id': typeof AdminCasesIdRoute
   '/admin/inquiries/$id': typeof AdminInquiriesIdRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
+  '/admin/sales/analytics': typeof AdminSalesAnalyticsRoute
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/admin/cases/$id': typeof AdminCasesIdRoute
   '/admin/inquiries/$id': typeof AdminInquiriesIdRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
+  '/admin/sales/analytics': typeof AdminSalesAnalyticsRoute
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
@@ -378,6 +386,7 @@ export interface FileRoutesById {
   '/admin/cases/$id': typeof AdminCasesIdRoute
   '/admin/inquiries/$id': typeof AdminInquiriesIdRoute
   '/admin/posts/$id': typeof AdminPostsIdRoute
+  '/admin/sales/analytics': typeof AdminSalesAnalyticsRoute
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
@@ -423,6 +432,7 @@ export interface FileRouteTypes {
     | '/admin/cases/$id'
     | '/admin/inquiries/$id'
     | '/admin/posts/$id'
+    | '/admin/sales/analytics'
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
@@ -465,6 +475,7 @@ export interface FileRouteTypes {
     | '/admin/cases/$id'
     | '/admin/inquiries/$id'
     | '/admin/posts/$id'
+    | '/admin/sales/analytics'
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
@@ -508,6 +519,7 @@ export interface FileRouteTypes {
     | '/admin/cases/$id'
     | '/admin/inquiries/$id'
     | '/admin/posts/$id'
+    | '/admin/sales/analytics'
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
@@ -807,6 +819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSalesIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/sales/analytics': {
+      id: '/admin/sales/analytics'
+      path: '/sales/analytics'
+      fullPath: '/admin/sales/analytics'
+      preLoaderRoute: typeof AdminSalesAnalyticsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/sales/buyers': {
       id: '/admin/sales/buyers'
       path: '/sales/buyers'
@@ -858,6 +877,7 @@ interface AdminRouteRouteChildren {
   AdminCasesIdRoute: typeof AdminCasesIdRoute
   AdminInquiriesIdRoute: typeof AdminInquiriesIdRoute
   AdminPostsIdRoute: typeof AdminPostsIdRoute
+  AdminSalesAnalyticsRoute: typeof AdminSalesAnalyticsRoute
   AdminSalesBuyersRoute: typeof AdminSalesBuyersRoute
   AdminSalesEditorRoute: typeof AdminSalesEditorRoute
   AdminSalesSequencesRoute: typeof AdminSalesSequencesRoute
@@ -882,6 +902,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCasesIdRoute: AdminCasesIdRoute,
   AdminInquiriesIdRoute: AdminInquiriesIdRoute,
   AdminPostsIdRoute: AdminPostsIdRoute,
+  AdminSalesAnalyticsRoute: AdminSalesAnalyticsRoute,
   AdminSalesBuyersRoute: AdminSalesBuyersRoute,
   AdminSalesEditorRoute: AdminSalesEditorRoute,
   AdminSalesSequencesRoute: AdminSalesSequencesRoute,

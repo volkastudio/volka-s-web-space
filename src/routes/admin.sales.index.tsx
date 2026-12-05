@@ -18,6 +18,7 @@ import {
   Trash2,
   Upload,
   FileDown,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -172,6 +173,12 @@ function AdminSalesIndexPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            to="/admin/sales/analytics"
+            className="inline-flex min-h-[36px] items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-pine/20 hover:bg-pine/10 text-forest-black/70 transition-colors active:scale-95"
+          >
+            <BarChart3 className="size-3.5" /> Statistiques
+          </Link>
           <Link
             to="/admin/sales/buyers"
             className="inline-flex min-h-[36px] items-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium border border-pine/20 hover:bg-pine/10 text-forest-black/70 transition-colors active:scale-95"

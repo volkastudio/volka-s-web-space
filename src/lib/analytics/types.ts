@@ -17,6 +17,7 @@ export const ALLOWED_EVENT_NAMES = [
   'sales_cta_click',
   'sales_region_pick',
   'sales_outbound',
+  'sales_lead',
   // Content engagement
   'post_cta_click',
   'post_social_click',
