@@ -313,9 +313,10 @@ function AdminSalesEditorPage() {
   const [deleting, setDeleting] = React.useState(false);
 
   // Image upload state (cover + second picture)
-  const [uploading, setUploading] = React.useState<"cover" | "previews" | null>(null);
+  const [uploading, setUploading] = React.useState<"cover" | "scene" | "previews" | null>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
   const coverInputRef = React.useRef<HTMLInputElement>(null);
+  const sceneInputRef = React.useRef<HTMLInputElement>(null);
   const previewInputRef = React.useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof ProductFormState>(key: K, value: ProductFormState[K]) =>
@@ -384,7 +385,7 @@ function AdminSalesEditorPage() {
     update("faq", form.faq.map((f, idx) => (idx === i ? { ...f, [field]: v } : f)));
 
   // ── Image upload ──
-  const uploadImage = async (file: File, target: "cover" | "previews") => {
+  const uploadImage = async (file: File, target: "cover" | "scene" | "previews") => {
     setImageError(null);
     setUploading(target);
     try {
@@ -399,6 +400,7 @@ function AdminSalesEditorPage() {
       if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       const publicUrl = getMediaPublicUrl(path);
       if (target === "cover") update("cover_image", publicUrl);
+      else if (target === "scene") updatePage({ scene_image: publicUrl });
       else
         setForm((f) => ({
           ...f,
@@ -425,7 +427,7 @@ function AdminSalesEditorPage() {
     inputRef,
     height,
   }: {
-    target: "cover" | "previews";
+    target: "cover" | "scene" | "previews";
     value: string;
     onClear: () => void;
     inputRef: React.RefObject<HTMLInputElement | null>;
@@ -658,10 +660,25 @@ function AdminSalesEditorPage() {
           />
         </Field>
 
+        <Field
+          label="Style du haut de page"
+          hint="Carte : fond vert et carte blanche avec le produit en 3D (utilise « Image du produit »). Photo : grande photo pleine largeur avec un bandeau sombre (utilise « Image de scène »). Gardez le même style sur tous les produits, ou testez les deux."
+        >
+          <select
+            value={page.hero_style}
+            onChange={(e) => updatePage({ hero_style: e.target.value === "photo" ? "photo" : "card" })}
+            aria-label="Style du haut de page"
+            className={selectClass}
+          >
+            <option value="card">Carte : fond vert, produit 3D sur carte blanche</option>
+            <option value="photo">Photo : scène pleine largeur et bandeau sombre</option>
+          </select>
+        </Field>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field
-            label="Image du produit"
-            hint="Standard : le produit seul (livre, écran, appareil) détouré, fond transparent, PNG ou WebP, environ 1200 px de large. Sans image, une couverture aux couleurs du site s'affiche."
+            label="Image du produit (style Carte)"
+            hint="Le document en 3D sur fond blanc pur (#FFFFFF), format paysage 5:4, environ 1600 px de large, PNG ou WebP. Pas de détourage nécessaire : la carte blanche fait disparaître le fond."
           >
             {renderImagePicker({
               target: "cover",
@@ -676,34 +693,55 @@ function AdminSalesEditorPage() {
               placeholder="ou collez une URL https://..."
               className="bg-soft-paper border-pine/15 text-xs font-mono"
             />
-            <select
-              value={page.cover_fit}
-              onChange={(e) => updatePage({ cover_fit: e.target.value === "fit" ? "fit" : "fill" })}
-              aria-label="Cadrage de l'image"
-              className={selectClass}
-            >
-              <option value="fit">Cadrage : produit détouré (fond transparent), recommandé</option>
-              <option value="fill">Cadrage : scène complète 4:5 dans un cadre</option>
-            </select>
             <details className="rounded-md border border-pine/15 bg-soft-paper/60 p-3 text-[11px] leading-relaxed text-forest-black/70">
               <summary className="cursor-pointer font-medium text-forest-black/80">
-                Modèle de visuel à générer (même style pour tous les produits)
+                Modèle à générer : produit 3D sur fond blanc
               </summary>
-              <p className="mt-2">
-                Le produit seul, comme sur une photo de studio : un livre, un écran ou un appareil, légèrement incliné,
-                avec une ombre douce. Ensuite, retirez le fond (remove.bg, ou « supprimer l'arrière-plan » dans Canva) et
-                enregistrez en PNG ou WebP transparent. La page ajoute elle-même le fond et l'ombre, donc le même style
-                convient à tous les produits.
-              </p>
               <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
-                Studio product shot of a single [OBJECT] standing at a slight angle, three-quarter view, pure white
-                seamless background, soft realistic contact shadow, matte premium materials in cream and deep
-                forest green with one small gold detail, centered with generous margin. The cover shows the title
-                « [TITLE] » in an elegant serif. No people, no other objects.
+                3D product render of a single [OBJECT] with the title « [TITLE] » on its cover in an elegant cream
+                serif, deep forest green cover with one small gold detail, slightly angled three-quarter view from
+                above, visible thickness and page edges, soft realistic contact shadow directly underneath, pure white
+                #FFFFFF seamless background with no gradient and no other shadow, landscape 5:4 format, object centered
+                with generous margin, clean studio lighting, photorealistic. No people, no hands, no other objects,
+                no extra text.
               </p>
               <p className="mt-2">
                 Remplacez [OBJECT] : « hardcover guide book », « tablet showing a dashboard », « smartphone showing a
-                chat »… Pour les aperçus de l'intérieur, utilisez de vraies captures de vos pages : c'est plus crédible.
+                chat »… Gardez toujours la même formulation et le même format pour que tous vos produits se ressemblent.
+                Pour les aperçus de l'intérieur, utilisez de vraies captures de vos pages.
+              </p>
+            </details>
+          </Field>
+          <Field
+            label="Image de scène (style Photo)"
+            hint="Le produit posé dans une scène, format portrait 4:5, environ 1600 × 2000 px. Gardez le sujet vers le centre et laissez le haut calme (le menu passe dessus). Sans image de scène, l'image du produit est utilisée."
+          >
+            {renderImagePicker({
+              target: "scene",
+              value: page.scene_image,
+              onClear: () => updatePage({ scene_image: "" }),
+              inputRef: sceneInputRef,
+              height: "h-44",
+            })}
+            <Input
+              value={page.scene_image}
+              onChange={(e) => updatePage({ scene_image: e.target.value })}
+              placeholder="ou collez une URL https://..."
+              className="bg-soft-paper border-pine/15 text-xs font-mono"
+            />
+            <details className="rounded-md border border-pine/15 bg-soft-paper/60 p-3 text-[11px] leading-relaxed text-forest-black/70">
+              <summary className="cursor-pointer font-medium text-forest-black/80">
+                Modèle à générer : scène pleine largeur
+              </summary>
+              <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
+                Lifestyle photograph of a single [OBJECT] with the title « [TITLE] » on its cover, resting upright on a
+                warm wooden desk next to a smartphone showing a chat and a small green plant, deep forest green wall in
+                the background, soft window light from the upper right, shallow depth of field, subject centered in
+                the middle third of the frame with a calm empty top quarter, portrait 4:5 format, premium editorial
+                style, photorealistic. No people, no extra text, no logos.
+              </p>
+              <p className="mt-2">
+                Même [OBJECT] et même titre que l'image du produit, pour que les deux styles montrent le même objet.
               </p>
             </details>
           </Field>
@@ -861,18 +899,18 @@ function AdminSalesEditorPage() {
         </div>
 
         <Field
-          label="Points forts (3 ou 4 recommandés)"
-          hint="Une icône et quelques mots chacun, affichés sous le sous-titre."
+          label="Points forts (3 maximum)"
+          hint="Une icône et quelques mots chacun, juste avant le bouton d'achat. Courts : 5 mots environ."
         >
           <IconListEditor
             items={page.highlights}
-            max={4}
+            max={3}
             placeholder="ex: Réponses automatiques 24h/24"
             onChange={(highlights) => updatePage({ highlights })}
           />
         </Field>
 
-        <Field label="Lignes de réassurance (3 max affichées)" hint="Sous le bouton d'achat : paiement sécurisé, accès immédiat…">
+        <Field label="Lignes de réassurance (3 max affichées)" hint="Dans la bande sous le haut de page : paiement sécurisé, accès immédiat…">
           <IconListEditor
             items={page.trust}
             max={3}
