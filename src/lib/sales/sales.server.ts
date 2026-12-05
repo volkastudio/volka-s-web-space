@@ -872,11 +872,11 @@ export async function createDemoProduct() {
         compare_price: 49990,
         currency: "XOF",
         downloads: "+40",
-        cover_fit: "fit",
+        hero_style: "card",
+        scene_image: "/products/demo-scene.svg",
         highlights: [
           { icon: "clock", label: "Réponses à toute heure" },
           { icon: "bolt", label: "Mise en place en une journée" },
-          { icon: "chart", label: "Moins de messages perdus" },
           { icon: "headset", label: "Support par email inclus" },
         ],
         trust: [

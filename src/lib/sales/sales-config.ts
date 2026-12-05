@@ -51,7 +51,7 @@ export interface ProductPageContent {
   compare_price: number | null;
   /** ISO code: XOF, EUR, USD... XOF/XAF are written "FCFA". */
   currency: string;
-  /** Up to four short selling points next to the title (icon + label). */
+  /** Up to three short selling points next to the title (icon + label). */
   highlights: PageItem[];
   /** Reassurance line under the hero (secure payment, instant access...). */
   trust: PageItem[];
@@ -67,8 +67,14 @@ export interface ProductPageContent {
   testimonials: PageTestimonial[];
   /** Social proof next to the title, e.g. "+40" or "127". Shown as "+40 téléchargements". Empty = hidden. */
   downloads: string;
-  /** "fit" = a cut-out product (transparent background) shown whole. "fill" = a full scene shown in a frame. */
-  cover_fit: "fill" | "fit";
+  /**
+   * Look of the top of the page.
+   * "card": coloured background, white card holding the 3D product picture (cover_image).
+   * "photo": a full-bleed scene (scene_image) with a dark panel carrying the text.
+   */
+  hero_style: "card" | "photo";
+  /** Full-bleed scene used by the "photo" style (4:5, product set in a scene). Empty = the cover is used. */
+  scene_image: string;
   /** Heading of the "Contenu" tab. */
   contents_title: string;
   /** "Avantages" tab. Empty = tab hidden. */
@@ -120,7 +126,8 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   previews: [],
   testimonials: [],
   downloads: "",
-  cover_fit: "fit",
+  hero_style: "card",
+  scene_image: "",
   contents_title: "Ce que contient ce produit",
   benefits: [],
   details: [],
@@ -220,7 +227,7 @@ function resolveProductPage(raw: unknown): ProductPageContent {
     price: amount(src["price"]),
     compare_price: amount(src["compare_price"]),
     currency,
-    highlights: iconItems(src["highlights"], d.highlights, 4),
+    highlights: iconItems(src["highlights"], d.highlights, 3),
     trust: iconItems(src["trust"], d.trust, 4),
     secondary_label: text(src["secondary_label"], d.secondary_label, MAX.short),
     payment_note: text(
@@ -237,7 +244,8 @@ function resolveProductPage(raw: unknown): ProductPageContent {
       return { quote, author: text(item["author"], "", 80, true) };
     }),
     downloads: text(src["downloads"], "", 24, true),
-    cover_fit: src["cover_fit"] === "fill" ? "fill" : "fit",
+    hero_style: src["hero_style"] === "photo" ? "photo" : "card",
+    scene_image: text(src["scene_image"], "", MAX.url, true),
     contents_title: text(src["contents_title"], d.contents_title, MAX.long),
     benefits: list(src["benefits"], 8, (item) => {
       const title = text(item["title"], "", MAX.short);
