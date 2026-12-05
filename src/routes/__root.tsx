@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { MetaPixel } from "@/components/meta-pixel";
 import { PageTransition, type TransitionPreset } from "@/components/page-transition";
 import { I18nProvider, useI18n } from "@/i18n/context";
 import { getVisitorPrefs } from "@/lib/locale/prefs.functions";
@@ -263,6 +264,8 @@ function RootComponent() {
         {/* Keeps html[lang] in sync with the active locale and invalidates router loaders */}
         <LangSync />
         <SkipLink />
+        {/* Meta Pixel + consent banner (inactive without VITE_META_PIXEL_ID) */}
+        <MetaPixel />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <PageTransition enabled={transitionEnabled} preset={transitionPreset}>
           <Outlet />

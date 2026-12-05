@@ -5,14 +5,10 @@ import {
   Save,
   Plus,
   Trash2,
-  Globe,
-  ChevronUp,
-  ChevronDown,
   Loader2,
   ArrowLeft,
   Eye,
   ExternalLink,
-  ImageIcon,
   CheckCircle2,
   X,
   Upload,
@@ -22,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { PRODUCT_ICON_LABELS } from "@/components/product/product-icons";
 import {
   getAdminProduct,
   getAdminProducts,
@@ -32,7 +29,11 @@ import {
 import {
   resolvePageConfig,
   DEFAULT_SALES_PAGE_CONFIG,
+  PAGE_ICONS,
   type SalesPageConfig,
+  type ProductPageContent,
+  type PageItem,
+  type PageIcon,
   type CaptureMode,
 } from "@/lib/sales/sales-config";
 import { signUpload } from "@/lib/admin/cases.functions";
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/admin/sales/editor")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
-      { title: "Éditeur d'outil & page — Volka Admin" },
+      { title: "Éditeur de page produit — Volka Admin" },
     ],
   }),
   loader: async ({ location }) => {
@@ -109,26 +110,16 @@ interface ProductFormState {
   regions: RegionRow[];
 }
 
-const DEFAULT_REGIONS: RegionRow[] = [
-  {
-    region_key: "europe",
-    label_fr: "Europe & international",
-    label_en: "Europe & international",
-    checkout_url: "",
-    platform_name: "whop",
-    sort_order: 0,
-    is_active: true,
-  },
-  {
-    region_key: "afrique",
-    label_fr: "Afrique (Mobile Money & Carte)",
-    label_en: "Africa (Mobile Money & Card)",
-    checkout_url: "",
-    platform_name: "chariow",
-    sort_order: 1,
-    is_active: true,
-  },
-];
+// One Chariow link covers every country (Chariow picks card, Apple Pay, Google Pay or Mobile Money).
+const DEFAULT_REGION: RegionRow = {
+  region_key: "monde",
+  label_fr: "Monde",
+  label_en: "Worldwide",
+  checkout_url: "",
+  platform_name: "chariow",
+  sort_order: 0,
+  is_active: true,
+};
 
 const EMPTY_PRODUCT: ProductFormState = {
   slug: "",
@@ -141,8 +132,14 @@ const EMPTY_PRODUCT: ProductFormState = {
   status: "draft",
   trigger_keyword: "",
   page_config: DEFAULT_SALES_PAGE_CONFIG,
-  regions: DEFAULT_REGIONS,
+  regions: [DEFAULT_REGION],
 };
+
+const CURRENCIES = ["XOF", "EUR", "USD", "XAF", "GBP", "CAD"] as const;
+
+const fieldClass = "bg-soft-paper border-pine/20 text-sm";
+const selectClass =
+  "w-full h-9 px-3 rounded-md bg-warm-ivory border border-pine/20 text-sm text-forest-black focus:outline-none";
 
 /** Derive public media URL from storage path */
 function getMediaPublicUrl(path: string): string {
@@ -151,6 +148,121 @@ function getMediaPublicUrl(path: string): string {
       (import.meta as any).env?.VITE_SUPABASE_URL) ||
     "";
   return `${supabaseUrl}/storage/v1/object/public/media/${path}`;
+}
+
+function detectPlatform(url: string): string {
+  const value = url.toLowerCase();
+  if (value.includes("chariow")) return "chariow";
+  if (value.includes("whop")) return "whop";
+  return "autre";
+}
+
+function Section({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-5">
+      <div className="flex items-start justify-between gap-3 border-b border-pine/10 pb-3">
+        <div>
+          <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">{title}</h2>
+          {hint && <p className="text-[11px] text-forest-black/50 mt-1">{hint}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  className,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`space-y-1.5 ${className ?? ""}`}>
+      <Label className="text-xs font-medium text-forest-black/70">{label}</Label>
+      {children}
+      {hint && <p className="text-[11px] text-forest-black/50">{hint}</p>}
+    </div>
+  );
+}
+
+/** Icon + short label rows (highlights and reassurance lines). */
+function IconListEditor({
+  items,
+  max,
+  placeholder,
+  onChange,
+}: {
+  items: PageItem[];
+  max: number;
+  placeholder: string;
+  onChange: (items: PageItem[]) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      {items.map((item, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <select
+            value={item.icon}
+            onChange={(e) =>
+              onChange(items.map((it, idx) => (idx === i ? { ...it, icon: e.target.value as PageIcon } : it)))
+            }
+            aria-label="Icône"
+            className="h-9 w-40 shrink-0 px-2 rounded-md bg-warm-ivory border border-pine/20 text-xs text-forest-black focus:outline-none"
+          >
+            {PAGE_ICONS.map((icon) => (
+              <option key={icon} value={icon}>
+                {PRODUCT_ICON_LABELS[icon]}
+              </option>
+            ))}
+          </select>
+          <Input
+            value={item.label}
+            onChange={(e) =>
+              onChange(items.map((it, idx) => (idx === i ? { ...it, label: e.target.value } : it)))
+            }
+            placeholder={placeholder}
+            className={`${fieldClass} flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+            aria-label="Retirer"
+            className="p-1.5 text-forest-black/30 hover:text-terracotta"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      ))}
+      {items.length < max && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onChange([...items, { icon: "check", label: "" }])}
+          className="text-xs h-7 border-pine/20"
+        >
+          <Plus className="size-3 mr-1" /> Ajouter
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function AdminSalesEditorPage() {
@@ -162,6 +274,7 @@ function AdminSalesEditorPage() {
 
   const [form, setForm] = React.useState<ProductFormState>(() => {
     if (initialProduct) {
+      const rawRegions = (initialProduct.product_regions ?? initialProduct.regions ?? []) as any[];
       return {
         id: initialProduct.id,
         slug: initialProduct.slug ?? "",
@@ -176,17 +289,19 @@ function AdminSalesEditorPage() {
         status: initialProduct.status ?? "draft",
         trigger_keyword: initialProduct.trigger_keyword ?? "",
         page_config: resolvePageConfig(initialProduct.page_config),
-        regions: (initialProduct.product_regions ?? initialProduct.regions ?? []).length
-          ? (initialProduct.product_regions ?? initialProduct.regions).map((r: any) => ({
-              region_key: r.region_key ?? "",
-              label_fr: r.label_fr ?? "",
-              label_en: r.label_en ?? r.label_fr ?? "",
-              checkout_url: r.checkout_url ?? "",
-              platform_name: r.platform_name ?? "whop",
-              sort_order: r.sort_order ?? 0,
-              is_active: r.is_active ?? true,
-            }))
-          : DEFAULT_REGIONS,
+        regions: rawRegions.length
+          ? [...rawRegions]
+              .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+              .map((r: any) => ({
+                region_key: r.region_key ?? "",
+                label_fr: r.label_fr ?? "",
+                label_en: r.label_en ?? r.label_fr ?? "",
+                checkout_url: r.checkout_url ?? "",
+                platform_name: r.platform_name ?? "chariow",
+                sort_order: r.sort_order ?? 0,
+                is_active: r.is_active ?? true,
+              }))
+          : [DEFAULT_REGION],
       };
     }
     return EMPTY_PRODUCT;
@@ -197,23 +312,42 @@ function AdminSalesEditorPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState(false);
 
-  // Image upload state
-  const [imageUploading, setImageUploading] = React.useState(false);
+  // Image upload state (cover + second picture)
+  const [uploading, setUploading] = React.useState<"cover" | "gallery" | null>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const coverInputRef = React.useRef<HTMLInputElement>(null);
+  const galleryInputRef = React.useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof ProductFormState>(key: K, value: ProductFormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  // Page texts / email step
-  const updateConfig = (patch: Partial<Omit<SalesPageConfig, "capture">>) =>
+  const config = form.page_config;
+  const page = config.page;
+
+  const updateConfig = (patch: Partial<Omit<SalesPageConfig, "capture" | "page">>) =>
     setForm((f) => ({ ...f, page_config: { ...f.page_config, ...patch } }));
+  const updatePage = (patch: Partial<ProductPageContent>) =>
+    setForm((f) => ({
+      ...f,
+      page_config: { ...f.page_config, page: { ...f.page_config.page, ...patch } },
+    }));
   const updateCapture = (patch: Partial<SalesPageConfig["capture"]>) =>
     setForm((f) => ({
       ...f,
       page_config: { ...f.page_config, capture: { ...f.page_config.capture, ...patch } },
     }));
 
+  // ── Payment link (single Chariow link) ──
+  const primaryRegion = form.regions[0] ?? DEFAULT_REGION;
+  const extraRegions = Math.max(0, form.regions.length - 1);
+  const setCheckoutUrl = (value: string) =>
+    update("regions", [
+      { ...primaryRegion, checkout_url: value, platform_name: detectPlatform(value), is_active: true },
+      ...form.regions.slice(1),
+    ]);
+  const looksLikeWidgetCode = /<\s*(div|script)/i.test(primaryRegion.checkout_url);
+
+  // ── Contacts export ──
   const exportContactsCsv = () => {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const rows = contacts.map((c) =>
@@ -236,7 +370,7 @@ function AdminSalesEditorPage() {
     URL.revokeObjectURL(url);
   };
 
-  // Features
+  // Features (checklist of the "Contenu" tab)
   const addFeature = () => update("features", [...form.features, ""]);
   const removeFeature = (i: number) =>
     update("features", form.features.filter((_, idx) => idx !== i));
@@ -249,77 +383,120 @@ function AdminSalesEditorPage() {
   const editFaq = (i: number, field: "q" | "a", v: string) =>
     update("faq", form.faq.map((f, idx) => (idx === i ? { ...f, [field]: v } : f)));
 
-  // Regions
-  const addRegion = () =>
-    update("regions", [
-      ...form.regions,
-      {
-        region_key: `region-${form.regions.length + 1}`,
-        label_fr: "",
-        label_en: "",
-        checkout_url: "",
-        platform_name: "whop",
-        sort_order: form.regions.length,
-        is_active: true,
-      },
-    ]);
-
-  const removeRegion = (i: number) =>
-    update("regions", form.regions.filter((_, idx) => idx !== i));
-
-  const editRegion = (i: number, field: keyof RegionRow, val: string | boolean | number) =>
-    update(
-      "regions",
-      form.regions.map((r, idx) => (idx === i ? { ...r, [field]: val } : r))
-    );
-
-  const moveRegion = (i: number, dir: -1 | 1) => {
-    const next = [...form.regions];
-    const target = i + dir;
-    if (target < 0 || target >= next.length) return;
-    [next[i], next[target]] = [next[target]!, next[i]!];
-    update(
-      "regions",
-      next.map((r, idx) => ({ ...r, sort_order: idx }))
-    );
-  };
-
-  // ── Image Upload ──────────────────────────────────────────────
-  const handleImageFile = async (file: File) => {
+  // ── Image upload ──
+  const uploadImage = async (file: File, target: "cover" | "gallery") => {
     setImageError(null);
-    setImageUploading(true);
+    setUploading(target);
     try {
       const { signedUrl, path } = await signUpload({
         data: { filename: file.name, contentType: file.type },
       });
-
       const res = await fetch(signedUrl, {
         method: "PUT",
         body: file,
         headers: { "Content-Type": file.type || "application/octet-stream" },
       });
-
-      if (!res.ok) {
-        throw new Error(`Upload failed (${res.status})`);
-      }
-
+      if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       const publicUrl = getMediaPublicUrl(path);
-      update("cover_image", publicUrl);
+      if (target === "cover") update("cover_image", publicUrl);
+      else updatePage({ gallery_image: publicUrl });
     } catch (err) {
       setImageError(err instanceof Error ? err.message : "Erreur lors de l'upload.");
     } finally {
-      setImageUploading(false);
+      setUploading(null);
     }
   };
 
-  const handleImageDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file) handleImageFile(file);
-  };
+  // Called as a function (not used as <Component />) so the file input keeps its identity between renders.
+  const renderImagePicker = ({
+    target,
+    value,
+    onClear,
+    inputRef,
+    height,
+  }: {
+    target: "cover" | "gallery";
+    value: string;
+    onClear: () => void;
+    inputRef: React.RefObject<HTMLInputElement | null>;
+    height: string;
+  }) => (
+    <div>
+      {value ? (
+        <div className={`relative group rounded-lg overflow-hidden border border-pine/20 bg-soft-paper ${height}`}>
+          <img src={value} alt="" className="w-full h-full object-contain" />
+          <div className="absolute inset-0 bg-forest-black/0 group-hover:bg-forest-black/40 transition-all flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="px-3 py-1.5 bg-warm-ivory text-xs font-medium text-forest-black rounded-md shadow"
+            >
+              Changer
+            </button>
+            <button
+              type="button"
+              onClick={onClear}
+              className="px-3 py-1.5 bg-terracotta text-white text-xs font-medium rounded-md shadow"
+            >
+              Supprimer
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) void uploadImage(file, target);
+          }}
+          onClick={() => inputRef.current?.click()}
+          className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed border-pine/25 rounded-lg bg-soft-paper/60 hover:border-pine/50 hover:bg-soft-paper cursor-pointer transition-all ${height}`}
+        >
+          {uploading === target ? (
+            <Loader2 className="size-6 animate-spin text-pine/60" />
+          ) : (
+            <>
+              <Upload className="size-5 text-pine/50" />
+              <span className="text-xs text-forest-black/50 text-center px-4">
+                Glissez une image ou cliquez pour parcourir
+                <br />
+                <span className="text-[11px] text-forest-black/35">WebP, PNG, JPG — max 5 MB</span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void uploadImage(file, target);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
 
   const handleSave = async () => {
     setError(null);
+
+    const regions = form.regions
+      .filter((r) => r.checkout_url.trim())
+      .map((r, i) => ({ ...r, sort_order: i }));
+
+    if (form.status === "published" && regions.length === 0) {
+      setError("Ajoutez le lien de paiement Chariow avant de publier la page.");
+      return;
+    }
+    if (looksLikeWidgetCode) {
+      setError("Collez le lien de paiement (https://…), pas le code du widget.");
+      return;
+    }
+
     setSaving(true);
     try {
       await saveProduct({
@@ -330,12 +507,12 @@ function AdminSalesEditorPage() {
           headline: form.headline,
           cover_image: form.cover_image || undefined,
           description: form.description,
-          features: form.features.filter(Boolean),
+          features: form.features.map((f) => f.trim()).filter(Boolean),
           faq: form.faq.filter((f) => f.q || f.a),
           status: form.status,
           trigger_keyword: form.trigger_keyword || undefined,
           page_config: form.page_config,
-          regions: form.regions.map((r, i) => ({ ...r, sort_order: i })),
+          regions,
         },
       });
       setSaved(true);
@@ -367,18 +544,17 @@ function AdminSalesEditorPage() {
         <div className="flex items-center gap-3">
           <a
             href="/admin/sales/"
+            aria-label="Retour"
             className="p-2 rounded-md hover:bg-pine/10 text-forest-black/60 hover:text-forest-black transition-colors"
           >
             <ArrowLeft className="size-5" />
           </a>
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-light text-forest-black">
-              {form.id ? "Modifier l'outil / page" : "Nouvel outil / page"}
+              {form.id ? "Modifier la page produit" : "Nouvelle page produit"}
             </h1>
             {form.slug && (
-              <p className="text-xs text-forest-black/50 font-mono">
-                /tools/{form.slug}
-              </p>
+              <p className="text-xs text-forest-black/50 font-mono">/tools/{form.slug}</p>
             )}
           </div>
         </div>
@@ -391,13 +567,14 @@ function AdminSalesEditorPage() {
               rel="noopener noreferrer"
               className="inline-flex min-h-[36px] items-center gap-1.5 text-xs text-forest-black/60 hover:text-terracotta px-2.5 py-1.5 rounded border border-pine/20 bg-soft-paper/60 active:scale-95"
             >
-              <Eye className="size-3.5" /> Prévisualiser
+              <Eye className="size-3.5" /> Voir la page
             </a>
           )}
 
           <select
             value={form.status}
             onChange={(e) => update("status", e.target.value as "draft" | "published" | "archived")}
+            aria-label="Statut"
             className="h-9 px-3 rounded-md bg-warm-ivory border border-pine/20 text-xs text-forest-black focus:outline-none"
           >
             <option value="draft">Brouillon</option>
@@ -423,28 +600,28 @@ function AdminSalesEditorPage() {
       </div>
 
       {error && (
-        <div className="p-3 rounded-md bg-terracotta/10 border border-terracotta/30 text-sm text-terracotta">
+        <div role="alert" className="p-3 rounded-md bg-terracotta/10 border border-terracotta/30 text-sm text-terracotta">
           {error}
         </div>
       )}
+      {form.status !== "published" && (
+        <p className="text-[11px] text-forest-black/50 -mt-3">
+          La page n'est visible qu'une fois le statut sur « Publié ».
+        </p>
+      )}
 
-      {/* ── Identité du produit ── */}
-      <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-5">
-        <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider border-b border-pine/10 pb-3">
-          Identité du produit
-        </h2>
+      {/* ── 1. Produit ── */}
+      <Section title="Produit" hint="Le titre et la phrase sous le titre, en haut de la page.">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">Titre court *</Label>
+          <Field label="Titre *">
             <Input
               value={form.title}
               onChange={(e) => update("title", e.target.value)}
-              placeholder="ex: Hooks Maîtres Instagram"
-              className="bg-soft-paper border-pine/20 text-sm"
+              placeholder="ex: Agent IA WhatsApp"
+              className={fieldClass}
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">Slug URL *</Label>
+          </Field>
+          <Field label="Adresse de la page *">
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-forest-black/50 font-mono">/tools/</span>
               <Input
@@ -452,159 +629,301 @@ function AdminSalesEditorPage() {
                 onChange={(e) =>
                   update("slug", e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, ""))
                 }
-                placeholder="hooks-instagram"
-                className="bg-soft-paper border-pine/20 text-sm font-mono"
+                placeholder="agent-ia-whatsapp"
+                className={`${fieldClass} font-mono`}
               />
             </div>
-          </div>
+          </Field>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-forest-black/70">
-            Sous-titre court (utilisé si la description est vide) *
-          </Label>
+        <Field
+          label="Sous-titre *"
+          hint="Une phrase : ce que le produit permet d'obtenir. Sert aussi d'aperçu quand le lien est partagé."
+        >
           <Input
             value={form.headline}
             onChange={(e) => update("headline", e.target.value)}
-            placeholder="ex: Écrivez des hooks qui arrêtent le scroll et déclenchent les ventes."
-            className="bg-soft-paper border-pine/20 text-sm"
+            placeholder="ex: Répondez à vos clients sur WhatsApp 24h/24, sans y passer vos journées."
+            className={fieldClass}
           />
-          <p className="text-[11px] text-forest-black/50">
-            Le titre de la page est le « Titre court » ci-dessus ; cette phrase sert de texte de secours et d'aperçu de partage.
-          </p>
+        </Field>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field
+            label="Image du produit"
+            hint="Idéal : un visuel du produit sur fond transparent (PNG ou WebP). Sans image, une couverture aux couleurs du site s'affiche."
+          >
+            {renderImagePicker({
+              target: "cover",
+              value: form.cover_image,
+              onClear: () => update("cover_image", ""),
+              inputRef: coverInputRef,
+              height: "h-44",
+            })}
+            <Input
+              value={form.cover_image}
+              onChange={(e) => update("cover_image", e.target.value)}
+              placeholder="ou collez une URL https://..."
+              className="bg-soft-paper border-pine/15 text-xs font-mono"
+            />
+          </Field>
+          <Field
+            label="Mot-clé déclencheur (mémo interne)"
+            hint="Le mot que les abonnés commentent pour recevoir le lien, si vous en utilisez un."
+          >
+            <Input
+              value={form.trigger_keyword}
+              onChange={(e) => update("trigger_keyword", e.target.value)}
+              placeholder="ex: AGENT"
+              className={`${fieldClass} font-mono`}
+            />
+          </Field>
+        </div>
+        {imageError && <p className="text-[11px] text-terracotta">{imageError}</p>}
+      </Section>
+
+      {/* ── 2. Paiement ── */}
+      <Section
+        title="Paiement (Chariow)"
+        hint="Un seul lien suffit : Chariow propose carte, Apple Pay, Google Pay et Mobile Money selon le pays du visiteur."
+      >
+        <Field
+          label="Lien de paiement *"
+          hint="Dans Chariow : copiez le lien du produit, qui se termine par /checkout. N'utilisez pas le code « widget »."
+        >
+          <div className="flex items-center gap-1.5">
+            <Input
+              value={primaryRegion.checkout_url}
+              onChange={(e) => setCheckoutUrl(e.target.value)}
+              placeholder="https://votre-boutique.mychariow.com/votre-produit/checkout"
+              className={`${fieldClass} font-mono text-xs flex-1`}
+            />
+            {primaryRegion.checkout_url && !looksLikeWidgetCode && (
+              <a
+                href={primaryRegion.checkout_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Tester le lien"
+                title="Tester le lien"
+                className="p-2 text-forest-black/40 hover:text-terracotta"
+              >
+                <ExternalLink className="size-4" />
+              </a>
+            )}
+          </div>
+          {looksLikeWidgetCode && (
+            <p className="text-[11px] text-terracotta">
+              Ceci ressemble au code du widget. Collez plutôt le lien du produit (https://…/checkout).
+            </p>
+          )}
+        </Field>
+
+        {extraRegions > 0 && (
+          <div className="flex items-start gap-3 rounded-md border border-ochre/40 bg-ochre/10 p-3 text-xs text-forest-black/80">
+            <AlertTriangle className="size-4 shrink-0 text-ochre mt-0.5" />
+            <div className="space-y-2">
+              <p>
+                Cette page avait {extraRegions + 1} liens par région. La nouvelle page n'utilise que le premier
+                ci-dessus ; les {extraRegions} autre{extraRegions > 1 ? "s" : ""} ne sont plus proposé
+                {extraRegions > 1 ? "s" : ""} aux visiteurs.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => update("regions", [primaryRegion])}
+                className="text-xs h-7 border-pine/30"
+              >
+                Supprimer les autres liens
+              </Button>
+            </div>
+          </div>
+        )}
+      </Section>
+
+      {/* ── 3. Prix et arguments de vente ── */}
+      <Section
+        title="Prix et arguments"
+        hint="Ce que le visiteur voit à côté du bouton d'achat. Le prix doit être le même que dans Chariow."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Field label="Prix">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              value={page.price ?? ""}
+              onChange={(e) => updatePage({ price: e.target.value === "" ? null : Number(e.target.value) })}
+              placeholder="29990"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Ancien prix (barré)" hint="Facultatif. Doit être plus élevé que le prix.">
+            <Input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="any"
+              value={page.compare_price ?? ""}
+              onChange={(e) =>
+                updatePage({ compare_price: e.target.value === "" ? null : Number(e.target.value) })
+              }
+              placeholder="49990"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Devise" hint="Le prix est affiché dans cette devise. XOF/XAF s'écrivent FCFA.">
+            <select
+              value={page.currency}
+              onChange={(e) => updatePage({ currency: e.target.value })}
+              className={selectClass}
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
 
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-forest-black/70">Description (affichée sous le titre)</Label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Étiquette au-dessus du titre">
+            <Input
+              value={page.badge}
+              onChange={(e) => updatePage({ badge: e.target.value })}
+              placeholder="Produit digital"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Carte sur l'image" hint="ex: Guide PDF · 38 pages. Vide = pas de carte.">
+            <Input
+              value={page.format_badge}
+              onChange={(e) => updatePage({ format_badge: e.target.value })}
+              placeholder="Guide PDF · 38 pages"
+              className={fieldClass}
+            />
+          </Field>
+        </div>
+
+        <Field
+          label="Points forts (3 ou 4 recommandés)"
+          hint="Une icône et quelques mots chacun, affichés sous le sous-titre."
+        >
+          <IconListEditor
+            items={page.highlights}
+            max={4}
+            placeholder="ex: Réponses automatiques 24h/24"
+            onChange={(highlights) => updatePage({ highlights })}
+          />
+        </Field>
+
+        <Field label="Lignes de réassurance (3 max affichées)" hint="Sous le bouton d'achat : paiement sécurisé, accès immédiat…">
+          <IconListEditor
+            items={page.trust}
+            max={3}
+            placeholder="ex: Paiement sécurisé"
+            onChange={(trust) => updatePage({ trust })}
+          />
+        </Field>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Texte du bouton d'achat">
+            <Input
+              value={config.cta_label}
+              onChange={(e) => updateConfig({ cta_label: e.target.value })}
+              placeholder="Acheter maintenant"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Lien sous le bouton" hint="Fait défiler jusqu'au contenu. S'affiche seulement s'il y a un contenu.">
+            <Input
+              value={page.secondary_label}
+              onChange={(e) => updatePage({ secondary_label: e.target.value })}
+              placeholder="Voir le contenu"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Petite ligne sur les moyens de paiement" className="sm:col-span-2">
+            <Input
+              value={page.payment_note}
+              onChange={(e) => updatePage({ payment_note: e.target.value })}
+              placeholder="Mobile Money, carte bancaire, Apple Pay et Google Pay selon votre pays."
+              className={fieldClass}
+            />
+          </Field>
+          <Field
+            label="Garantie (facultatif)"
+            hint="N'écrivez une garantie que si vous la proposez vraiment dans Chariow."
+            className="sm:col-span-2"
+          >
+            <Input
+              value={page.guarantee}
+              onChange={(e) => updatePage({ guarantee: e.target.value })}
+              placeholder="ex: Satisfait ou remboursé sous 7 jours"
+              className={fieldClass}
+            />
+          </Field>
+        </div>
+      </Section>
+
+      {/* ── 4. Contenu (onglets) ── */}
+      <Section
+        title="Contenu de la page"
+        hint="La section sous l'en-tête, avec ses onglets Contenu / Avantages / Détails. Un onglet vide n'apparaît pas."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Titre de la section">
+            <Input
+              value={page.contents_title}
+              onChange={(e) => updatePage({ contents_title: e.target.value })}
+              placeholder="Ce que contient ce produit"
+              className={fieldClass}
+            />
+          </Field>
+          <Field label="Seconde image (facultatif)" hint="Affichée à côté des onglets, sur un fond vert.">
+            {renderImagePicker({
+              target: "gallery",
+              value: page.gallery_image,
+              onClear: () => updatePage({ gallery_image: "" }),
+              inputRef: galleryInputRef,
+              height: "h-32",
+            })}
+          </Field>
+        </div>
+
+        <Field label="Texte d'introduction (onglet Contenu)" hint="Facultatif. Contexte, public visé, format livré.">
           <Textarea
             rows={3}
             value={form.description}
             onChange={(e) => update("description", e.target.value)}
-            placeholder="Description libre visible sous la headline. Contexte, public cible, format livré..."
-            className="bg-soft-paper border-pine/20 text-sm"
+            placeholder="Ce guide s'adresse aux commerçants qui reçoivent beaucoup de messages WhatsApp…"
+            className={fieldClass}
           />
-        </div>
+        </Field>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* ── Image Upload Widget ── */}
-          <div className="space-y-1.5 sm:col-span-1">
-            <Label className="text-xs font-medium text-forest-black/70 flex items-center gap-1.5">
-              <ImageIcon className="size-3.5" /> Image de couverture
-            </Label>
-
-            {form.cover_image ? (
-              /* Preview */
-              <div className="relative group rounded-lg overflow-hidden border border-pine/20 bg-soft-paper">
-                <img
-                  src={form.cover_image}
-                  alt="Couverture"
-                  className="w-full h-36 object-cover"
-                />
-                <div className="absolute inset-0 bg-forest-black/0 group-hover:bg-forest-black/40 transition-all flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 bg-warm-ivory text-xs font-medium text-forest-black rounded-md shadow"
-                  >
-                    Changer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => update("cover_image", "")}
-                    className="px-3 py-1.5 bg-terracotta text-white text-xs font-medium rounded-md shadow"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* Drop zone */
-              <div
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={handleImageDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center justify-center gap-2 h-36 border-2 border-dashed border-pine/25 rounded-lg bg-soft-paper/60 hover:border-pine/50 hover:bg-soft-paper cursor-pointer transition-all"
-              >
-                {imageUploading ? (
-                  <Loader2 className="size-6 animate-spin text-pine/60" />
-                ) : (
-                  <>
-                    <Upload className="size-5 text-pine/50" />
-                    <span className="text-xs text-forest-black/50 text-center px-4">
-                      Glissez une image ou cliquez pour parcourir
-                      <br />
-                      <span className="text-[11px] text-forest-black/35">WebP, PNG, JPG — max 5 MB</span>
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleImageFile(file);
-                e.target.value = "";
-              }}
-            />
-
-            {imageError && (
-              <p className="text-[11px] text-terracotta">{imageError}</p>
-            )}
-
-            {/* URL fallback input */}
-            <Input
-              value={form.cover_image}
-              onChange={(e) => update("cover_image", e.target.value)}
-              placeholder="ou collez une URL externe https://..."
-              className="bg-soft-paper border-pine/15 text-xs font-mono"
-            />
-          </div>
-
-          {/* Trigger keyword */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">
-              Mot-clé déclencheur (ex: commentaire Instagram)
-            </Label>
-            <Input
-              value={form.trigger_keyword}
-              onChange={(e) => update("trigger_keyword", e.target.value)}
-              placeholder="ex: HOOKS"
-              className="bg-soft-paper border-pine/20 text-sm font-mono"
-            />
-            <p className="text-[11px] text-forest-black/50">Mémo interne — le mot que les abonnés commentent pour obtenir le lien.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Ce que vous obtenez ── */}
-      <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-pine/10 pb-3">
-          <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">
-            Ce que vous obtenez (non affiché sur la page pour l'instant)
-          </h2>
-          <Button variant="outline" size="sm" onClick={addFeature} className="text-xs h-7 border-pine/20">
-            <Plus className="size-3 mr-1" /> Ajouter
-          </Button>
-        </div>
         <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-medium text-forest-black/70">Liste à cocher (onglet Contenu)</Label>
+            <Button type="button" variant="outline" size="sm" onClick={addFeature} className="text-xs h-7 border-pine/20">
+              <Plus className="size-3 mr-1" /> Ajouter
+            </Button>
+          </div>
           {form.features.map((f, i) => (
             <div key={i} className="flex items-center gap-2">
               <CheckCircle2 className="size-4 text-mint shrink-0" />
               <Input
                 value={f}
                 onChange={(e) => editFeature(i, e.target.value)}
-                placeholder={`Bénéfice ${i + 1}...`}
-                className="bg-soft-paper border-pine/20 text-sm flex-1"
+                placeholder={`Élément ${i + 1}...`}
+                className={`${fieldClass} flex-1`}
               />
               {form.features.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeFeature(i)}
+                  aria-label="Retirer"
                   className="p-1 text-forest-black/30 hover:text-terracotta"
                 >
                   <X className="size-4" />
@@ -613,24 +932,116 @@ function AdminSalesEditorPage() {
             </div>
           ))}
         </div>
-      </section>
 
-      {/* ── FAQ ── */}
-      <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-pine/10 pb-3">
-          <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">
-            FAQ (non affichée sur la page pour l'instant)
-          </h2>
-          <Button variant="outline" size="sm" onClick={addFaq} className="text-xs h-7 border-pine/20">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-medium text-forest-black/70">Avantages (onglet Avantages)</Label>
+            {page.benefits.length < 8 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => updatePage({ benefits: [...page.benefits, { title: "", text: "" }] })}
+                className="text-xs h-7 border-pine/20"
+              >
+                <Plus className="size-3 mr-1" /> Ajouter
+              </Button>
+            )}
+          </div>
+          {page.benefits.map((b, i) => (
+            <div key={i} className="relative space-y-2 rounded-lg border border-pine/10 bg-soft-paper/60 p-3 pr-9">
+              <button
+                type="button"
+                onClick={() => updatePage({ benefits: page.benefits.filter((_, idx) => idx !== i) })}
+                aria-label="Retirer"
+                className="absolute right-2 top-2 p-1 text-forest-black/30 hover:text-terracotta"
+              >
+                <X className="size-4" />
+              </button>
+              <Input
+                value={b.title}
+                onChange={(e) =>
+                  updatePage({ benefits: page.benefits.map((x, idx) => (idx === i ? { ...x, title: e.target.value } : x)) })
+                }
+                placeholder="Titre de l'avantage"
+                className="bg-warm-ivory border-pine/20 text-sm"
+              />
+              <Textarea
+                rows={2}
+                value={b.text}
+                onChange={(e) =>
+                  updatePage({ benefits: page.benefits.map((x, idx) => (idx === i ? { ...x, text: e.target.value } : x)) })
+                }
+                placeholder="Une ou deux phrases"
+                className="bg-warm-ivory border-pine/20 text-sm"
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-medium text-forest-black/70">Détails (onglet Détails)</Label>
+            {page.details.length < 10 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => updatePage({ details: [...page.details, { label: "", value: "" }] })}
+                className="text-xs h-7 border-pine/20"
+              >
+                <Plus className="size-3 mr-1" /> Ajouter
+              </Button>
+            )}
+          </div>
+          {page.details.map((d, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                value={d.label}
+                onChange={(e) =>
+                  updatePage({ details: page.details.map((x, idx) => (idx === i ? { ...x, label: e.target.value } : x)) })
+                }
+                placeholder="Format"
+                className={`${fieldClass} w-40 shrink-0`}
+              />
+              <Input
+                value={d.value}
+                onChange={(e) =>
+                  updatePage({ details: page.details.map((x, idx) => (idx === i ? { ...x, value: e.target.value } : x)) })
+                }
+                placeholder="PDF, 38 pages"
+                className={`${fieldClass} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={() => updatePage({ details: page.details.filter((_, idx) => idx !== i) })}
+                aria-label="Retirer"
+                className="p-1.5 text-forest-black/30 hover:text-terracotta"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* ── 5. FAQ ── */}
+      <Section
+        title="Questions fréquentes"
+        hint="Affichées sous le contenu. Utile pour lever les doutes avant l'achat (livraison, accès, paiement)."
+        action={
+          <Button type="button" variant="outline" size="sm" onClick={addFaq} className="text-xs h-7 border-pine/20">
             <Plus className="size-3 mr-1" /> Ajouter
           </Button>
-        </div>
+        }
+      >
         <div className="space-y-4">
           {form.faq.map((item, i) => (
             <div key={i} className="p-4 bg-soft-paper/60 border border-pine/10 rounded-lg space-y-2.5 relative">
               <button
                 type="button"
                 onClick={() => removeFaq(i)}
+                aria-label="Retirer"
                 className="absolute top-3 right-3 p-1 text-forest-black/30 hover:text-terracotta"
               >
                 <X className="size-3.5" />
@@ -640,7 +1051,7 @@ function AdminSalesEditorPage() {
                 <Input
                   value={item.q}
                   onChange={(e) => editFaq(i, "q", e.target.value)}
-                  placeholder="ex: Sous quel format est livré le produit ?"
+                  placeholder="ex: Comment je reçois le produit après paiement ?"
                   className="bg-warm-ivory border-pine/20 text-sm"
                 />
               </div>
@@ -657,301 +1068,108 @@ function AdminSalesEditorPage() {
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      {/* ── Régions de paiement ── */}
-      <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-pine/10 pb-3">
-          <div>
-            <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">
-              Régions de paiement
-            </h2>
-            <p className="text-[11px] text-forest-black/50 mt-1">
-              Une seule région active = question de région ignorée, redirection directe.
+      {/* ── 6. Étape email ── */}
+      <Section
+        title="Étape email avant le paiement"
+        hint="Facultatif. Chariow récupère déjà l'email de l'acheteur : cette étape ne sert qu'à garder le contact de ceux qui n'achètent pas."
+      >
+        <Field label="Mode">
+          <select
+            value={config.capture.mode}
+            onChange={(e) => updateCapture({ mode: e.target.value as CaptureMode })}
+            className={selectClass}
+          >
+            <option value="off">Désactivée : direct vers le paiement (recommandé pour vendre)</option>
+            <option value="optional">Facultative : le visiteur peut passer</option>
+            <option value="required">Obligatoire : pas de paiement sans email</option>
+          </select>
+          {config.capture.mode === "required" && (
+            <p className="text-[11px] text-terracotta">
+              Chaque champ obligatoire fait perdre des acheteurs. Préférez « Facultative ».
             </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={addRegion} className="text-xs h-7 border-pine/20">
-            <Plus className="size-3 mr-1" /> Ajouter
-          </Button>
-        </div>
-        <div className="space-y-4">
-          {form.regions.map((region, i) => (
-            <div
-              key={i}
-              className={`p-4 rounded-lg border space-y-3 ${
-                region.is_active
-                  ? "bg-soft-paper/60 border-pine/15"
-                  : "bg-forest-black/5 border-pine/10 opacity-60"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-forest-black/70">
-                  Région {i + 1}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => moveRegion(i, -1)}
-                    disabled={i === 0}
-                    className="p-1 text-forest-black/30 hover:text-forest-black disabled:opacity-20"
-                  >
-                    <ChevronUp className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveRegion(i, 1)}
-                    disabled={i === form.regions.length - 1}
-                    className="p-1 text-forest-black/30 hover:text-forest-black disabled:opacity-20"
-                  >
-                    <ChevronDown className="size-3.5" />
-                  </button>
-                  <label className="flex items-center gap-1.5 text-[11px] text-forest-black/60 ml-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={region.is_active}
-                      onChange={(e) => editRegion(i, "is_active", e.target.checked)}
-                      className="rounded border-pine/30"
-                    />
-                    Active
-                  </label>
-                  {form.regions.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeRegion(i)}
-                      className="p-1 text-forest-black/30 hover:text-terracotta ml-1"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-forest-black/60">Clé région (unique)</Label>
-                  <Input
-                    value={region.region_key}
-                    onChange={(e) => editRegion(i, "region_key", e.target.value.toLowerCase().replace(/\s+/g, "-"))}
-                    placeholder="europe"
-                    className="bg-warm-ivory border-pine/20 text-xs font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-forest-black/60">Plateforme</Label>
-                  <select
-                    value={region.platform_name}
-                    onChange={(e) => editRegion(i, "platform_name", e.target.value)}
-                    className="w-full h-9 px-3 rounded-md bg-warm-ivory border border-pine/20 text-xs text-forest-black focus:outline-none"
-                  >
-                    <option value="whop">Whop</option>
-                    <option value="chariow">Chariow</option>
-                    <option value="autre">Autre</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-forest-black/60">Label FR *</Label>
-                  <Input
-                    value={region.label_fr}
-                    onChange={(e) => editRegion(i, "label_fr", e.target.value)}
-                    placeholder="Europe & international"
-                    className="bg-warm-ivory border-pine/20 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-forest-black/60">Label EN</Label>
-                  <Input
-                    value={region.label_en}
-                    onChange={(e) => editRegion(i, "label_en", e.target.value)}
-                    placeholder="Europe & international"
-                    className="bg-warm-ivory border-pine/20 text-xs"
-                  />
-                </div>
-                <div className="sm:col-span-2 space-y-1">
-                  <Label className="text-[11px] text-forest-black/60">
-                    URL de destination (checkout) *
-                  </Label>
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      value={region.checkout_url}
-                      onChange={(e) => editRegion(i, "checkout_url", e.target.value)}
-                      placeholder="https://whop.com/..."
-                      className="bg-warm-ivory border-pine/20 text-xs font-mono flex-1"
-                    />
-                    {region.checkout_url && (
-                      <a
-                        href={region.checkout_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 text-forest-black/40 hover:text-terracotta"
-                        title="Tester le lien"
-                      >
-                        <ExternalLink className="size-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Textes et étapes de la page ── */}
-      <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-5">
-        <div className="border-b border-pine/10 pb-3">
-          <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">
-            Textes et étapes de la page
-          </h2>
-          <p className="text-[11px] text-forest-black/50 mt-1">
-            Ce que le visiteur lit après avoir cliqué, et l'étape email facultative avant la redirection.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">Texte du bouton principal</Label>
-            <Input
-              value={form.page_config.cta_label}
-              onChange={(e) => updateConfig({ cta_label: e.target.value })}
-              placeholder="Obtenir"
-              className="bg-soft-paper border-pine/20 text-sm"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">Question des régions</Label>
-            <Input
-              value={form.page_config.region_question}
-              onChange={(e) => updateConfig({ region_question: e.target.value })}
-              placeholder="Où habitez-vous ?"
-              className="bg-soft-paper border-pine/20 text-sm"
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label className="text-xs font-medium text-forest-black/70">
-              Petite phrase sous la question (facultatif)
-            </Label>
-            <Input
-              value={form.page_config.region_hint}
-              onChange={(e) => updateConfig({ region_hint: e.target.value })}
-              placeholder="ex: Pour vous envoyer vers le moyen de paiement adapté"
-              className="bg-soft-paper border-pine/20 text-sm"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-4 rounded-lg border border-pine/15 bg-soft-paper/60 p-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-forest-black/70">
-              Étape email avant la redirection
-            </Label>
-            <select
-              value={form.page_config.capture.mode}
-              onChange={(e) => updateCapture({ mode: e.target.value as CaptureMode })}
-              className="w-full h-9 px-3 rounded-md bg-warm-ivory border border-pine/20 text-sm text-forest-black focus:outline-none"
-            >
-              <option value="off">Désactivée : on redirige directement (recommandé pour vendre)</option>
-              <option value="optional">Facultative : le visiteur peut passer</option>
-              <option value="required">Obligatoire : pas de redirection sans email</option>
-            </select>
-            {form.page_config.capture.mode === "required" && (
-              <p className="text-[11px] text-terracotta">
-                Attention : chaque champ obligatoire fait perdre des acheteurs. Les plateformes
-                (Whop, Chariow) récupèrent déjà l'email à l'achat.
-              </p>
-            )}
-          </div>
-
-          {form.page_config.capture.mode !== "off" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-[11px] text-forest-black/60">Titre de l'étape</Label>
-                <Input
-                  value={form.page_config.capture.title}
-                  onChange={(e) => updateCapture({ title: e.target.value })}
-                  className="bg-warm-ivory border-pine/20 text-sm"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] text-forest-black/60">Sous-titre (facultatif)</Label>
-                <Input
-                  value={form.page_config.capture.subtitle}
-                  onChange={(e) => updateCapture({ subtitle: e.target.value })}
-                  placeholder="ex: Pour recevoir vos fichiers et mes conseils"
-                  className="bg-warm-ivory border-pine/20 text-sm"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] text-forest-black/60">Texte du champ email</Label>
-                <Input
-                  value={form.page_config.capture.email_label}
-                  onChange={(e) => updateCapture({ email_label: e.target.value })}
-                  className="bg-warm-ivory border-pine/20 text-sm"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] text-forest-black/60">Texte du bouton</Label>
-                <Input
-                  value={form.page_config.capture.button_label}
-                  onChange={(e) => updateCapture({ button_label: e.target.value })}
-                  className="bg-warm-ivory border-pine/20 text-sm"
-                />
-              </div>
-              {form.page_config.capture.mode === "optional" && (
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] text-forest-black/60">Texte du lien « passer »</Label>
-                  <Input
-                    value={form.page_config.capture.skip_label}
-                    onChange={(e) => updateCapture({ skip_label: e.target.value })}
-                    className="bg-warm-ivory border-pine/20 text-sm"
-                  />
-                </div>
-              )}
-              <label className="flex items-center gap-2 text-xs text-forest-black/70 cursor-pointer sm:self-end sm:pb-2">
-                <input
-                  type="checkbox"
-                  checked={form.page_config.capture.ask_name}
-                  onChange={(e) => updateCapture({ ask_name: e.target.checked })}
-                  className="rounded border-pine/30"
-                />
-                Demander aussi le prénom
-              </label>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label className="text-[11px] text-forest-black/60">
-                  Case « recevoir vos emails » (décochée par défaut ; laisser vide = pas de case)
-                </Label>
-                <Input
-                  value={form.page_config.capture.consent_label}
-                  onChange={(e) => updateCapture({ consent_label: e.target.value })}
-                  placeholder="ex: Oui, je veux recevoir les conseils et nouveautés de Volka Studio par email"
-                  className="bg-warm-ivory border-pine/20 text-sm"
-                />
-                <p className="text-[11px] text-forest-black/50">
-                  Sans case cochée, l'email est enregistré sans consentement marketing : aucun email de suivi ne doit lui être envoyé.
-                </p>
-              </div>
-            </div>
           )}
-        </div>
-      </section>
+        </Field>
+
+        {config.capture.mode !== "off" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Titre de l'étape">
+              <Input
+                value={config.capture.title}
+                onChange={(e) => updateCapture({ title: e.target.value })}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Sous-titre (facultatif)">
+              <Input
+                value={config.capture.subtitle}
+                onChange={(e) => updateCapture({ subtitle: e.target.value })}
+                placeholder="ex: Pour recevoir vos fichiers et nos conseils"
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Texte du champ email">
+              <Input
+                value={config.capture.email_label}
+                onChange={(e) => updateCapture({ email_label: e.target.value })}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Texte du bouton">
+              <Input
+                value={config.capture.button_label}
+                onChange={(e) => updateCapture({ button_label: e.target.value })}
+                className={fieldClass}
+              />
+            </Field>
+            {config.capture.mode === "optional" && (
+              <Field label="Texte du lien « passer »">
+                <Input
+                  value={config.capture.skip_label}
+                  onChange={(e) => updateCapture({ skip_label: e.target.value })}
+                  className={fieldClass}
+                />
+              </Field>
+            )}
+            <label className="flex items-center gap-2 text-xs text-forest-black/70 cursor-pointer sm:self-end sm:pb-2">
+              <input
+                type="checkbox"
+                checked={config.capture.ask_name}
+                onChange={(e) => updateCapture({ ask_name: e.target.checked })}
+                className="rounded border-pine/30"
+              />
+              Demander aussi le prénom
+            </label>
+            <Field
+              label="Case « recevoir vos emails » (décochée par défaut ; vide = pas de case)"
+              hint="Sans case cochée, l'email est enregistré sans consentement marketing : aucun email de suivi ne doit lui être envoyé."
+              className="sm:col-span-2"
+            >
+              <Input
+                value={config.capture.consent_label}
+                onChange={(e) => updateCapture({ consent_label: e.target.value })}
+                placeholder="ex: Oui, je veux recevoir les conseils et nouveautés de Volka Studio par email"
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+        )}
+      </Section>
 
       {/* ── Contacts collectés ── */}
-      {form.id && form.page_config.capture.mode !== "off" || contacts.length > 0 ? (
-        <section className="bg-warm-ivory border border-pine/10 rounded-xl p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-pine/10 pb-3">
-            <div>
-              <h2 className="font-semibold text-forest-black text-sm uppercase tracking-wider">
-                Contacts collectés ({contacts.length})
-              </h2>
-              <p className="text-[11px] text-forest-black/50 mt-1">
-                Visiteurs intéressés qui ont laissé leur email. Ce ne sont pas des acheteurs.
-              </p>
-            </div>
-            {contacts.length > 0 && (
-              <Button variant="outline" size="sm" onClick={exportContactsCsv} className="text-xs h-7 border-pine/20">
+      {(form.id && config.capture.mode !== "off") || contacts.length > 0 ? (
+        <Section
+          title={`Contacts collectés (${contacts.length})`}
+          hint="Visiteurs intéressés qui ont laissé leur email. Ce ne sont pas des acheteurs."
+          action={
+            contacts.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={exportContactsCsv} className="text-xs h-7 border-pine/20">
                 Exporter CSV
               </Button>
-            )}
-          </div>
+            ) : undefined
+          }
+        >
           {contacts.length === 0 ? (
             <p className="text-xs text-forest-black/50">Aucun contact pour le moment.</p>
           ) : (
@@ -962,7 +1180,6 @@ function AdminSalesEditorPage() {
                     <th className="py-1.5 pr-3 font-medium">Date</th>
                     <th className="py-1.5 pr-3 font-medium">Email</th>
                     <th className="py-1.5 pr-3 font-medium">Prénom</th>
-                    <th className="py-1.5 pr-3 font-medium">Région</th>
                     <th className="py-1.5 font-medium">Emails OK</th>
                   </tr>
                 </thead>
@@ -974,7 +1191,6 @@ function AdminSalesEditorPage() {
                       </td>
                       <td className="py-1.5 pr-3 font-mono">{c.email}</td>
                       <td className="py-1.5 pr-3">{c.name ?? "—"}</td>
-                      <td className="py-1.5 pr-3">{c.region_key ?? "—"}</td>
                       <td className="py-1.5">{c.marketing_consent ? "Oui" : "Non"}</td>
                     </tr>
                   ))}
@@ -987,8 +1203,25 @@ function AdminSalesEditorPage() {
               )}
             </div>
           )}
-        </section>
+        </Section>
       ) : null}
+
+      {/* ── Suivi publicitaire (info) ── */}
+      <Section
+        title="Suivi Meta (Facebook)"
+        hint="Réglé une fois pour tout le site, pas page par page."
+      >
+        <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-forest-black/70">
+          <li>
+            Sur le site : ajoutez la variable <span className="font-mono">VITE_META_PIXEL_ID</span> (l'identifiant du
+            Pixel). Le site envoie alors PageView, ViewContent et InitiateCheckout, uniquement après accord du visiteur.
+          </li>
+          <li>
+            Pour l'événement <strong>Purchase</strong> : dans Chariow, Paramètres → Avancés, collez le même identifiant
+            de Pixel. Le jeton « Conversions API » se règle dans Paramètres → Marketing.
+          </li>
+        </ul>
+      </Section>
 
       {/* ── Danger Zone ── */}
       {form.id && (
@@ -1011,7 +1244,7 @@ function AdminSalesEditorPage() {
             ) : (
               <Trash2 className="size-3.5 mr-1" />
             )}
-            {deleting ? "Suppression..." : "Supprimer cette page de vente"}
+            {deleting ? "Suppression..." : "Supprimer cette page"}
           </Button>
         </section>
       )}
@@ -1036,3 +1269,4 @@ function AdminSalesEditorPage() {
     </div>
   );
 }
+

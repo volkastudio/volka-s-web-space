@@ -19,7 +19,7 @@ const saveProductSchema = z.object({
   title: z.string().min(1).max(200),
   headline: z.string().min(1).max(400),
   cover_image: z.string().max(500).optional(),
-  description: z.string().min(1).max(10_000),
+  description: z.string().max(10_000),
   features: z.array(z.string().max(500)).max(50),
   faq: z.array(z.object({ q: z.string().max(500), a: z.string().max(2000) })).max(50),
   status: z.enum(["draft", "published", "archived"]),
