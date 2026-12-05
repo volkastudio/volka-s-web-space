@@ -651,7 +651,7 @@ function AdminSalesEditorPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field
             label="Image du produit"
-            hint="Idéal : un visuel du produit sur fond transparent (PNG ou WebP). Sans image, une couverture aux couleurs du site s'affiche."
+            hint="Format standard : 1600 × 2000 px (4:5), une scène complète qui remplit le cadre. Sans image, une couverture aux couleurs du site s'affiche."
           >
             {renderImagePicker({
               target: "cover",
@@ -666,6 +666,35 @@ function AdminSalesEditorPage() {
               placeholder="ou collez une URL https://..."
               className="bg-soft-paper border-pine/15 text-xs font-mono"
             />
+            <select
+              value={page.cover_fit}
+              onChange={(e) => updatePage({ cover_fit: e.target.value === "fit" ? "fit" : "fill" })}
+              aria-label="Cadrage de l'image"
+              className={selectClass}
+            >
+              <option value="fill">Cadrage : l'image remplit le cadre (scène complète 4:5)</option>
+              <option value="fit">Cadrage : produit détouré, centré sur fond vert foncé</option>
+            </select>
+            <details className="rounded-md border border-pine/15 bg-soft-paper/60 p-3 text-[11px] leading-relaxed text-forest-black/70">
+              <summary className="cursor-pointer font-medium text-forest-black/80">
+                Modèle de visuel à générer (même style pour tous les produits)
+              </summary>
+              <p className="mt-2">
+                Une scène complète au format portrait 4:5, sur fond vert foncé de la marque, avec un seul accent doré.
+                Le produit (écran, livre, appareil…) est au centre, légèrement incliné, avec beaucoup d'air autour. Aucun
+                texte dans l'image : le titre est écrit par la page.
+              </p>
+              <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
+                Premium product hero visual for a digital product, portrait 4:5. Deep forest-green matte background
+                with fine grain, one centered [DEVICE OR OBJECT] shown at a slight angle, soft key light from the top
+                left, long soft shadow, a single warm gold accent, cream highlights, generous empty space around the
+                subject. No text, no logos, no people. Editorial, calm, modern.
+              </p>
+              <p className="mt-2">
+                Remplacez [DEVICE OR OBJECT] : « smartphone showing a chat conversation », « open guide book », « laptop
+                with a dashboard »…
+              </p>
+            </details>
           </Field>
           <Field
             label="Mot-clé déclencheur (mémo interne)"
@@ -803,6 +832,19 @@ function AdminSalesEditorPage() {
               onChange={(e) => updatePage({ format_badge: e.target.value })}
               placeholder="Guide PDF · 38 pages"
               className={fieldClass}
+            />
+          </Field>
+          <Field
+            label="Nombre de téléchargements"
+            hint="Écrivez le chiffre exact (127) ou un palier (+40). Affiché sous forme « +40 téléchargements ». N'indiquez que des chiffres réels. Vide = masqué."
+            className="sm:col-span-2"
+          >
+            <Input
+              value={page.downloads}
+              onChange={(e) => updatePage({ downloads: e.target.value })}
+              placeholder="+40"
+              maxLength={24}
+              className={`${fieldClass} sm:max-w-xs`}
             />
           </Field>
         </div>
@@ -1213,8 +1255,8 @@ function AdminSalesEditorPage() {
       >
         <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-forest-black/70">
           <li>
-            Sur le site : ajoutez la variable <span className="font-mono">VITE_META_PIXEL_ID</span> (l'identifiant du
-            Pixel). Le site envoie alors PageView, ViewContent et InitiateCheckout, uniquement après accord du visiteur.
+            Sur le site : renseignez l'identifiant du Pixel dans « Suivi & Intégrations » (menu de gauche). Le site
+            envoie alors PageView, ViewContent et InitiateCheckout, uniquement après accord du visiteur.
           </li>
           <li>
             Pour l'événement <strong>Purchase</strong> : dans Chariow, Paramètres → Avancés, collez le même identifiant

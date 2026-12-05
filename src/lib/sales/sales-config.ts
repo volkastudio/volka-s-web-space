@@ -59,6 +59,10 @@ export interface ProductPageContent {
   guarantee: string;
   /** Second picture shown next to the tabs. Empty = tabs use the full width. */
   gallery_image: string;
+  /** Social proof next to the title, e.g. "+40" or "127". Shown as "+40 téléchargements". Empty = hidden. */
+  downloads: string;
+  /** "fill" = the picture fills the frame (a full scene). "fit" = centred whole on a dark panel (cut-out product). */
+  cover_fit: "fill" | "fit";
   /** Heading of the "Contenu" tab. */
   contents_title: string;
   /** "Avantages" tab. Empty = tab hidden. */
@@ -108,6 +112,8 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   payment_note: "Mobile Money, carte bancaire, Apple Pay et Google Pay selon votre pays.",
   guarantee: "",
   gallery_image: "",
+  downloads: "",
+  cover_fit: "fill",
   contents_title: "Ce que contient ce produit",
   benefits: [],
   details: [],
@@ -204,6 +210,8 @@ function resolveProductPage(raw: unknown): ProductPageContent {
     ),
     guarantee: text(src["guarantee"], "", MAX.long, true),
     gallery_image: text(src["gallery_image"], "", MAX.url, true),
+    downloads: text(src["downloads"], "", 24, true),
+    cover_fit: src["cover_fit"] === "fit" ? "fit" : "fill",
     contents_title: text(src["contents_title"], d.contents_title, MAX.long),
     benefits: list(src["benefits"], 8, (item) => {
       const title = text(item["title"], "", MAX.short);

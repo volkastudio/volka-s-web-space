@@ -24,6 +24,7 @@ import {
   duplicateProduct,
   saveProduct,
   deleteProduct,
+  createDemoProductPage,
 } from "@/lib/sales/sales.functions";
 
 export const Route = createFileRoute("/admin/sales/")({
@@ -59,6 +60,24 @@ function AdminSalesIndexPage() {
   const [sourceTag, setSourceTag] = React.useState<string>("ig-bio");
   const [duplicating, setDuplicating] = React.useState<string | null>(null);
   const [deleting, setDeleting] = React.useState<string | null>(null);
+  const [creatingDemo, setCreatingDemo] = React.useState(false);
+  const [demoMessage, setDemoMessage] = React.useState<string | null>(null);
+
+  const handleCreateDemo = async () => {
+    setCreatingDemo(true);
+    setDemoMessage(null);
+    try {
+      const res = await createDemoProductPage();
+      const refreshed = await getAdminProducts();
+      setProducts(refreshed as unknown as ProductItem[]);
+      setDemoMessage(`Page d'exemple prête : /tools/${res.slug}. Elle est publiée mais non référencée ; supprimez-la quand vous avez fini.`);
+    } catch (err) {
+      console.error(err);
+      setDemoMessage(err instanceof Error ? err.message : "La page d'exemple n'a pas pu être créée.");
+    } finally {
+      setCreatingDemo(false);
+    }
+  };
 
   const handleDuplicate = async (id: string) => {
     setDuplicating(id);
@@ -123,6 +142,17 @@ function AdminSalesIndexPage() {
           >
             <Mail className="size-3.5" /> Séquences
           </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCreateDemo}
+            disabled={creatingDemo}
+            className="min-h-[36px] text-xs border-pine/20 text-forest-black/70 active:scale-95"
+          >
+            <Sparkles className="size-3.5 mr-1.5" />
+            {creatingDemo ? "Création..." : "Page d'exemple"}
+          </Button>
           <Link
             to="/admin/sales/editor"
             className="inline-flex min-h-[36px] items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-pine hover:bg-pine/90 text-paper transition-colors active:scale-95 shadow-xs"
@@ -131,6 +161,15 @@ function AdminSalesIndexPage() {
           </Link>
         </div>
       </div>
+
+      {demoMessage && (
+        <div role="status" className="rounded-md border border-pine/20 bg-soft-paper/70 p-3 text-xs text-forest-black/80">
+          {demoMessage}{" "}
+          <a href="/tools/demo-agent-ia-whatsapp" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-terracotta">
+            Ouvrir
+          </a>
+        </div>
+      )}
 
       {/* Source tag input helper */}
       <div className="flex flex-wrap items-center gap-2 bg-soft-paper/60 p-2.5 rounded-lg border border-pine/10 text-xs w-full sm:w-fit">

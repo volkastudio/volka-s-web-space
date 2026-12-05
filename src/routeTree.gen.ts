@@ -20,6 +20,7 @@ import { Route as AdminAuditsRouteImport } from './routes/admin.audits'
 import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminInsightsRouteImport } from './routes/admin.insights'
 import { Route as AdminInstagramRouteImport } from './routes/admin.instagram'
+import { Route as AdminIntegrationsRouteImport } from './routes/admin.integrations'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMailRouteImport } from './routes/admin.mail'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
@@ -103,6 +104,11 @@ const AdminInsightsRoute = AdminInsightsRouteImport.update({
 const AdminInstagramRoute = AdminInstagramRouteImport.update({
   id: '/instagram',
   path: '/instagram',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminIntegrationsRoute = AdminIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
+  '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByTo {
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
+  '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
+  '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
   '/admin/media': typeof AdminMediaRoute
@@ -390,6 +399,7 @@ export interface FileRouteTypes {
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
+    | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
     | '/admin/media'
@@ -431,6 +441,7 @@ export interface FileRouteTypes {
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
+    | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
     | '/admin/media'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
+    | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
     | '/admin/media'
@@ -604,6 +616,13 @@ declare module '@tanstack/react-router' {
       path: '/instagram'
       fullPath: '/admin/instagram'
       preLoaderRoute: typeof AdminInstagramRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/integrations': {
+      id: '/admin/integrations'
+      path: '/integrations'
+      fullPath: '/admin/integrations'
+      preLoaderRoute: typeof AdminIntegrationsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/login': {
@@ -830,6 +849,7 @@ interface AdminRouteRouteChildren {
   AdminHealthRoute: typeof AdminHealthRoute
   AdminInsightsRoute: typeof AdminInsightsRoute
   AdminInstagramRoute: typeof AdminInstagramRoute
+  AdminIntegrationsRoute: typeof AdminIntegrationsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMailRoute: typeof AdminMailRoute
   AdminMediaRoute: typeof AdminMediaRoute
@@ -853,6 +873,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminHealthRoute: AdminHealthRoute,
   AdminInsightsRoute: AdminInsightsRoute,
   AdminInstagramRoute: AdminInstagramRoute,
+  AdminIntegrationsRoute: AdminIntegrationsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMailRoute: AdminMailRoute,
   AdminMediaRoute: AdminMediaRoute,

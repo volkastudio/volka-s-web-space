@@ -184,18 +184,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Never blocks the page: any failure falls back to French and EUR.
   loader: async () => {
     try {
-      const [prefs, appearance] = await Promise.allSettled([
+      const [prefs, appearance, tracking] = await Promise.allSettled([
         getVisitorPrefs(),
         getPublicSiteSettings({ data: { key: "appearance" } }),
+        getPublicSiteSettings({ data: { key: "tracking" } }),
       ]);
 
       return {
         prefs: prefs.status === "fulfilled" ? prefs.value : DEFAULT_PREFS,
         appearance: appearance.status === "fulfilled" ? appearance.value : null,
+        tracking: tracking.status === "fulfilled" ? tracking.value : null,
       };
     } catch (error) {
       console.error(error);
-      return { prefs: DEFAULT_PREFS, appearance: null };
+      return { prefs: DEFAULT_PREFS, appearance: null, tracking: null };
     }
   },
   shellComponent: RootShell,
@@ -249,7 +251,7 @@ function AnalyticsListener() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const { prefs, appearance } = Route.useLoaderData();
+  const { prefs, appearance, tracking } = Route.useLoaderData();
   const { urlLocale } = Route.useRouteContext();
 
   // Read page-transition settings from appearance site_settings
@@ -264,8 +266,8 @@ function RootComponent() {
         {/* Keeps html[lang] in sync with the active locale and invalidates router loaders */}
         <LangSync />
         <SkipLink />
-        {/* Meta Pixel + consent banner (inactive without VITE_META_PIXEL_ID) */}
-        <MetaPixel />
+        {/* Meta Pixel + consent banner (inactive until a Pixel ID is saved in the back office) */}
+        <MetaPixel tracking={tracking} />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <PageTransition enabled={transitionEnabled} preset={transitionPreset}>
           <Outlet />

@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 
 import { useI18n } from "@/i18n/context";
 import { useAdsConsent, writeConsent } from "@/lib/analytics/consent";
-import { getMetaPixelId, loadMetaPixel, trackPixel } from "@/lib/analytics/meta-pixel";
+import { loadMetaPixel, resolveMetaPixelId, trackPixel } from "@/lib/analytics/meta-pixel";
+import type { SiteSettingValue } from "@/lib/admin/settings.functions";
 
 const COPY = {
   fr: {
@@ -24,14 +25,15 @@ const COPY = {
 
 /**
  * Meta Pixel + consent banner. Mounted once in the root.
- * - No VITE_META_PIXEL_ID set: renders nothing and tracks nothing.
+ * - No Pixel ID (back office: Suivi & intégrations) or switched off there: renders nothing, tracks nothing.
  * - Not answered yet: shows the banner; the Pixel stays unloaded.
  * - Accepted: loads the Pixel and sends a PageView on every page change.
  * - Declined: nothing loads, the banner never comes back.
  * The admin area is never tracked.
  */
-export function MetaPixel() {
-  const pixelId = getMetaPixelId();
+export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
+  const enabled = tracking?.["meta_pixel_enabled"] !== false;
+  const pixelId = enabled ? resolveMetaPixelId(tracking?.["meta_pixel_id"]) : "";
   const consent = useAdsConsent();
   const { locale } = useI18n();
   const pathname = useRouterState({ select: (state) => state.location.pathname });

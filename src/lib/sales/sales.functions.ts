@@ -222,6 +222,24 @@ export const saveProduct = createServerFn({ method: "POST" })
   });
 
 /**
+ * Admin: create (or refresh) the fully filled example page.
+ */
+export const createDemoProductPage = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .handler(async ({ context }) => {
+    const { createDemoProduct } = await import("./sales.server");
+    const res = await createDemoProduct();
+    await logAdminAction({
+      actorId: context.userId,
+      action: "product.demo",
+      entity: "digital_products",
+      entityId: res.productId,
+      diff: { slug: res.slug },
+    });
+    return res;
+  });
+
+/**
  * Admin: Clone product.
  */
 export const duplicateProduct = createServerFn({ method: "POST" })

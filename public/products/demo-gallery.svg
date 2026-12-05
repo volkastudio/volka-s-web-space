@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1600" height="1200" role="img" aria-label="Schéma : un message client reçoit une réponse automatique">
+  <rect width="1200" height="900" fill="#12382d"/>
+  <circle cx="1040" cy="120" r="260" fill="none" stroke="#e3b75a" stroke-opacity="0.2" stroke-width="2"/>
+  <circle cx="150" cy="800" r="200" fill="none" stroke="#f3eedf" stroke-opacity="0.1" stroke-width="2"/>
+
+  <!-- Customer message -->
+  <g transform="translate(110 300)">
+    <rect width="280" height="300" rx="28" fill="#f3eedf"/>
+    <circle cx="60" cy="64" r="26" fill="#c9c2ac"/>
+    <rect x="104" y="50" width="110" height="12" rx="6" fill="#c9c2ac"/>
+    <rect x="104" y="72" width="70" height="10" rx="5" fill="#ddd6c2"/>
+    <rect x="36" y="130" width="200" height="70" rx="16" fill="#fbf8f0"/>
+    <rect x="54" y="152" width="150" height="9" rx="4" fill="#c9c2ac"/>
+    <rect x="54" y="172" width="100" height="9" rx="4" fill="#c9c2ac"/>
+    <rect x="36" y="220" width="130" height="44" rx="16" fill="#fbf8f0"/>
+    <rect x="54" y="238" width="90" height="9" rx="4" fill="#c9c2ac"/>
+  </g>
+
+  <!-- Flow lines -->
+  <path d="M400 450H500" stroke="#e3b75a" stroke-width="4" stroke-dasharray="3 14" stroke-linecap="round"/>
+  <path d="M700 450H800" stroke="#e3b75a" stroke-width="4" stroke-dasharray="3 14" stroke-linecap="round"/>
+
+  <!-- Agent -->
+  <g transform="translate(600 450)">
+    <circle r="96" fill="#1d6b4f"/>
+    <circle r="96" fill="none" stroke="#e3b75a" stroke-width="3"/>
+    <circle r="124" fill="none" stroke="#e3b75a" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="-44" y="-34" width="88" height="68" rx="20" fill="#f3eedf"/>
+    <circle cx="-16" cy="-4" r="8" fill="#12382d"/>
+    <circle cx="16" cy="-4" r="8" fill="#12382d"/>
+    <rect x="-18" y="14" width="36" height="6" rx="3" fill="#12382d"/>
+    <rect x="-4" y="-56" width="8" height="22" rx="4" fill="#f3eedf"/>
+    <circle cy="-62" r="9" fill="#e3b75a"/>
+  </g>
+
+  <!-- Automatic reply -->
+  <g transform="translate(810 300)">
+    <rect width="280" height="300" rx="28" fill="#f3eedf"/>
+    <rect x="36" y="40" width="208" height="96" rx="16" fill="#cfe8c9"/>
+    <rect x="54" y="62" width="168" height="9" rx="4" fill="#7fae7a"/>
+    <rect x="54" y="82" width="140" height="9" rx="4" fill="#7fae7a"/>
+    <rect x="54" y="102" width="90" height="9" rx="4" fill="#7fae7a"/>
+    <rect x="36" y="158" width="170" height="70" rx="16" fill="#cfe8c9"/>
+    <rect x="54" y="180" width="130" height="9" rx="4" fill="#7fae7a"/>
+    <rect x="54" y="200" width="80" height="9" rx="4" fill="#7fae7a"/>
+    <circle cx="236" cy="256" r="16" fill="#1d6b4f"/>
+    <path d="M228 256l6 6 11-13" fill="none" stroke="#f3eedf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

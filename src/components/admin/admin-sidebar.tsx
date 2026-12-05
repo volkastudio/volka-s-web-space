@@ -17,6 +17,7 @@ import {
   Paintbrush,
   Instagram,
   Mail,
+  Activity,
 } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
 
@@ -111,6 +112,12 @@ export function AdminSidebar({
     },
     ...(role === "owner"
       ? [
+          {
+            label: "Suivi & Intégrations",
+            to: "/admin/integrations",
+            icon: Activity,
+            exact: false,
+          },
           {
             label: "Instagram",
             to: "/admin/instagram",

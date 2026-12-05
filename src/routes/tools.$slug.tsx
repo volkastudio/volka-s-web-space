@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Download, Loader2 } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/tools/$slug")({
 });
 
 const ctaClass =
-  "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-sm bg-ochre px-8 text-base font-semibold text-forest-black transition hover:bg-ochre/90 active:scale-[0.98] disabled:opacity-70 sm:w-auto sm:min-w-64";
+  "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-sm bg-ochre px-8 text-base font-semibold text-forest-black transition hover:bg-ochre/90 active:scale-[0.98] disabled:opacity-70";
 
 function PriceBlock({
   price,
@@ -94,6 +94,12 @@ function PriceBlock({
       )}
     </div>
   );
+}
+
+/** "+40" -> "+40 téléchargements"; "1" -> "1 téléchargement". */
+function downloadsLabel(raw: string): string {
+  const digits = Number(raw.replace(/[^0-9]/g, ""));
+  return digits === 1 && !raw.includes("+") ? `${raw} téléchargement` : `${raw} téléchargements`;
 }
 
 function ProductPage() {
@@ -243,7 +249,7 @@ function ProductPage() {
       content: (
         <div className="grid gap-4 sm:grid-cols-2">
           {page.benefits.map((benefit) => (
-            <div key={benefit.title} className="border border-primary/15 bg-ivory p-5 md:p-6">
+            <div key={benefit.title} className="border border-primary/15 bg-background p-5 md:p-6">
               <h3 className="font-display text-xl font-medium text-primary md:text-2xl">
                 {benefit.title}
               </h3>
@@ -280,42 +286,53 @@ function ProductPage() {
     <main id="main" className="bg-background text-foreground">
       <SiteHeader variant="light" />
 
-      {/* ─── Hero: picture left, buying column right ─── */}
-      <section className="px-6 pb-16 pt-10 md:px-10 md:pb-24 md:pt-16">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
+      {/* ─── Hero: full-frame picture, then the buying column ───
+          Phone: the picture runs edge to edge on top. Desktop: it stays in view (sticky) while the
+          buying column scrolls beside it. */}
+      <section className="pb-14 md:pb-20 lg:px-10 lg:pt-10">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
           {/* Picture */}
-          <div className="relative order-2 mx-auto w-full max-w-xl lg:order-1">
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-[8%] bottom-0 top-[6%] rounded-t-[999px] bg-gold/20"
-            />
-            <div className="relative flex min-h-[22rem] items-end justify-center px-6 pt-10 md:min-h-[32rem]">
+          <div className="relative lg:sticky lg:top-8 lg:self-start">
+            <div className="relative aspect-square overflow-hidden bg-forest-black sm:aspect-[5/4] lg:aspect-[4/5] lg:rounded-sm">
               {product.cover_image ? (
                 <img
                   src={product.cover_image}
                   alt={product.title}
-                  className="max-h-[22rem] w-auto max-w-full object-contain drop-shadow-[0_30px_35px_rgba(10,35,25,0.28)] md:max-h-[32rem]"
+                  className={
+                    page.cover_fit === "fit"
+                      ? "absolute inset-0 size-full object-contain p-[9%]"
+                      : "absolute inset-0 size-full object-cover"
+                  }
                 />
               ) : (
-                <div className="w-full pb-8">
-                  <ProductCover title={product.title} />
+                <ProductCover title={product.title} />
+              )}
+              {page.format_badge && (
+                <div className="absolute bottom-4 left-4 max-w-[80%] bg-paper px-4 py-3 shadow-[0_18px_40px_-20px_rgba(10,35,25,0.6)] md:bottom-6 md:left-6 md:px-5">
+                  <p className="text-sm font-medium leading-snug text-primary md:text-base">
+                    {page.format_badge}
+                  </p>
                 </div>
               )}
             </div>
-            {page.format_badge && (
-              <div className="absolute -bottom-4 left-2 z-10 max-w-[70%] border border-primary/15 bg-paper px-4 py-3 shadow-[0_18px_40px_-20px_rgba(10,35,25,0.45)] md:left-0 md:px-5">
-                <p className="text-sm font-medium text-primary md:text-base">{page.format_badge}</p>
-              </div>
-            )}
           </div>
 
           {/* Buying column */}
-          <div className="order-1 lg:order-2">
-            {page.badge && (
-              <p className="inline-block rounded-sm bg-forest px-3 py-1 text-sm font-medium text-paper">
-                {page.badge}
-              </p>
-            )}
+          <div className="px-6 sm:px-10 lg:px-0 lg:py-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {page.badge && (
+                <p className="rounded-sm bg-forest px-3 py-1 text-sm font-medium text-paper">
+                  {page.badge}
+                </p>
+              )}
+              {page.downloads && (
+                <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+                  <Download className="size-4 text-terracotta" aria-hidden="true" />
+                  {downloadsLabel(page.downloads)}
+                </p>
+              )}
+            </div>
+
             <h1 className="mt-5 text-balance font-display text-4xl font-light leading-[1.05] tracking-tight text-primary md:text-6xl">
               {product.title}
             </h1>
@@ -326,12 +343,15 @@ function ProductPage() {
             )}
 
             {page.highlights.length > 0 && (
-              <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
+              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {page.highlights.map((item) => {
                   const Icon = PRODUCT_ICONS[item.icon];
                   return (
-                    <li key={item.label} className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-sm border border-primary/20 text-forest">
+                    <li
+                      key={item.label}
+                      className="flex items-center gap-3 border border-primary/10 bg-ivory p-3"
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-forest text-paper">
                         <Icon className="size-5" aria-hidden="true" />
                       </span>
                       <span className="text-sm font-medium leading-snug text-primary">{item.label}</span>
@@ -341,12 +361,13 @@ function ProductPage() {
               </ul>
             )}
 
-            <div className="mt-10 border-t border-primary/15 pt-8">
+            {/* Buying panel */}
+            <div className="mt-8 border border-primary/15 bg-ivory p-5 md:p-7">
               {page.price !== null && (
                 <PriceBlock price={page.price} compare={page.compare_price} currency={page.currency} />
               )}
 
-              <div ref={ctaRef} className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <div ref={ctaRef} className="mt-5">
                 {unavailable ? (
                   <p className="text-sm text-muted-foreground">
                     Ce produit n'est pas encore disponible. Revenez bientôt.
@@ -364,46 +385,51 @@ function ProductPage() {
                   </button>
                 )}
                 {tabs.length > 0 && page.secondary_label && (
-                  <a
-                    href="#contenu"
-                    onClick={scrollToContent}
-                    className="link-underline inline-flex min-h-11 items-center text-base font-medium text-primary"
-                  >
-                    {page.secondary_label}
-                  </a>
+                  <div className="mt-2 text-center">
+                    <a
+                      href="#contenu"
+                      onClick={scrollToContent}
+                      className="link-underline inline-flex min-h-11 items-center text-base font-medium text-primary"
+                    >
+                      {page.secondary_label}
+                    </a>
+                  </div>
                 )}
               </div>
 
               {error && (
-                <p role="alert" className="mt-4 text-sm text-terracotta">
+                <p role="alert" className="mt-3 text-sm text-terracotta">
                   {error}
                 </p>
               )}
               {page.payment_note && (
-                <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
                   {page.payment_note}
                 </p>
               )}
               {page.guarantee && (
-                <p className="mt-3 max-w-md text-sm font-medium leading-relaxed text-primary">
+                <p className="mt-3 text-center text-sm font-medium leading-relaxed text-primary">
                   {page.guarantee}
                 </p>
               )}
-            </div>
 
-            {page.trust.length > 0 && (
-              <ul className="mt-8 grid grid-cols-3 gap-3 border-t border-primary/15 pt-6">
-                {page.trust.slice(0, 3).map((item) => {
-                  const Icon = PRODUCT_ICONS[item.icon];
-                  return (
-                    <li key={item.label} className="flex flex-col items-start gap-2 text-sm text-primary">
-                      <Icon className="size-5 text-forest" aria-hidden="true" />
-                      <span className="leading-snug">{item.label}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              {page.trust.length > 0 && (
+                <ul className="mt-6 grid grid-cols-3 gap-3 border-t border-primary/15 pt-5">
+                  {page.trust.slice(0, 3).map((item) => {
+                    const Icon = PRODUCT_ICONS[item.icon];
+                    return (
+                      <li
+                        key={item.label}
+                        className="flex flex-col items-center gap-2 text-center text-xs font-medium leading-snug text-primary sm:text-sm"
+                      >
+                        <Icon className="size-5 text-forest" aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -420,7 +446,7 @@ function ProductPage() {
           >
             {page.gallery_image && (
               <Reveal>
-                <div className="bg-forest p-5 md:p-8 lg:sticky lg:top-10">
+                <div className="bg-forest p-4 md:p-8 lg:sticky lg:top-10">
                   <img
                     src={page.gallery_image}
                     alt=""

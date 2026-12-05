@@ -17,11 +17,17 @@ declare global {
   }
 }
 
-/** The Pixel ID, from the VITE_META_PIXEL_ID environment variable. Empty = Pixel switched off. */
-export function getMetaPixelId(): string {
+function validPixelId(value: unknown): string {
+  return typeof value === "string" && /^\d{8,20}$/.test(value.trim()) ? value.trim() : "";
+}
+
+/**
+ * The Pixel ID: the one saved in the back office (Suivi & intégrations) first, then the optional
+ * VITE_META_PIXEL_ID environment variable. Empty = Pixel switched off.
+ */
+export function resolveMetaPixelId(stored?: unknown): string {
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  const raw = env?.["VITE_META_PIXEL_ID"] ?? "";
-  return /^\d{8,20}$/.test(raw.trim()) ? raw.trim() : "";
+  return validPixelId(stored) || validPixelId(env?.["VITE_META_PIXEL_ID"]);
 }
 
 /** Loads the Pixel once. Safe to call again. Does nothing outside the browser. */

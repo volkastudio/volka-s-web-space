@@ -813,6 +813,127 @@ export async function suppressEmail(
 }
 
 /**
+ * Admin: creates (or refreshes) a fully filled example page, so the layout can be judged with every
+ * field in use. Sample text only: the owner replaces or deletes it. It is published, but unlisted
+ * (noindex, no link anywhere) at /tools/demo-agent-ia-whatsapp.
+ */
+export async function createDemoProduct() {
+  const slug = "demo-agent-ia-whatsapp";
+  const { data: existing } = await supabaseAdmin
+    .from("digital_products")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  const result = await saveAdminProduct({
+    ...(existing ? { id: existing.id } : {}),
+    slug,
+    title: "Agent IA WhatsApp",
+    headline: "Répondez à vos clients sur WhatsApp à toute heure, sans y passer vos journées.",
+    cover_image: "/products/demo-cover.svg",
+    description:
+      "Ce kit s'adresse aux commerçants et aux petites équipes qui reçoivent beaucoup de messages WhatsApp et n'arrivent plus à suivre. Vous y trouvez la méthode, les modèles de réponses et le paramétrage pour qu'un agent IA réponde aux questions fréquentes à votre place.\n\nExemple de texte : à remplacer par la description réelle du produit.",
+    features: [
+      "La méthode en 6 modules, pas à pas",
+      "Les modèles de réponses aux questions les plus courantes",
+      "Le paramétrage de l'agent expliqué écran par écran",
+      "Les scénarios : prix, disponibilité, livraison, rendez-vous",
+      "Comment passer la main à un humain au bon moment",
+      "La checklist de lancement avant de brancher votre numéro",
+      "Les erreurs fréquentes à éviter",
+      "Les mises à jour du kit",
+    ],
+    faq: [
+      {
+        q: "Comment je reçois le produit après le paiement ?",
+        a: "L'accès est donné tout de suite, sur la page de confirmation et par email.",
+      },
+      {
+        q: "Quels moyens de paiement sont acceptés ?",
+        a: "Carte bancaire, Apple Pay et Google Pay selon votre pays, et Mobile Money en Afrique.",
+      },
+      {
+        q: "Faut-il savoir programmer ?",
+        a: "Non. Le kit explique chaque réglage, sans code.",
+      },
+      {
+        q: "Puis-je poser une question si je bloque ?",
+        a: "Oui, le support par email est inclus.",
+      },
+    ],
+    status: "published",
+    trigger_keyword: "AGENT",
+    page_config: {
+      cta_label: "Acheter maintenant",
+      page: {
+        badge: "Produit digital",
+        format_badge: "Kit complet · 6 modules",
+        price: 29990,
+        compare_price: 49990,
+        currency: "XOF",
+        downloads: "+40",
+        cover_fit: "fill",
+        highlights: [
+          { icon: "clock", label: "Réponses à toute heure" },
+          { icon: "bolt", label: "Mise en place en une journée" },
+          { icon: "chart", label: "Moins de messages perdus" },
+          { icon: "headset", label: "Support par email inclus" },
+        ],
+        trust: [
+          { icon: "lock", label: "Paiement sécurisé" },
+          { icon: "download", label: "Accès immédiat" },
+          { icon: "headset", label: "Support inclus" },
+        ],
+        secondary_label: "Voir le contenu",
+        payment_note: "Mobile Money, carte bancaire, Apple Pay et Google Pay selon votre pays.",
+        guarantee: "Accès immédiat après paiement, support par email inclus.",
+        gallery_image: "/products/demo-gallery.svg",
+        contents_title: "Ce que contient le kit",
+        benefits: [
+          {
+            title: "Gagnez du temps chaque jour",
+            text: "Les questions qui reviennent sans cesse reçoivent une réponse automatique, vous gardez vos échanges pour ce qui compte.",
+          },
+          {
+            title: "Ne ratez plus un client",
+            text: "Un message reçu le soir ou le week-end obtient une réponse, pas un silence.",
+          },
+          {
+            title: "Un ton qui vous ressemble",
+            text: "Les modèles se réglent sur votre façon de parler à vos clients.",
+          },
+          {
+            title: "Vous gardez la main",
+            text: "Vous décidez des cas où l'agent répond et de ceux qu'il vous transmet.",
+          },
+        ],
+        details: [
+          { label: "Format", value: "PDF + modèles à copier" },
+          { label: "Langue", value: "Français" },
+          { label: "Niveau", value: "Débutant, aucun code" },
+          { label: "Accès", value: "Immédiat après paiement" },
+          { label: "Mises à jour", value: "Incluses" },
+        ],
+      },
+      capture: { mode: "off" },
+    },
+    regions: [
+      {
+        region_key: "monde",
+        label_fr: "Monde",
+        label_en: "Worldwide",
+        checkout_url: "https://wbmmdpnz.mychariow.com/mta-ai-agent/checkout",
+        platform_name: "chariow",
+        sort_order: 0,
+        is_active: true,
+      },
+    ],
+  });
+
+  return { productId: result.productId ?? null, slug };
+}
+
+/**
  * Admin: delete product and associated regions.
  */
 export async function deleteAdminProduct(id: string) {

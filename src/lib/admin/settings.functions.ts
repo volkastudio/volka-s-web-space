@@ -6,7 +6,8 @@ import type { Database } from "@/integrations/supabase/types";
 export type SiteSettingPrimitive = string | number | boolean | null;
 export type SiteSettingValue = Record<string, SiteSettingPrimitive>;
 
-const PUBLIC_SETTING_KEYS = ["socials", "contact", "audit", "general", "appearance"] as const;
+// "tracking" holds the public Meta Pixel ID (visible in every page's source anyway). Never put secrets in these keys.
+const PUBLIC_SETTING_KEYS = ["socials", "contact", "audit", "general", "appearance", "tracking"] as const;
 
 export const getPublicSiteSettings = createServerFn({ method: "GET" })
   .validator((data: { key: string }) =>
