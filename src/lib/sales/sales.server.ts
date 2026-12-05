@@ -867,12 +867,12 @@ export async function createDemoProduct() {
       cta_label: "Acheter maintenant",
       page: {
         badge: "Produit digital",
-        format_badge: "Kit complet · 6 modules",
+        format_badge: "Guide PDF · 6 modules",
         price: 29990,
         compare_price: 49990,
         currency: "XOF",
         downloads: "+40",
-        cover_fit: "fill",
+        cover_fit: "fit",
         highlights: [
           { icon: "clock", label: "Réponses à toute heure" },
           { icon: "bolt", label: "Mise en place en une journée" },
@@ -887,7 +887,21 @@ export async function createDemoProduct() {
         secondary_label: "Voir le contenu",
         payment_note: "Mobile Money, carte bancaire, Apple Pay et Google Pay selon votre pays.",
         guarantee: "Accès immédiat après paiement, support par email inclus.",
-        gallery_image: "/products/demo-gallery.svg",
+        previews: [
+          "/products/demo-page-1.svg",
+          "/products/demo-page-2.svg",
+          "/products/demo-page-3.svg",
+        ],
+        testimonials: [
+          {
+            quote: "Exemple de témoignage : remplacez-le par un vrai retour d'un client.",
+            author: "Prénom N., commerçante (exemple)",
+          },
+          {
+            quote: "Deuxième exemple, à remplacer lui aussi par une vraie citation.",
+            author: "Prénom N., gérant (exemple)",
+          },
+        ],
         contents_title: "Ce que contient le kit",
         benefits: [
           {

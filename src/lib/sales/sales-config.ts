@@ -30,6 +30,10 @@ export interface PageBenefit {
   title: string;
   text: string;
 }
+export interface PageTestimonial {
+  quote: string;
+  author: string;
+}
 export interface PageDetail {
   label: string;
   value: string;
@@ -57,11 +61,13 @@ export interface ProductPageContent {
   payment_note: string;
   /** Optional guarantee sentence under the button. Empty = hidden. */
   guarantee: string;
-  /** Second picture shown next to the tabs. Empty = tabs use the full width. */
-  gallery_image: string;
+  /** Pictures of the inside (pages of the guide, screens of the tool). Up to 4. Empty = no strip. */
+  previews: string[];
+  /** Real customer quotes. Up to 3. Empty = no section. Never invent them. */
+  testimonials: PageTestimonial[];
   /** Social proof next to the title, e.g. "+40" or "127". Shown as "+40 téléchargements". Empty = hidden. */
   downloads: string;
-  /** "fill" = the picture fills the frame (a full scene). "fit" = centred whole on a dark panel (cut-out product). */
+  /** "fit" = a cut-out product (transparent background) shown whole. "fill" = a full scene shown in a frame. */
   cover_fit: "fill" | "fit";
   /** Heading of the "Contenu" tab. */
   contents_title: string;
@@ -111,9 +117,10 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   secondary_label: "Voir le contenu",
   payment_note: "Mobile Money, carte bancaire, Apple Pay et Google Pay selon votre pays.",
   guarantee: "",
-  gallery_image: "",
+  previews: [],
+  testimonials: [],
   downloads: "",
-  cover_fit: "fill",
+  cover_fit: "fit",
   contents_title: "Ce que contient ce produit",
   benefits: [],
   details: [],
@@ -185,6 +192,20 @@ function iconItems(raw: unknown, fallback: PageItem[], max: number): PageItem[] 
   });
 }
 
+function resolvePreviews(src: Record<string, unknown>): string[] {
+  const urls = Array.isArray(src["previews"])
+    ? src["previews"]
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim().slice(0, MAX.url))
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
+  if (urls.length > 0) return urls;
+  // Older pages stored a single "gallery_image".
+  const legacy = typeof src["gallery_image"] === "string" ? src["gallery_image"].trim() : "";
+  return legacy ? [legacy.slice(0, MAX.url)] : [];
+}
+
 function resolveProductPage(raw: unknown): ProductPageContent {
   const d = DEFAULT_PRODUCT_PAGE;
   const src = asObject(raw);
@@ -209,9 +230,14 @@ function resolveProductPage(raw: unknown): ProductPageContent {
       true,
     ),
     guarantee: text(src["guarantee"], "", MAX.long, true),
-    gallery_image: text(src["gallery_image"], "", MAX.url, true),
+    previews: resolvePreviews(src),
+    testimonials: list(src["testimonials"], 3, (item) => {
+      const quote = text(item["quote"], "", 300);
+      if (!quote) return null;
+      return { quote, author: text(item["author"], "", 80, true) };
+    }),
     downloads: text(src["downloads"], "", 24, true),
-    cover_fit: src["cover_fit"] === "fit" ? "fit" : "fill",
+    cover_fit: src["cover_fit"] === "fill" ? "fill" : "fit",
     contents_title: text(src["contents_title"], d.contents_title, MAX.long),
     benefits: list(src["benefits"], 8, (item) => {
       const title = text(item["title"], "", MAX.short);

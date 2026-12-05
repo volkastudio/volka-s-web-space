@@ -57,39 +57,42 @@ export const Route = createFileRoute("/tools/$slug")({
 });
 
 const ctaClass =
-  "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-sm bg-ochre px-8 text-base font-semibold text-forest-black transition hover:bg-ochre/90 active:scale-[0.98] disabled:opacity-70";
+  "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-sm bg-ochre px-8 text-base font-semibold text-forest-black transition hover:bg-ochre/90 active:scale-[0.98] disabled:opacity-70 sm:w-auto sm:min-w-72";
 
 function PriceBlock({
   price,
   compare,
   currency,
+  tone = "dark",
   size = "lg",
 }: {
   price: number;
   compare: number | null;
   currency: string;
+  tone?: "dark" | "light";
   size?: "lg" | "sm";
 }) {
   const pct = discountPercent(price, compare);
+  const dark = tone === "dark";
   return (
-    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span
-        className={
-          size === "lg"
-            ? "font-display text-4xl font-medium leading-none text-primary md:text-5xl"
-            : "font-display text-2xl font-medium leading-none text-primary"
-        }
+        className={`font-display font-medium leading-none ${
+          size === "lg" ? "text-4xl md:text-5xl" : "text-2xl"
+        } ${dark ? "text-paper" : "text-primary"}`}
       >
         {formatPrice(price, currency)}
       </span>
       {compare !== null && compare > price && (
-        <span className="text-base text-muted-foreground line-through decoration-1">
+        <span
+          className={`text-base line-through decoration-1 ${dark ? "text-paper/55" : "text-muted-foreground"}`}
+        >
           {formatPrice(compare, currency)}
         </span>
       )}
       {pct !== null && size === "lg" && (
-        <span className="rounded-sm bg-terracotta px-2 py-0.5 text-sm font-semibold text-paper">
-          −{pct}%
+        <span className="rounded-sm border border-gold/60 px-2 py-0.5 text-xs font-semibold text-gold sm:text-sm">
+          Économie de {pct} %
         </span>
       )}
     </div>
@@ -101,6 +104,8 @@ function downloadsLabel(raw: string): string {
   const digits = Number(raw.replace(/[^0-9]/g, ""));
   return digits === 1 && !raw.includes("+") ? `${raw} téléchargement` : `${raw} téléchargements`;
 }
+
+type CtaPosition = "visible" | "above" | "below";
 
 function ProductPage() {
   const product = Route.useLoaderData() as DigitalProductWithRegions;
@@ -115,7 +120,7 @@ function ProductPage() {
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [showStickyBar, setShowStickyBar] = React.useState(false);
+  const [ctaPosition, setCtaPosition] = React.useState<CtaPosition>("visible");
 
   const ctaRef = React.useRef<HTMLDivElement>(null);
   const tracked = React.useRef(false);
@@ -138,15 +143,17 @@ function ProductPage() {
     trackPixel("ViewContent", pixelParams);
   }, [consent, pixelParams]);
 
-  // Mobile buy bar: appears once the main button has scrolled out of view.
+  // Buy bar: tells us where the main button is. On a phone the bar shows whenever the button is out of
+  // view (even below the fold on a small screen); on a large screen only once it has been scrolled past.
   React.useEffect(() => {
     const node = ctaRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        // Show only after the button went off the TOP of the screen (the visitor scrolled past it).
-        setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        setCtaPosition(
+          entry.isIntersecting ? "visible" : entry.boundingClientRect.top < 0 ? "above" : "below",
+        );
       },
       { threshold: 0 },
     );
@@ -280,198 +287,259 @@ function ProductPage() {
   }
 
   const faq = product.faq.filter((item) => item.q && item.a);
+  const previews = page.previews;
+  const hasPreviews = previews.length > 0;
   const unavailable = !region;
+
+  // The product picture. Cut-out (default): shown whole with a soft shadow. Full scene: framed.
+  const visual = product.cover_image ? (
+    page.cover_fit === "fit" ? (
+      <img
+        src={product.cover_image}
+        alt={product.title}
+        className="relative block h-auto w-full object-contain drop-shadow-[0_26px_26px_rgba(0,0,0,0.5)] lg:mx-auto lg:max-h-[34rem] lg:w-auto"
+      />
+    ) : (
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm shadow-[0_26px_50px_-20px_rgba(0,0,0,0.7)]">
+        <img src={product.cover_image} alt={product.title} className="absolute inset-0 size-full object-cover" />
+      </div>
+    )
+  ) : (
+    <div className="relative aspect-[3/4] overflow-hidden rounded-sm shadow-[0_26px_50px_-20px_rgba(0,0,0,0.7)] ring-1 ring-paper/15">
+      <ProductCover title={product.title} />
+    </div>
+  );
+
+  const barVisibility =
+    ctaPosition === "above"
+      ? "translate-y-0"
+      : ctaPosition === "below"
+        ? "translate-y-0 lg:translate-y-full"
+        : "translate-y-full";
 
   return (
     <main id="main" className="bg-background text-foreground">
-      <SiteHeader variant="light" />
+      <SiteHeader variant="dark" />
 
-      {/* ─── Hero: full-frame picture, then the buying column ───
-          Phone: the picture runs edge to edge on top. Desktop: it stays in view (sticky) while the
-          buying column scrolls beside it. */}
-      <section className="pb-14 md:pb-20 lg:px-10 lg:pt-10">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-          {/* Picture */}
-          <div className="relative lg:sticky lg:top-8 lg:self-start">
-            <div className="relative aspect-square overflow-hidden bg-forest-black sm:aspect-[5/4] lg:aspect-[4/5] lg:rounded-sm">
-              {product.cover_image ? (
-                <img
-                  src={product.cover_image}
-                  alt={product.title}
-                  className={
-                    page.cover_fit === "fit"
-                      ? "absolute inset-0 size-full object-contain p-[9%]"
-                      : "absolute inset-0 size-full object-cover"
-                  }
-                />
-              ) : (
-                <ProductCover title={product.title} />
-              )}
-              {page.format_badge && (
-                <div className="absolute bottom-4 left-4 max-w-[80%] bg-paper px-4 py-3 shadow-[0_18px_40px_-20px_rgba(10,35,25,0.6)] md:bottom-6 md:left-6 md:px-5">
-                  <p className="text-sm font-medium leading-snug text-primary md:text-base">
+      {/* ─── Hero ───
+          Phone: title and a small cover side by side, then price and the buy button right below, so
+          the button is on the first screen. Large screen: text left, product on a soft circle right. */}
+      <section
+        className={`relative overflow-hidden bg-primary text-paper ${
+          hasPreviews ? "pb-28 lg:pb-40" : "pb-12 lg:pb-20"
+        } pt-6 lg:pt-14`}
+      >
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-6 px-6 sm:px-10 lg:grid-cols-[1.1fr_1fr] lg:gap-x-16 lg:gap-y-8 lg:px-10">
+          {/* Intro */}
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+            {(page.badge || page.format_badge) && (
+              <div className="flex flex-wrap gap-2">
+                {page.badge && (
+                  <span className="rounded-sm border border-paper/30 px-2.5 py-1 text-xs font-medium text-paper/90">
+                    {page.badge}
+                  </span>
+                )}
+                {page.format_badge && (
+                  <span className="rounded-sm bg-paper/10 px-2.5 py-1 text-xs font-medium text-paper">
                     {page.format_badge}
-                  </p>
-                </div>
-              )}
-            </div>
+                  </span>
+                )}
+              </div>
+            )}
+            <h1 className="mt-4 text-balance font-display text-[2.15rem] font-light leading-[1.04] tracking-tight text-paper sm:text-5xl lg:mt-6 lg:text-7xl">
+              {product.title}
+            </h1>
+            {product.headline && (
+              <p className="mt-4 max-w-xl text-pretty text-[0.95rem] leading-relaxed text-paper/80 sm:text-lg">
+                {product.headline}
+              </p>
+            )}
           </div>
 
-          {/* Buying column */}
-          <div className="px-6 sm:px-10 lg:px-0 lg:py-4">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {page.badge && (
-                <p className="rounded-sm bg-forest px-3 py-1 text-sm font-medium text-paper">
-                  {page.badge}
-                </p>
+          {/* Product */}
+          <div className="relative w-[34vw] max-w-[10.5rem] rotate-3 self-start sm:w-[30vw] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:w-full lg:max-w-none lg:rotate-0 lg:self-center">
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 size-[170%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-paper/[0.07] lg:size-[125%]"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 hidden size-[105%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-gold/25 lg:block"
+            />
+            {visual}
+          </div>
+
+          {/* Buying block */}
+          <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 lg:justify-start">
+              {page.price !== null && (
+                <PriceBlock price={page.price} compare={page.compare_price} currency={page.currency} />
               )}
               {page.downloads && (
-                <p className="inline-flex items-center gap-2 text-sm font-medium text-primary">
-                  <Download className="size-4 text-terracotta" aria-hidden="true" />
+                <p className="inline-flex items-center gap-1.5 text-sm font-medium text-paper/85">
+                  <Download className="size-4 text-gold" aria-hidden="true" />
                   {downloadsLabel(page.downloads)}
                 </p>
               )}
             </div>
 
-            <h1 className="mt-5 text-balance font-display text-4xl font-light leading-[1.05] tracking-tight text-primary md:text-6xl">
-              {product.title}
-            </h1>
-            {product.headline && (
-              <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-foreground/80">
-                {product.headline}
+            <div ref={ctaRef} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+              {unavailable ? (
+                <p className="text-sm text-paper/70">
+                  Ce produit n'est pas encore disponible. Revenez bientôt.
+                </p>
+              ) : (
+                <button type="button" onClick={onBuy} disabled={busy} className={ctaClass}>
+                  {busy && !dialogOpen ? (
+                    <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <>
+                      {config.cta_label}
+                      <ArrowRight className="size-5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              )}
+              {tabs.length > 0 && page.secondary_label && (
+                <a
+                  href="#contenu"
+                  onClick={scrollToContent}
+                  className="link-underline hidden min-h-11 items-center text-base font-medium text-paper sm:inline-flex"
+                >
+                  {page.secondary_label}
+                </a>
+              )}
+            </div>
+
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-ochre">
+                {error}
               </p>
             )}
 
-            {page.highlights.length > 0 && (
-              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-                {page.highlights.map((item) => {
+            {page.trust.length > 0 && (
+              <ul className="mt-5 grid grid-cols-3 divide-x divide-paper/20 border-t border-paper/15 pt-4 lg:max-w-xl">
+                {page.trust.slice(0, 3).map((item) => {
                   const Icon = PRODUCT_ICONS[item.icon];
                   return (
                     <li
                       key={item.label}
-                      className="flex items-center gap-3 border border-primary/10 bg-ivory p-3"
+                      className="flex items-center gap-2 px-3 text-[11px] leading-snug text-paper/85 first:pl-0 last:pr-0 sm:text-sm"
                     >
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-forest text-paper">
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="text-sm font-medium leading-snug text-primary">{item.label}</span>
+                      <Icon className="size-5 shrink-0 text-gold" aria-hidden="true" />
+                      <span>{item.label}</span>
                     </li>
                   );
                 })}
               </ul>
             )}
-
-            {/* Buying panel */}
-            <div className="mt-8 border border-primary/15 bg-ivory p-5 md:p-7">
-              {page.price !== null && (
-                <PriceBlock price={page.price} compare={page.compare_price} currency={page.currency} />
-              )}
-
-              <div ref={ctaRef} className="mt-5">
-                {unavailable ? (
-                  <p className="text-sm text-muted-foreground">
-                    Ce produit n'est pas encore disponible. Revenez bientôt.
-                  </p>
-                ) : (
-                  <button type="button" onClick={onBuy} disabled={busy} className={ctaClass}>
-                    {busy && !dialogOpen ? (
-                      <Loader2 className="size-5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <>
-                        {config.cta_label}
-                        <ArrowRight className="size-5" aria-hidden="true" />
-                      </>
-                    )}
-                  </button>
-                )}
-                {tabs.length > 0 && page.secondary_label && (
-                  <div className="mt-2 text-center">
-                    <a
-                      href="#contenu"
-                      onClick={scrollToContent}
-                      className="link-underline inline-flex min-h-11 items-center text-base font-medium text-primary"
-                    >
-                      {page.secondary_label}
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {error && (
-                <p role="alert" className="mt-3 text-sm text-terracotta">
-                  {error}
-                </p>
-              )}
-              {page.payment_note && (
-                <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
-                  {page.payment_note}
-                </p>
-              )}
-              {page.guarantee && (
-                <p className="mt-3 text-center text-sm font-medium leading-relaxed text-primary">
-                  {page.guarantee}
-                </p>
-              )}
-
-              {page.trust.length > 0 && (
-                <ul className="mt-6 grid grid-cols-3 gap-3 border-t border-primary/15 pt-5">
-                  {page.trust.slice(0, 3).map((item) => {
-                    const Icon = PRODUCT_ICONS[item.icon];
-                    return (
-                      <li
-                        key={item.label}
-                        className="flex flex-col items-center gap-2 text-center text-xs font-medium leading-snug text-primary sm:text-sm"
-                      >
-                        <Icon className="size-5 text-forest" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            {page.payment_note && (
+              <p className="mt-3 max-w-xl text-xs leading-relaxed text-paper/60">{page.payment_note}</p>
+            )}
+            {page.guarantee && (
+              <p className="mt-2 max-w-xl text-xs font-medium leading-relaxed text-paper/85">
+                {page.guarantee}
+              </p>
+            )}
           </div>
         </div>
       </section>
 
-      {/* ─── Contents: tabs, with an optional second picture on a solid panel ─── */}
-      {tabs.length > 0 && (
-        <section id="contenu" className="scroll-mt-6 bg-ivory px-6 py-16 md:px-10 md:py-24">
-          <div
-            className={
-              page.gallery_image
-                ? "mx-auto grid max-w-7xl gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16"
-                : "mx-auto max-w-4xl"
-            }
+      {/* ─── Inside the product: pages straddle the dark and light backgrounds ─── */}
+      {hasPreviews && (
+        <div className="relative z-10 -mt-24 pb-6 lg:-mt-32 lg:pb-10">
+          <ul
+            className={`mx-auto flex max-w-6xl snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-4 sm:px-10 lg:snap-none lg:items-end lg:justify-center lg:gap-0 lg:overflow-visible lg:pb-0`}
           >
-            {page.gallery_image && (
-              <Reveal>
-                <div className="bg-forest p-4 md:p-8 lg:sticky lg:top-10">
+            {previews.map((src, i) => {
+              const fan = previews.length === 3;
+              const tilt = !fan ? "" : i === 0 ? "lg:-rotate-3" : i === 2 ? "lg:rotate-3" : "lg:-translate-y-6";
+              return (
+                <li
+                  key={src}
+                  className={`w-[58%] shrink-0 snap-center sm:w-[40%] lg:w-1/4 lg:max-w-[17.5rem] ${
+                    fan ? "lg:-mx-3" : "lg:mx-3"
+                  } ${tilt}`}
+                >
                   <img
-                    src={page.gallery_image}
-                    alt=""
+                    src={src}
+                    alt={`Aperçu de ${product.title}, ${i + 1}`}
                     loading="lazy"
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-[3/4] w-full bg-paper object-cover shadow-[0_28px_50px_-22px_rgba(10,35,25,0.65)]"
                   />
-                </div>
-              </Reveal>
-            )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {/* ─── Highlights ─── */}
+      {page.highlights.length > 0 && (
+        <section className="px-6 py-10 sm:px-10 md:py-14">
+          <ul className="mx-auto grid max-w-7xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {page.highlights.map((item) => {
+              const Icon = PRODUCT_ICONS[item.icon];
+              return (
+                <li
+                  key={item.label}
+                  className="flex items-center gap-3 border border-primary/10 bg-ivory p-3"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-forest text-paper">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-medium leading-snug text-primary">{item.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* ─── Contents ─── */}
+      {tabs.length > 0 && (
+        <section id="contenu" className="scroll-mt-6 bg-ivory px-6 py-16 sm:px-10 md:py-24">
+          <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <SplitHeading
+              as="h2"
+              className="font-display text-3xl font-light leading-[1.1] tracking-tight text-primary md:text-5xl lg:sticky lg:top-10 lg:self-start"
+            >
+              {page.contents_title}
+            </SplitHeading>
             <div>
-              <SplitHeading
-                as="h2"
-                className="mb-8 font-display text-3xl font-light leading-[1.1] tracking-tight text-primary md:text-5xl"
-              >
-                {page.contents_title}
-              </SplitHeading>
               <ProductTabs tabs={tabs} />
             </div>
           </div>
         </section>
       )}
 
+      {/* ─── What customers say (only real quotes entered in the back office) ─── */}
+      {page.testimonials.length > 0 && (
+        <section className="px-6 py-16 sm:px-10 md:py-24">
+          <div className="mx-auto max-w-7xl">
+            <SplitHeading
+              as="h2"
+              className="font-display text-3xl font-light leading-[1.1] tracking-tight text-primary md:text-5xl"
+            >
+              Ce qu'en disent les clients
+            </SplitHeading>
+            <ul className="mt-10 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+              {page.testimonials.map((item) => (
+                <li key={item.quote} className="border border-primary/10 bg-ivory p-6 md:p-8">
+                  <blockquote className="font-display text-xl leading-snug text-primary md:text-2xl">
+                    « {item.quote} »
+                  </blockquote>
+                  {item.author && <p className="mt-4 text-sm text-muted-foreground">{item.author}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* ─── Questions ─── */}
       {faq.length > 0 && (
-        <section className="bg-background px-6 py-16 md:px-10 md:py-24">
+        <section className="bg-ivory px-6 py-16 sm:px-10 md:py-24">
           <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <SplitHeading
               as="h2"
@@ -488,25 +556,32 @@ function ProductPage() {
 
       <SiteFooter />
 
-      {/* Mobile buy bar (hidden on large screens, where the hero button stays near) */}
+      {/* Buy bar: on a phone whenever the main button is out of view; on a large screen after it. */}
       {!unavailable && (
         <div
-          aria-hidden={!showStickyBar}
-          className={`fixed inset-x-0 bottom-0 z-40 border-t border-primary/15 bg-background px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(10,35,25,0.5)] transition-transform duration-300 lg:hidden ${
-            showStickyBar ? "translate-y-0" : "translate-y-full"
-          }`}
+          aria-hidden={ctaPosition === "visible"}
+          className={`fixed inset-x-0 bottom-0 z-40 border-t border-primary/15 bg-background px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(10,35,25,0.5)] transition-transform duration-300 ${barVisibility}`}
         >
-          <div className="flex items-center justify-between gap-4">
-            {page.price !== null ? (
-              <PriceBlock price={page.price} compare={page.compare_price} currency={page.currency} size="sm" />
-            ) : (
-              <span className="font-display text-xl text-primary">{product.title}</span>
-            )}
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 sm:px-6">
+            <div className="min-w-0">
+              <p className="hidden truncate font-display text-xl text-primary lg:block">{product.title}</p>
+              {page.price !== null ? (
+                <PriceBlock
+                  price={page.price}
+                  compare={page.compare_price}
+                  currency={page.currency}
+                  tone="light"
+                  size="sm"
+                />
+              ) : (
+                <span className="font-display text-xl text-primary lg:hidden">{product.title}</span>
+              )}
+            </div>
             <button
               type="button"
               onClick={onBuy}
               disabled={busy}
-              tabIndex={showStickyBar ? 0 : -1}
+              tabIndex={ctaPosition === "visible" ? -1 : 0}
               className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-sm bg-ochre px-6 text-base font-semibold text-forest-black disabled:opacity-70"
             >
               {config.cta_label}

@@ -58,8 +58,8 @@ export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
       aria-label={copy.label}
       className="fixed inset-x-0 bottom-0 z-[90] border-t border-paper/15 bg-forest-black text-paper"
     >
-      <div className="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-4 md:flex-row md:items-center md:justify-between md:gap-8">
-        <p className="text-sm leading-relaxed text-paper/85">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between md:gap-8 md:py-4">
+        <p className="text-xs leading-relaxed text-paper/85 md:text-sm">
           {copy.text}{" "}
           <Link to="/legal" className="underline underline-offset-4 hover:text-paper">
             {copy.more}

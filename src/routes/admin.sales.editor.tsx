@@ -313,10 +313,10 @@ function AdminSalesEditorPage() {
   const [deleting, setDeleting] = React.useState(false);
 
   // Image upload state (cover + second picture)
-  const [uploading, setUploading] = React.useState<"cover" | "gallery" | null>(null);
+  const [uploading, setUploading] = React.useState<"cover" | "previews" | null>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
   const coverInputRef = React.useRef<HTMLInputElement>(null);
-  const galleryInputRef = React.useRef<HTMLInputElement>(null);
+  const previewInputRef = React.useRef<HTMLInputElement>(null);
 
   const update = <K extends keyof ProductFormState>(key: K, value: ProductFormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -384,7 +384,7 @@ function AdminSalesEditorPage() {
     update("faq", form.faq.map((f, idx) => (idx === i ? { ...f, [field]: v } : f)));
 
   // ── Image upload ──
-  const uploadImage = async (file: File, target: "cover" | "gallery") => {
+  const uploadImage = async (file: File, target: "cover" | "previews") => {
     setImageError(null);
     setUploading(target);
     try {
@@ -399,7 +399,17 @@ function AdminSalesEditorPage() {
       if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       const publicUrl = getMediaPublicUrl(path);
       if (target === "cover") update("cover_image", publicUrl);
-      else updatePage({ gallery_image: publicUrl });
+      else
+        setForm((f) => ({
+          ...f,
+          page_config: {
+            ...f.page_config,
+            page: {
+              ...f.page_config.page,
+              previews: [...f.page_config.page.previews, publicUrl].slice(0, 4),
+            },
+          },
+        }));
     } catch (err) {
       setImageError(err instanceof Error ? err.message : "Erreur lors de l'upload.");
     } finally {
@@ -415,7 +425,7 @@ function AdminSalesEditorPage() {
     inputRef,
     height,
   }: {
-    target: "cover" | "gallery";
+    target: "cover" | "previews";
     value: string;
     onClear: () => void;
     inputRef: React.RefObject<HTMLInputElement | null>;
@@ -651,7 +661,7 @@ function AdminSalesEditorPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field
             label="Image du produit"
-            hint="Format standard : 1600 × 2000 px (4:5), une scène complète qui remplit le cadre. Sans image, une couverture aux couleurs du site s'affiche."
+            hint="Standard : le produit seul (livre, écran, appareil) détouré, fond transparent, PNG ou WebP, environ 1200 px de large. Sans image, une couverture aux couleurs du site s'affiche."
           >
             {renderImagePicker({
               target: "cover",
@@ -672,27 +682,28 @@ function AdminSalesEditorPage() {
               aria-label="Cadrage de l'image"
               className={selectClass}
             >
-              <option value="fill">Cadrage : l'image remplit le cadre (scène complète 4:5)</option>
-              <option value="fit">Cadrage : produit détouré, centré sur fond vert foncé</option>
+              <option value="fit">Cadrage : produit détouré (fond transparent), recommandé</option>
+              <option value="fill">Cadrage : scène complète 4:5 dans un cadre</option>
             </select>
             <details className="rounded-md border border-pine/15 bg-soft-paper/60 p-3 text-[11px] leading-relaxed text-forest-black/70">
               <summary className="cursor-pointer font-medium text-forest-black/80">
                 Modèle de visuel à générer (même style pour tous les produits)
               </summary>
               <p className="mt-2">
-                Une scène complète au format portrait 4:5, sur fond vert foncé de la marque, avec un seul accent doré.
-                Le produit (écran, livre, appareil…) est au centre, légèrement incliné, avec beaucoup d'air autour. Aucun
-                texte dans l'image : le titre est écrit par la page.
+                Le produit seul, comme sur une photo de studio : un livre, un écran ou un appareil, légèrement incliné,
+                avec une ombre douce. Ensuite, retirez le fond (remove.bg, ou « supprimer l'arrière-plan » dans Canva) et
+                enregistrez en PNG ou WebP transparent. La page ajoute elle-même le fond et l'ombre, donc le même style
+                convient à tous les produits.
               </p>
               <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
-                Premium product hero visual for a digital product, portrait 4:5. Deep forest-green matte background
-                with fine grain, one centered [DEVICE OR OBJECT] shown at a slight angle, soft key light from the top
-                left, long soft shadow, a single warm gold accent, cream highlights, generous empty space around the
-                subject. No text, no logos, no people. Editorial, calm, modern.
+                Studio product shot of a single [OBJECT] standing at a slight angle, three-quarter view, pure white
+                seamless background, soft realistic contact shadow, matte premium materials in cream and deep
+                forest green with one small gold detail, centered with generous margin. The cover shows the title
+                « [TITLE] » in an elegant serif. No people, no other objects.
               </p>
               <p className="mt-2">
-                Remplacez [DEVICE OR OBJECT] : « smartphone showing a chat conversation », « open guide book », « laptop
-                with a dashboard »…
+                Remplacez [OBJECT] : « hardcover guide book », « tablet showing a dashboard », « smartphone showing a
+                chat »… Pour les aperçus de l'intérieur, utilisez de vraies captures de vos pages : c'est plus crédible.
               </p>
             </details>
           </Field>
@@ -924,14 +935,58 @@ function AdminSalesEditorPage() {
               className={fieldClass}
             />
           </Field>
-          <Field label="Seconde image (facultatif)" hint="Affichée à côté des onglets, sur un fond vert.">
-            {renderImagePicker({
-              target: "gallery",
-              value: page.gallery_image,
-              onClear: () => updatePage({ gallery_image: "" }),
-              inputRef: galleryInputRef,
-              height: "h-32",
-            })}
+          <Field
+            label="Aperçus de l'intérieur (4 max)"
+            hint="Pages du guide ou écrans de l'outil, en portrait 3:4. Affichés sous l'en-tête, en éventail quand il y en a trois. Utilisez de vraies captures."
+            className="sm:col-span-2"
+          >
+            <div className="flex flex-wrap gap-3">
+              {page.previews.map((src, i) => (
+                <div key={src} className="relative">
+                  <img
+                    src={src}
+                    alt=""
+                    className="h-28 w-[5.25rem] rounded border border-pine/20 bg-soft-paper object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Retirer l'aperçu"
+                    onClick={() => updatePage({ previews: page.previews.filter((_, idx) => idx !== i) })}
+                    className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-terracotta text-white shadow"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+              {page.previews.length < 4 && (
+                <button
+                  type="button"
+                  onClick={() => previewInputRef.current?.click()}
+                  className="flex h-28 w-[5.25rem] flex-col items-center justify-center gap-1 rounded border-2 border-dashed border-pine/25 bg-soft-paper/60 text-[11px] text-forest-black/50 hover:border-pine/50"
+                >
+                  {uploading === "previews" ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <>
+                      <Upload className="size-4" />
+                      Ajouter
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+            <input
+              ref={previewInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={async (e) => {
+                const files = Array.from(e.target.files ?? []).slice(0, 4 - page.previews.length);
+                e.target.value = "";
+                for (const file of files) await uploadImage(file, "previews");
+              }}
+            />
           </Field>
         </div>
 
@@ -1062,6 +1117,60 @@ function AdminSalesEditorPage() {
               >
                 <X className="size-4" />
               </button>
+            </div>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <Label className="text-xs font-medium text-forest-black/70">Témoignages clients (3 max)</Label>
+              <p className="text-[11px] text-forest-black/50">
+                Seulement de vraies citations, avec l'accord du client. Aucun témoignage = section masquée.
+              </p>
+            </div>
+            {page.testimonials.length < 3 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => updatePage({ testimonials: [...page.testimonials, { quote: "", author: "" }] })}
+                className="text-xs h-7 border-pine/20 shrink-0"
+              >
+                <Plus className="size-3 mr-1" /> Ajouter
+              </Button>
+            )}
+          </div>
+          {page.testimonials.map((t, i) => (
+            <div key={i} className="relative space-y-2 rounded-lg border border-pine/10 bg-soft-paper/60 p-3 pr-9">
+              <button
+                type="button"
+                onClick={() => updatePage({ testimonials: page.testimonials.filter((_, idx) => idx !== i) })}
+                aria-label="Retirer"
+                className="absolute right-2 top-2 p-1 text-forest-black/30 hover:text-terracotta"
+              >
+                <X className="size-4" />
+              </button>
+              <Textarea
+                rows={2}
+                value={t.quote}
+                onChange={(e) =>
+                  updatePage({
+                    testimonials: page.testimonials.map((x, idx) => (idx === i ? { ...x, quote: e.target.value } : x)),
+                  })
+                }
+                placeholder="La citation du client"
+                className="bg-warm-ivory border-pine/20 text-sm"
+              />
+              <Input
+                value={t.author}
+                onChange={(e) =>
+                  updatePage({
+                    testimonials: page.testimonials.map((x, idx) => (idx === i ? { ...x, author: e.target.value } : x)),
+                  })
+                }
+                placeholder="Prénom N., métier"
+                className="bg-warm-ivory border-pine/20 text-sm"
+              />
             </div>
           ))}
         </div>
