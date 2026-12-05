@@ -1,12 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ArrowRight, Check, Download, Loader2, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowRight, Download, Loader2, ShoppingBag, Sparkles } from "lucide-react";
 import * as React from "react";
 import { z } from "zod";
 
 import { CaptureDialog } from "@/components/product/capture-dialog";
-import { PreviewGallery } from "@/components/product/preview-gallery";
-import { PRODUCT_ICONS } from "@/components/product/product-icons";
+import { ProductContents } from "@/components/product/product-contents";
 import { ProductCover } from "@/components/product/product-cover";
+import { PRODUCT_ICONS } from "@/components/product/product-icons";
 import { Faq } from "@/components/pillar/faq";
 import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
@@ -279,8 +279,8 @@ function ProductPage() {
   const intro = product.description.trim();
   const faq = product.faq.filter((item) => item.q && item.a);
   const previews = page.previews;
-  const hasAside = previews.length > 0 || page.details.length > 0;
-  const hasContent = features.length > 0 || intro.length > 0 || hasAside;
+  const hasContent =
+    features.length > 0 || intro.length > 0 || previews.length > 0 || page.details.length > 0;
   const unavailable = !region;
   const pct = page.price !== null ? discountPercent(page.price, page.compare_price) : null;
   const photoStyle = page.hero_style === "photo";
@@ -543,60 +543,19 @@ function ProductPage() {
         </div>
       )}
 
-      {/* ─── What you get: checklist on the left, pictures and facts on the right ─── */}
+      {/* ─── What you get: bento grid (checklist, fanned page previews, key figure, facts) ─── */}
       {hasContent && (
         <section id="contenu" className="scroll-mt-6 px-5 py-12 sm:px-10 md:py-20">
-          <div
-            className={`mx-auto grid gap-10 ${
-              hasAside ? "max-w-7xl lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : "max-w-3xl"
-            }`}
-          >
-            <div>
-              <h2 className={h2Class}>{page.contents_title}</h2>
-              {intro && (
-                <p className="mt-4 max-w-xl whitespace-pre-line text-base leading-relaxed text-foreground/85">
-                  {intro}
-                </p>
-              )}
-              {features.length > 0 && (
-                <ul className="mt-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-                  {features.map((item) => (
-                    <li key={item} className="flex items-start gap-3 text-[0.95rem] leading-snug">
-                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm bg-forest text-paper">
-                        <Check className="size-3.5" aria-hidden="true" />
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {hasAside && (
-              <div className="space-y-8">
-                {previews.length > 0 && (
-                  <div>
-                    <h3 className="mb-3 text-sm font-semibold text-primary">
-                      Un aperçu de l'intérieur
-                    </h3>
-                    <PreviewGallery images={previews} title={product.title} />
-                  </div>
-                )}
-                {page.details.length > 0 && (
-                  <dl className="divide-y divide-primary/10 border border-primary/15 bg-ivory px-5">
-                    {page.details.map((detail) => (
-                      <div
-                        key={detail.label}
-                        className="flex items-baseline justify-between gap-6 py-3 text-sm"
-                      >
-                        <dt className="text-muted-foreground">{detail.label}</dt>
-                        <dd className="text-right font-medium text-foreground">{detail.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
-            )}
+          <div className="mx-auto max-w-7xl">
+            <ProductContents
+              title={page.contents_title}
+              productTitle={product.title}
+              intro={intro}
+              features={features}
+              previews={previews}
+              details={page.details}
+              downloads={page.downloads}
+            />
           </div>
         </section>
       )}
