@@ -73,7 +73,7 @@ function PriceBlock({
   compare: number | null;
   currency: string;
   tone?: "dark" | "light";
-  size?: "lg" | "sm";
+  size?: "lg" | "md" | "sm";
   className?: string;
 }) {
   const dark = tone === "dark";
@@ -81,7 +81,7 @@ function PriceBlock({
     <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
       <span
         className={`font-sans font-bold leading-none tracking-tight ${
-          size === "lg" ? "text-3xl md:text-4xl" : "text-xl"
+          size === "lg" ? "text-3xl md:text-4xl" : size === "md" ? "text-2xl" : "text-xl"
         } ${dark ? "text-paper" : "text-forest-black"}`}
       >
         {formatPrice(price, currency)}
@@ -258,13 +258,13 @@ function ProductPage() {
   // The 3 key points as white pills (like the inspiration screens).
   const keyPills = (className = "") =>
     page.highlights.length > 0 ? (
-      <ul className={`flex flex-wrap justify-center gap-2 ${className}`}>
+      <ul className={`flex flex-wrap justify-center gap-2.5 ${className}`}>
         {page.highlights.map((item) => {
           const Icon = PRODUCT_ICONS[item.icon];
           return (
             <li
               key={item.label}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[0.82rem] font-semibold leading-tight text-forest-black"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold leading-tight text-forest-black"
             >
               <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
               {item.label}
@@ -299,14 +299,14 @@ function ProductPage() {
         // Style "photo": the product picture runs full width at the top; a black panel with rounded
         // top corners overlaps its bottom edge and carries centred text: price, name, downloads,
         // key-point pills, short text, buy button. Large screen: the panel sits over the picture.
-        <section className="relative bg-forest-black text-paper lg:min-h-[46rem]">
+        <section className="relative flex min-h-svh flex-col bg-forest-black text-paper">
           <SiteHeader variant="overlay" />
-          <div className="relative h-[34svh] min-h-[14rem] max-h-[24rem] overflow-hidden lg:absolute lg:inset-0 lg:h-auto lg:max-h-none lg:min-h-0">
+          <div className="relative min-h-[15rem] flex-1 overflow-hidden lg:absolute lg:inset-0 lg:min-h-0">
             {scene ? (
               <img
                 src={scene}
                 alt={product.title}
-                className="absolute inset-0 size-full object-cover"
+                className="absolute inset-0 size-full object-cover object-[60%_50%]"
                 fetchPriority="high"
               />
             ) : (
@@ -318,32 +318,33 @@ function ProductPage() {
             />
           </div>
 
-          <div className="relative -mt-9 rounded-t-[2.25rem] bg-forest-black px-5 pb-7 pt-7 text-center sm:px-10 lg:mx-auto lg:mt-0 lg:flex lg:min-h-[46rem] lg:max-w-7xl lg:items-end lg:rounded-none lg:bg-transparent lg:px-10 lg:pb-16 lg:pt-40">
-            <div className="mx-auto w-full max-w-md lg:mx-0 lg:w-[30rem] lg:max-w-none lg:rounded-[2.25rem] lg:bg-forest-black lg:p-9">
+          <div className="relative -mt-9 rounded-t-[2.25rem] bg-forest-black px-6 pb-9 pt-9 text-center sm:px-10 lg:mx-auto lg:mt-0 lg:flex lg:w-full lg:max-w-7xl lg:flex-1 lg:items-end lg:rounded-none lg:bg-transparent lg:px-10 lg:pb-20 lg:pt-40">
+            <div className="mx-auto w-full max-w-md lg:mx-0 lg:w-[27rem] lg:max-w-none lg:rounded-[2.25rem] lg:bg-forest-black lg:p-10">
               {page.price !== null && (
                 <PriceBlock
                   price={page.price}
                   compare={page.compare_price}
                   currency={page.currency}
+                  size="md"
                   className="justify-center"
                 />
               )}
-              <h1 className="mt-2 text-balance font-sans text-[2.4rem] font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
+              <h1 className="mt-3 text-balance font-sans text-[1.9rem] font-bold leading-[1.08] tracking-tight sm:text-4xl">
                 {product.title}
               </h1>
               {(downloadsChip || page.format_badge) && (
-                <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-paper/80">
+                <p className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-paper/80">
                   {downloadsChip}
                   {page.format_badge && <span>{page.format_badge}</span>}
                 </p>
               )}
-              {page.highlights.length > 0 && <div className="mt-4">{keyPills()}</div>}
+              {page.highlights.length > 0 && <div className="mt-5">{keyPills()}</div>}
               {product.headline && (
-                <p className="mt-4 line-clamp-2 text-pretty text-sm leading-relaxed text-paper/65">
+                <p className="mt-5 line-clamp-2 text-pretty text-sm leading-relaxed text-paper/65">
                   {product.headline}
                 </p>
               )}
-              <div ref={ctaRef} className="mt-5">
+              <div ref={ctaRef} className="mt-7">
                 {buyButton()}
                 {error && (
                   <p role="alert" className="mt-3 text-sm text-ochre">
@@ -359,9 +360,9 @@ function ProductPage() {
         // Style "card": green gradient, big headline, and a white card holding the product picture
         // (a 3D document on pure white) and the price. The round bag button overlaps the card's bottom
         // edge; the real buy button sits under the card. Side cards peek out, like a carousel.
-        <section className="relative overflow-hidden bg-linear-to-b from-forest-black via-primary to-forest text-paper">
+        <section className="relative flex min-h-svh flex-col overflow-hidden bg-linear-to-b from-forest-black via-primary to-forest text-paper">
           <SiteHeader variant="overlay" />
-          <div className="relative mx-auto grid max-w-7xl gap-5 px-6 pb-8 pt-[5.25rem] text-center sm:px-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-x-20 lg:pb-24 lg:pt-36 lg:text-left">
+          <div className="relative mx-auto my-auto grid w-full max-w-7xl gap-9 px-6 pb-10 pt-24 text-center sm:px-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-x-24 lg:py-32 lg:text-left">
             <div>
               <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
                 {page.badge && (
@@ -372,16 +373,16 @@ function ProductPage() {
                 )}
                 {downloadsChip}
               </div>
-              <h1 className="mt-3 text-balance font-sans text-[2.6rem] font-bold leading-[1.02] tracking-tight sm:text-6xl lg:mt-5 lg:text-7xl">
+              <h1 className="mt-4 text-balance font-sans text-[2rem] font-bold leading-[1.06] tracking-tight sm:text-5xl lg:mt-6 lg:text-6xl">
                 {product.title}
               </h1>
               {product.headline && (
-                <p className="mx-auto mt-3 line-clamp-2 max-w-md text-pretty text-base leading-relaxed text-paper/80 lg:mx-0 lg:mt-5 lg:line-clamp-none lg:max-w-xl lg:text-lg">
+                <p className="mx-auto mt-4 line-clamp-2 max-w-sm text-pretty text-[0.95rem] leading-relaxed text-paper/75 lg:mx-0 lg:mt-6 lg:line-clamp-none lg:max-w-lg lg:text-base">
                   {product.headline}
                 </p>
               )}
               {page.highlights.length > 0 && (
-                <div className="mt-8 hidden lg:block">{keyPills("lg:justify-start")}</div>
+                <div className="mt-10 hidden lg:block">{keyPills("lg:justify-start")}</div>
               )}
             </div>
 
@@ -395,8 +396,8 @@ function ProductPage() {
                   aria-hidden="true"
                   className="absolute -right-3 inset-y-5 w-8 rounded-[1.5rem] bg-white/25 lg:-right-10 lg:w-16"
                 />
-                <div className="relative rounded-[1.75rem] bg-white px-4 pb-9 pt-4 text-forest-black shadow-[0_34px_60px_-30px_rgba(0,0,0,0.7)]">
-                  <div className="relative h-36 overflow-hidden rounded-[1.25rem] bg-white sm:h-52 lg:h-72">
+                <div className="relative rounded-[1.75rem] bg-white px-5 pb-10 pt-5 text-forest-black shadow-[0_34px_60px_-30px_rgba(0,0,0,0.7)]">
+                  <div className="relative h-40 overflow-hidden rounded-[1.25rem] bg-white p-3 sm:h-56 lg:h-72 lg:p-5">
                     {product.cover_image ? (
                       <img
                         src={product.cover_image}
@@ -419,7 +420,8 @@ function ProductPage() {
                       compare={page.compare_price}
                       currency={page.currency}
                       tone="light"
-                      className="mt-3 justify-center"
+                      size="md"
+                      className="mt-4 justify-center"
                     />
                   )}
                   {!unavailable && (
@@ -437,7 +439,7 @@ function ProductPage() {
                 </div>
               </div>
 
-              <div ref={ctaRef} className="mx-auto mt-9 max-w-sm lg:max-w-md">
+              <div ref={ctaRef} className="mx-auto mt-10 max-w-sm lg:max-w-md">
                 {buyButton()}
                 {error && (
                   <p role="alert" className="mt-3 text-sm text-ochre">
@@ -446,7 +448,7 @@ function ProductPage() {
                 )}
                 {seeContentLink("mt-1 hidden w-full text-paper sm:inline-flex")}
               </div>
-              {page.highlights.length > 0 && <div className="mt-5 lg:hidden">{keyPills()}</div>}
+              {page.highlights.length > 0 && <div className="mt-6 lg:hidden">{keyPills()}</div>}
             </div>
           </div>
         </section>

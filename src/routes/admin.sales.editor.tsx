@@ -678,7 +678,7 @@ function AdminSalesEditorPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field
             label="Image du produit (style Carte)"
-            hint="Le document en 3D sur fond blanc pur (#FFFFFF), format paysage 5:4, environ 1600 px de large, PNG ou WebP. Pas de détourage nécessaire : la carte blanche fait disparaître le fond."
+            hint="Le document en 3D, vu de loin, sur fond blanc pur (#FFFFFF). Choisissez le format paysage 3:2 dans votre générateur (ne l'écrivez pas seulement dans le texte). Le produit doit occuper moins de la moitié de la largeur, avec beaucoup de blanc autour : la carte le recadre toujours entièrement. Pas de détourage nécessaire."
           >
             {renderImagePicker({
               target: "cover",
@@ -698,23 +698,24 @@ function AdminSalesEditorPage() {
                 Modèle à générer : produit 3D sur fond blanc
               </summary>
               <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
-                3D product render of a single [OBJECT] with the title « [TITLE] » on its cover in an elegant cream
-                serif, deep forest green cover with one small gold detail, slightly angled three-quarter view from
-                above, visible thickness and page edges, soft realistic contact shadow directly underneath, pure white
-                #FFFFFF seamless background with no gradient and no other shadow, landscape 5:4 format, object centered
-                with generous margin, clean studio lighting, photorealistic. No people, no hands, no other objects,
-                no extra text.
+                Wide shot, camera far away. A single [OBJECT] with the title « [TITLE] » on its cover in an
+                elegant cream serif, deep forest green cover with one small gold detail, shown in a slight
+                three-quarter angle, the whole object fully visible and never cropped. The object is small in the
+                frame: it fills only about 40% of the image width, centered, with a large empty white margin on all
+                four sides. Soft contact shadow directly under it. Pure white #FFFFFF seamless background, no
+                gradient, no floor line, no props. Clean studio lighting, photorealistic. Landscape 3:2 format. No
+                people, no hands, no extra text.
               </p>
               <p className="mt-2">
                 Remplacez [OBJECT] : « hardcover guide book », « tablet showing a dashboard », « smartphone showing a
-                chat »… Gardez toujours la même formulation et le même format pour que tous vos produits se ressemblent.
+                chat »… Gardez toujours la même formulation et le même réglage de format (3:2) pour que tous vos produits se ressemblent. Si le résultat est trop serré (gros plan), ajoutez : « pull the camera back, the object fills only 35% of the frame ».
                 Pour les aperçus de l'intérieur, utilisez de vraies captures de vos pages.
               </p>
             </details>
           </Field>
           <Field
             label="Image de scène (style Photo)"
-            hint="Le produit posé dans une scène, format portrait 4:5, environ 1600 × 2000 px. Gardez le sujet vers le centre et laissez le haut calme (le menu passe dessus). Sans image de scène, l'image du produit est utilisée."
+            hint="Le produit posé dans une scène large, format paysage 16:9 (réglez-le dans votre générateur), environ 2400 × 1350 px. La page recadre l'image : sur téléphone on voit surtout le centre, sur ordinateur le texte passe à gauche. Le sujet doit donc rester petit, vers 60 % de la largeur, avec beaucoup d'espace vide autour. Sans image de scène, l'image du produit est utilisée."
           >
             {renderImagePicker({
               target: "scene",
@@ -734,14 +735,16 @@ function AdminSalesEditorPage() {
                 Modèle à générer : scène pleine largeur
               </summary>
               <p className="mt-2 select-all rounded bg-warm-ivory p-2 font-mono">
-                Lifestyle photograph of a single [OBJECT] with the title « [TITLE] » on its cover, resting upright on a
-                warm wooden desk next to a smartphone showing a chat and a small green plant, deep forest green wall in
-                the background, soft window light from the upper right, shallow depth of field, subject centered in
-                the middle third of the frame with a calm empty top quarter, portrait 4:5 format, premium editorial
-                style, photorealistic. No people, no extra text, no logos.
+                Wide establishing photograph, camera far back. A single [OBJECT] with the title « [TITLE] » on its
+                cover, resting upright on a warm wooden desk next to a smartphone showing a chat and a small green
+                plant, deep forest green wall behind, soft window light from the upper right. The whole object is
+                visible and small in the frame: it fills only about 20% of the image width and sits at 60% across and
+                slightly below the vertical center. Large calm empty areas on the left, above and below it. Shallow
+                depth of field, premium editorial style, photorealistic. Landscape 16:9 format. No people, no extra
+                text, no logos.
               </p>
               <p className="mt-2">
-                Même [OBJECT] et même titre que l'image du produit, pour que les deux styles montrent le même objet.
+                Même [OBJECT] et même titre que l'image du produit, pour que les deux styles montrent le même objet. Les générateurs d'images zooment souvent : si le produit est trop grand, régénérez avec « the object fills only 15% of the frame ».
               </p>
             </details>
           </Field>
