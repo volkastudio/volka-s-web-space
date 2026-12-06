@@ -51,6 +51,14 @@ export interface ProductPageContent {
   compare_price: number | null;
   /** ISO code: XOF, EUR, USD... XOF/XAF are written "FCFA". */
   currency: string;
+  /**
+   * Exact prices shown to visitors from Europe (EUR) and North America (USD), as charged by the checkout.
+   * Null = not set: the page then shows an approximate conversion of `price` (written with "≈").
+   */
+  price_eur: number | null;
+  compare_price_eur: number | null;
+  price_usd: number | null;
+  compare_price_usd: number | null;
   /** Up to three short selling points next to the title (icon + label). */
   highlights: PageItem[];
   /** Reassurance line under the hero (secure payment, instant access...). */
@@ -115,6 +123,10 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   price: null,
   compare_price: null,
   currency: "XOF",
+  price_eur: null,
+  compare_price_eur: null,
+  price_usd: null,
+  compare_price_usd: null,
   highlights: [],
   trust: [
     { icon: "lock", label: "Paiement sécurisé" },
@@ -227,6 +239,10 @@ function resolveProductPage(raw: unknown): ProductPageContent {
     price: amount(src["price"]),
     compare_price: amount(src["compare_price"]),
     currency,
+    price_eur: amount(src["price_eur"]),
+    compare_price_eur: amount(src["compare_price_eur"]),
+    price_usd: amount(src["price_usd"]),
+    compare_price_usd: amount(src["compare_price_usd"]),
     highlights: iconItems(src["highlights"], d.highlights, 3),
     trust: iconItems(src["trust"], d.trust, 4),
     secondary_label: text(src["secondary_label"], d.secondary_label, MAX.short),

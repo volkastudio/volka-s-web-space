@@ -16,7 +16,8 @@ import { SplitHeading } from "@/components/split-heading";
 import { useAdsConsent } from "@/lib/analytics/consent";
 import { trackPixel } from "@/lib/analytics/meta-pixel";
 import { track } from "@/lib/analytics/tracker";
-import { formatPrice, discountPercent } from "@/lib/sales/format-price";
+import { resolveShownPrice, type FixedPrices } from "@/lib/sales/display-currency";
+import { discountPercent } from "@/lib/sales/format-price";
 import {
   captureContact,
   getPublicProduct,
@@ -24,6 +25,7 @@ import {
   trackProductCta,
 } from "@/lib/sales/sales.functions";
 import type { DigitalProductWithRegions } from "@/lib/sales/sales.server";
+import { useVisitorCountry } from "@/lib/sales/visitor-country";
 
 const searchSchema = z.object({
   src: z.string().optional(),
@@ -67,6 +69,7 @@ function PriceBlock({
   price,
   compare,
   currency,
+  fixed,
   tone = "dark",
   size = "lg",
   className = "",
@@ -74,11 +77,15 @@ function PriceBlock({
   price: number;
   compare: number | null;
   currency: string;
+  fixed?: FixedPrices | undefined;
   tone?: "dark" | "light";
   size?: "lg" | "md" | "sm";
   className?: string;
 }) {
   const dark = tone === "dark";
+  // Europeans see euros, North Americans dollars (exact when typed in the editor, else approximate);
+  // everybody else the base currency.
+  const shown = resolveShownPrice({ price, compare, base: currency, country: useVisitorCountry(), fixed });
   return (
     <div className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
       <span
@@ -86,13 +93,22 @@ function PriceBlock({
           size === "lg" ? "text-4xl md:text-5xl" : size === "md" ? "text-3xl" : "text-2xl"
         } ${dark ? "text-paper" : "text-forest-black"}`}
       >
-        {formatPrice(price, currency)}
+        {shown.price}
       </span>
-      {compare !== null && compare > price && (
+      {shown.compare !== null && (
         <span
           className={`text-base line-through decoration-1 ${dark ? "text-paper/55" : "text-forest-black/50"}`}
         >
-          {formatPrice(compare, currency)}
+          {shown.compare}
+        </span>
+      )}
+      {shown.approximate && size !== "sm" && (
+        <span
+          className={`basis-full text-xs ${dark ? "text-paper/60" : "text-forest-black/55"} ${
+            className.includes("justify-center") ? "text-center" : ""
+          }`}
+        >
+          Prix indicatif, converti au moment du paiement.
         </span>
       )}
     </div>
@@ -289,6 +305,11 @@ function ProductPage() {
       ? page.payment_note
       : "";
   const pct = page.price !== null ? discountPercent(page.price, page.compare_price) : null;
+  // Exact prices for Europe and North America, typed in the editor (empty = approximate conversion).
+  const fixedPrices: FixedPrices = {
+    EUR: { price: page.price_eur, compare: page.compare_price_eur },
+    USD: { price: page.price_usd, compare: page.compare_price_usd },
+  };
   const photoStyle = page.hero_style === "photo";
   const scene = page.scene_image || product.cover_image;
 
@@ -390,6 +411,7 @@ function ProductPage() {
                   price={page.price}
                   compare={page.compare_price}
                   currency={page.currency}
+                  fixed={fixedPrices}
                   size="md"
                   className="justify-center"
                 />
@@ -484,6 +506,7 @@ function ProductPage() {
                       price={page.price}
                       compare={page.compare_price}
                       currency={page.currency}
+                      fixed={fixedPrices}
                       tone="light"
                       size="md"
                       className="mt-4 justify-center"
@@ -641,6 +664,7 @@ function ProductPage() {
                   price={page.price}
                   compare={page.compare_price}
                   currency={page.currency}
+                  fixed={fixedPrices}
                   tone="light"
                   size="sm"
                 />

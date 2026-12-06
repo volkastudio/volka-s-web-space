@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "motion/react";
 import * as React from "react";
 
 import {
@@ -6,38 +5,26 @@ import {
   paymentMethodsFor,
   type PaymentMethod,
 } from "@/lib/sales/payment-methods";
+import { useVisitorCountry } from "@/lib/sales/visitor-country";
 
 // How many times the row is repeated in the moving banner. The row slides by exactly one copy, so the
 // loop has no jump.
 const COPIES = 4;
 // Seconds the banner takes to move past one method (about 30 px per second).
 const SECONDS_PER_METHOD = 2.2;
-// A short row does not need to move.
-const CAROUSEL_FROM = 7;
+// A very short row does not need to move.
+const CAROUSEL_FROM = 5;
 
-// The visitor's country, asked once per page load from /api/c (nothing is stored).
-let countryRequest: Promise<string | null> | null = null;
-function requestCountry(): Promise<string | null> {
-  countryRequest ??= fetch("/api/c", { cache: "no-store" })
-    .then((res) => (res.ok ? (res.json() as Promise<{ country?: unknown }>) : { country: null }))
-    .then((json) => (typeof json.country === "string" ? json.country : null))
-    .catch(() => null);
-  return countryRequest;
-}
-
-function useVisitorCountry(): string | null {
-  const [country, setCountry] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    let alive = true;
-    void requestCountry().then((value) => {
-      if (alive) setCountry(value);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return country;
-}
+// Plain CSS animation (no script needed, so it also runs before hydration). It slides by exactly one
+// copy of the row, so the loop has no jump. It pauses while the visitor hovers, touches or focuses it.
+// It is a slow strip of logos, so it keeps moving even when the system asks for reduced motion.
+const MARQUEE_CSS = `
+@keyframes volka-pay-marquee { from { transform: translate3d(0,0,0); } to { transform: translate3d(-25%,0,0); } }
+.volka-pay-track { animation: volka-pay-marquee var(--volka-pay-duration, 40s) linear infinite; will-change: transform; }
+.volka-pay-wrap:hover .volka-pay-track,
+.volka-pay-wrap:active .volka-pay-track,
+.volka-pay-wrap:focus-within .volka-pay-track { animation-play-state: paused; }
+`;
 
 function Chip({
   method,
@@ -72,7 +59,6 @@ function Chip({
  * like a carousel, a short one stays still.
  */
 export function PaymentMethodsBanner({ className = "" }: { className?: string }) {
-  const reduce = useReducedMotion();
   const country = useVisitorCountry();
   const [missing, setMissing] = React.useState<ReadonlySet<string>>(new Set());
 
@@ -83,7 +69,7 @@ export function PaymentMethodsBanner({ className = "" }: { className?: string })
   const methods = paymentMethodsFor(country).filter((m) => !missing.has(m.id));
   if (methods.length === 0) return null;
 
-  const moving = methods.length >= CAROUSEL_FROM && !reduce;
+  const moving = methods.length >= CAROUSEL_FROM;
   const listKey = methods.map((m) => m.id).join(",");
 
   return (
@@ -95,17 +81,13 @@ export function PaymentMethodsBanner({ className = "" }: { className?: string })
         <div
           role="group"
           aria-label="Moyens de paiement acceptés"
-          className="relative overflow-hidden [-webkit-mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)] [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)]"
+          className="volka-pay-wrap relative overflow-hidden [-webkit-mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)] [mask-image:linear-gradient(to_right,transparent,black_7%,black_93%,transparent)]"
         >
-          <motion.ul
+          <style>{MARQUEE_CSS}</style>
+          <ul
             key={listKey}
-            className="flex w-max gap-2.5 pr-2.5"
-            animate={{ x: ["0%", `-${100 / COPIES}%`] }}
-            transition={{
-              duration: methods.length * SECONDS_PER_METHOD,
-              ease: "linear",
-              repeat: Infinity,
-            }}
+            className="volka-pay-track flex w-max gap-2.5 pr-2.5"
+            style={{ "--volka-pay-duration": `${methods.length * SECONDS_PER_METHOD}s` } as React.CSSProperties}
           >
             {Array.from({ length: COPIES }).flatMap((_, copy) =>
               methods.map((method) => (
@@ -117,7 +99,7 @@ export function PaymentMethodsBanner({ className = "" }: { className?: string })
                 />
               )),
             )}
-          </motion.ul>
+          </ul>
         </div>
       ) : (
         <ul className="flex flex-wrap justify-center gap-2.5" aria-label="Moyens de paiement acceptés">

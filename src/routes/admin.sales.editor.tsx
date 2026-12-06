@@ -37,6 +37,7 @@ import {
   type CaptureMode,
 } from "@/lib/sales/sales-config";
 import { signUpload } from "@/lib/admin/cases.functions";
+import { suggestedAmount } from "@/lib/sales/display-currency";
 
 const searchSchema = z.object({
   id: z.string().uuid().optional(),
@@ -867,6 +868,76 @@ function AdminSalesEditorPage() {
               ))}
             </select>
           </Field>
+        </div>
+
+        <div className="space-y-3 rounded-md border border-pine/15 bg-soft-paper/60 p-4">
+          <div>
+            <p className="text-xs font-medium text-forest-black/80">Prix pour l'Europe et l'Amérique du Nord (facultatif)</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-forest-black/55">
+              Les visiteurs d'Europe voient des euros, ceux des États-Unis et du Canada des dollars. Écrivez ici le
+              montant exact que Chariow affiche à l'achat dans cette devise : la page l'affiche tel quel, sans « ≈ ».
+              Laissez vide pour une conversion automatique approximative (écrite avec « ≈ »). Le chiffre en gris est
+              la suggestion calculée.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Field label="Prix en EUR (€)">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={page.price_eur ?? ""}
+                onChange={(e) =>
+                  updatePage({ price_eur: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                placeholder={String(suggestedAmount(page.price, page.currency, "EUR") ?? "")}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Ancien prix EUR">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={page.compare_price_eur ?? ""}
+                onChange={(e) =>
+                  updatePage({ compare_price_eur: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                placeholder={String(suggestedAmount(page.compare_price, page.currency, "EUR") ?? "")}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Prix en USD ($)">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={page.price_usd ?? ""}
+                onChange={(e) =>
+                  updatePage({ price_usd: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                placeholder={String(suggestedAmount(page.price, page.currency, "USD") ?? "")}
+                className={fieldClass}
+              />
+            </Field>
+            <Field label="Ancien prix USD">
+              <Input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                value={page.compare_price_usd ?? ""}
+                onChange={(e) =>
+                  updatePage({ compare_price_usd: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                placeholder={String(suggestedAmount(page.compare_price, page.currency, "USD") ?? "")}
+                className={fieldClass}
+              />
+            </Field>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
