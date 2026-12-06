@@ -16,7 +16,6 @@ import { Route as StartRouteImport } from './routes/start'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
-import { Route as AdminAuditsRouteImport } from './routes/admin.audits'
 import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminInsightsRouteImport } from './routes/admin.insights'
 import { Route as AdminInstagramRouteImport } from './routes/admin.instagram'
@@ -39,6 +38,7 @@ import { Route as OffresSlugRouteImport } from './routes/offres.$slug'
 import { Route as SalesSlugRouteImport } from './routes/sales.$slug'
 import { Route as SalesUnsubscribeRouteImport } from './routes/sales.unsubscribe'
 import { Route as ToolsSlugRouteImport } from './routes/tools.$slug'
+import { Route as AdminAuditsIndexRouteImport } from './routes/admin.audits.index'
 import { Route as AdminAuditsWorkbenchRouteImport } from './routes/admin.audits.workbench'
 import { Route as AdminCasesIndexRouteImport } from './routes/admin.cases.index'
 import { Route as AdminCasesIdRouteImport } from './routes/admin.cases.$id'
@@ -85,11 +85,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminAuditsRoute = AdminAuditsRouteImport.update({
-  id: '/audits',
-  path: '/audits',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminHealthRoute = AdminHealthRouteImport.update({
@@ -202,10 +197,15 @@ const ToolsSlugRoute = ToolsSlugRouteImport.update({
   path: '/tools/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAuditsIndexRoute = AdminAuditsIndexRouteImport.update({
+  id: '/audits/',
+  path: '/audits/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminAuditsWorkbenchRoute = AdminAuditsWorkbenchRouteImport.update({
-  id: '/workbench',
-  path: '/workbench',
-  getParentRoute: () => AdminAuditsRoute,
+  id: '/audits/workbench',
+  path: '/audits/workbench',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminCasesIndexRoute = AdminCasesIndexRouteImport.update({
   id: '/cases/',
@@ -270,7 +270,6 @@ export interface FileRoutesByFullPath {
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
@@ -302,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
+  '/admin/audits/': typeof AdminAuditsIndexRoute
   '/admin/cases/': typeof AdminCasesIndexRoute
   '/admin/inquiries/': typeof AdminInquiriesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
@@ -313,7 +313,6 @@ export interface FileRoutesByTo {
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
@@ -345,6 +344,7 @@ export interface FileRoutesByTo {
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
+  '/admin/audits': typeof AdminAuditsIndexRoute
   '/admin/cases': typeof AdminCasesIndexRoute
   '/admin/inquiries': typeof AdminInquiriesIndexRoute
   '/admin/posts': typeof AdminPostsIndexRoute
@@ -358,7 +358,6 @@ export interface FileRoutesById {
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
   '/admin/appearance': typeof AdminAppearanceRoute
-  '/admin/audits': typeof AdminAuditsRouteWithChildren
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
   '/admin/instagram': typeof AdminInstagramRoute
@@ -390,6 +389,7 @@ export interface FileRoutesById {
   '/admin/sales/buyers': typeof AdminSalesBuyersRoute
   '/admin/sales/editor': typeof AdminSalesEditorRoute
   '/admin/sales/sequences': typeof AdminSalesSequencesRoute
+  '/admin/audits/': typeof AdminAuditsIndexRoute
   '/admin/cases/': typeof AdminCasesIndexRoute
   '/admin/inquiries/': typeof AdminInquiriesIndexRoute
   '/admin/posts/': typeof AdminPostsIndexRoute
@@ -404,7 +404,6 @@ export interface FileRouteTypes {
     | '/start'
     | '/studio'
     | '/admin/appearance'
-    | '/admin/audits'
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
@@ -436,6 +435,7 @@ export interface FileRouteTypes {
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
+    | '/admin/audits/'
     | '/admin/cases/'
     | '/admin/inquiries/'
     | '/admin/posts/'
@@ -447,7 +447,6 @@ export interface FileRouteTypes {
     | '/start'
     | '/studio'
     | '/admin/appearance'
-    | '/admin/audits'
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
@@ -479,6 +478,7 @@ export interface FileRouteTypes {
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
+    | '/admin/audits'
     | '/admin/cases'
     | '/admin/inquiries'
     | '/admin/posts'
@@ -491,7 +491,6 @@ export interface FileRouteTypes {
     | '/start'
     | '/studio'
     | '/admin/appearance'
-    | '/admin/audits'
     | '/admin/health'
     | '/admin/insights'
     | '/admin/instagram'
@@ -523,6 +522,7 @@ export interface FileRouteTypes {
     | '/admin/sales/buyers'
     | '/admin/sales/editor'
     | '/admin/sales/sequences'
+    | '/admin/audits/'
     | '/admin/cases/'
     | '/admin/inquiries/'
     | '/admin/posts/'
@@ -600,13 +600,6 @@ declare module '@tanstack/react-router' {
       path: '/appearance'
       fullPath: '/admin/appearance'
       preLoaderRoute: typeof AdminAppearanceRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/audits': {
-      id: '/admin/audits'
-      path: '/audits'
-      fullPath: '/admin/audits'
-      preLoaderRoute: typeof AdminAuditsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/health': {
@@ -763,12 +756,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/audits/': {
+      id: '/admin/audits/'
+      path: '/audits'
+      fullPath: '/admin/audits/'
+      preLoaderRoute: typeof AdminAuditsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/audits/workbench': {
       id: '/admin/audits/workbench'
-      path: '/workbench'
+      path: '/audits/workbench'
       fullPath: '/admin/audits/workbench'
       preLoaderRoute: typeof AdminAuditsWorkbenchRouteImport
-      parentRoute: typeof AdminAuditsRoute
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/cases/': {
       id: '/admin/cases/'
@@ -850,21 +850,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminAuditsRouteChildren {
-  AdminAuditsWorkbenchRoute: typeof AdminAuditsWorkbenchRoute
-}
-
-const AdminAuditsRouteChildren: AdminAuditsRouteChildren = {
-  AdminAuditsWorkbenchRoute: AdminAuditsWorkbenchRoute,
-}
-
-const AdminAuditsRouteWithChildren = AdminAuditsRoute._addFileChildren(
-  AdminAuditsRouteChildren,
-)
-
 interface AdminRouteRouteChildren {
   AdminAppearanceRoute: typeof AdminAppearanceRoute
-  AdminAuditsRoute: typeof AdminAuditsRouteWithChildren
   AdminHealthRoute: typeof AdminHealthRoute
   AdminInsightsRoute: typeof AdminInsightsRoute
   AdminInstagramRoute: typeof AdminInstagramRoute
@@ -874,6 +861,7 @@ interface AdminRouteRouteChildren {
   AdminMediaRoute: typeof AdminMediaRoute
   AdminSocialsRoute: typeof AdminSocialsRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminAuditsWorkbenchRoute: typeof AdminAuditsWorkbenchRoute
   AdminCasesIdRoute: typeof AdminCasesIdRoute
   AdminInquiriesIdRoute: typeof AdminInquiriesIdRoute
   AdminPostsIdRoute: typeof AdminPostsIdRoute
@@ -881,6 +869,7 @@ interface AdminRouteRouteChildren {
   AdminSalesBuyersRoute: typeof AdminSalesBuyersRoute
   AdminSalesEditorRoute: typeof AdminSalesEditorRoute
   AdminSalesSequencesRoute: typeof AdminSalesSequencesRoute
+  AdminAuditsIndexRoute: typeof AdminAuditsIndexRoute
   AdminCasesIndexRoute: typeof AdminCasesIndexRoute
   AdminInquiriesIndexRoute: typeof AdminInquiriesIndexRoute
   AdminPostsIndexRoute: typeof AdminPostsIndexRoute
@@ -889,7 +878,6 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAppearanceRoute: AdminAppearanceRoute,
-  AdminAuditsRoute: AdminAuditsRouteWithChildren,
   AdminHealthRoute: AdminHealthRoute,
   AdminInsightsRoute: AdminInsightsRoute,
   AdminInstagramRoute: AdminInstagramRoute,
@@ -899,6 +887,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMediaRoute: AdminMediaRoute,
   AdminSocialsRoute: AdminSocialsRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminAuditsWorkbenchRoute: AdminAuditsWorkbenchRoute,
   AdminCasesIdRoute: AdminCasesIdRoute,
   AdminInquiriesIdRoute: AdminInquiriesIdRoute,
   AdminPostsIdRoute: AdminPostsIdRoute,
@@ -906,6 +895,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminSalesBuyersRoute: AdminSalesBuyersRoute,
   AdminSalesEditorRoute: AdminSalesEditorRoute,
   AdminSalesSequencesRoute: AdminSalesSequencesRoute,
+  AdminAuditsIndexRoute: AdminAuditsIndexRoute,
   AdminCasesIndexRoute: AdminCasesIndexRoute,
   AdminInquiriesIndexRoute: AdminInquiriesIndexRoute,
   AdminPostsIndexRoute: AdminPostsIndexRoute,

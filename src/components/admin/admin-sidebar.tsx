@@ -107,10 +107,6 @@ export function AdminSidebar({
       to: "/admin/audits",
       icon: FileSearch,
       exact: false,
-      children: [
-        { label: "Demandes d'audit", to: "/admin/audits", exact: true },
-        { label: "Atelier d'analyse", to: "/admin/audits/workbench" },
-      ],
     },
     {
       label: "Outils",

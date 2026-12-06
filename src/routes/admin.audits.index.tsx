@@ -34,7 +34,7 @@ import {
 } from "@/lib/audit/audit.functions";
 import type { AuditStatus, AuditTrack, AuditCapacityStatus } from "@/lib/audit/audit.server";
 
-export const Route = createFileRoute("/admin/audits")({
+export const Route = createFileRoute("/admin/audits/")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
