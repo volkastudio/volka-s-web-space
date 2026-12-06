@@ -4,6 +4,7 @@ import * as React from "react";
 import { z } from "zod";
 
 import { CaptureDialog } from "@/components/product/capture-dialog";
+import { PaymentMethodsBanner } from "@/components/product/payment-methods-banner";
 import { ProductContents } from "@/components/product/product-contents";
 import { ProductCover } from "@/components/product/product-cover";
 import { PRODUCT_ICONS } from "@/components/product/product-icons";
@@ -281,6 +282,12 @@ function ProductPage() {
   const previews = page.previews;
   const hasContent = features.length > 0 || intro.length > 0 || previews.length > 0;
   const unavailable = !region;
+  // The banner replaces the old sentence "Mobile Money, carte bancaire...". A note typed by hand in the
+  // editor still shows under the banner; the old default sentence does not.
+  const customPaymentNote =
+    page.payment_note && !/^Mobile Money, carte bancaire/i.test(page.payment_note.trim())
+      ? page.payment_note
+      : "";
   const pct = page.price !== null ? discountPercent(page.price, page.compare_price) : null;
   const photoStyle = page.hero_style === "photo";
   const scene = page.scene_image || product.cover_image;
@@ -454,7 +461,7 @@ function ProductPage() {
                   aria-hidden="true"
                   className="absolute -right-3 inset-y-5 w-8 rounded-[1.5rem] bg-white/25 lg:-right-10 lg:w-16"
                 />
-                <div className="relative rounded-[1.75rem] bg-white px-5 pb-10 pt-5 text-forest-black shadow-[0_34px_60px_-30px_rgba(0,0,0,0.7)]">
+                <div className="relative rounded-[1.75rem] bg-white px-5 pb-10 pt-5 text-forest-black">
                   <div className="relative h-40 overflow-hidden rounded-[1.25rem] bg-white p-3 sm:h-56 lg:h-72 lg:p-5">
                     {product.cover_image ? (
                       <img
@@ -513,9 +520,9 @@ function ProductPage() {
       )}
 
       {/* ─── Reassurance band (same under both styles) ─── */}
-      {(page.trust.length > 0 || page.payment_note || page.guarantee) && (
+      {(page.trust.length > 0 || page.guarantee || !unavailable || customPaymentNote) && (
         <div className="border-b border-primary/10 bg-ivory px-5 py-5 sm:px-10">
-          <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 text-center">
+          <div className="mx-auto flex max-w-7xl flex-col items-center gap-3 text-center">
             {page.trust.length > 0 && (
               <ul className="flex flex-wrap justify-center gap-x-7 gap-y-2">
                 {page.trust.map((item) => {
@@ -533,9 +540,11 @@ function ProductPage() {
               </ul>
             )}
             {page.guarantee && <p className="text-sm text-foreground/80">{page.guarantee}</p>}
-            {page.payment_note && (
+            {/* Payment methods: shown for the visitor's country, moving like a carousel when the row is long */}
+            {!unavailable && <PaymentMethodsBanner className="w-full max-w-3xl" />}
+            {customPaymentNote && (
               <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
-                {page.payment_note}
+                {customPaymentNote}
               </p>
             )}
           </div>

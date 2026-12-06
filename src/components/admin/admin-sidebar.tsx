@@ -18,8 +18,30 @@ import {
   Instagram,
   Mail,
   Activity,
+  ChevronDown,
 } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
+
+interface NavChild {
+  label: string;
+  to: string;
+  /** Active only on this exact path (a trailing slash is ignored). */
+  exact?: boolean | undefined;
+  /** Other path prefixes that should also light this entry (e.g. the editor under "Pages produit"). */
+  also?: string[] | undefined;
+}
+
+interface NavItem {
+  label: string;
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact: boolean;
+  badge?: number | undefined;
+  /** Entries with sub-pages open like an accordion when clicked. */
+  children?: NavChild[] | undefined;
+}
+
+const stripSlash = (path: string) => path.replace(/\/+$/, "") || "/";
 
 interface AdminSidebarProps {
   unreadInquiriesCount?: number;
@@ -37,7 +59,7 @@ export function AdminSidebar({
   const { user, role, signOut } = useAdminAuth();
   const location = useLocation();
 
-  const navItems = [
+  const navItems: NavItem[] = [
     {
       label: "Tableau de bord",
       to: "/admin",
@@ -85,12 +107,27 @@ export function AdminSidebar({
       to: "/admin/audits",
       icon: FileSearch,
       exact: false,
+      children: [
+        { label: "Demandes d'audit", to: "/admin/audits", exact: true },
+        { label: "Atelier d'analyse", to: "/admin/audits/workbench" },
+      ],
     },
     {
       label: "Outils",
       to: "/admin/sales",
       icon: ShoppingBag,
       exact: false,
+      children: [
+        {
+          label: "Pages produit",
+          to: "/admin/sales/",
+          exact: true,
+          also: ["/admin/sales/editor"],
+        },
+        { label: "Statistiques", to: "/admin/sales/analytics" },
+        { label: "Acheteurs", to: "/admin/sales/buyers" },
+        { label: "Séquences email", to: "/admin/sales/sequences" },
+      ],
     },
     {
       label: "Médiathèque",
@@ -140,6 +177,29 @@ export function AdminSidebar({
     }
     return location.pathname.startsWith(to);
   };
+
+  const isChildActive = (child: NavChild) => {
+    const path = stripSlash(location.pathname);
+    if ((child.also ?? []).some((prefix) => path.startsWith(prefix))) return true;
+    return child.exact ? path === stripSlash(child.to) : path.startsWith(child.to);
+  };
+
+  // Sub-menus: open while you are inside them, and toggled by a click on their title.
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({});
+  React.useEffect(() => {
+    setOpenGroups((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const item of navItems) {
+        if (item.children && isActive(item.to, item.exact) && !next[item.to]) {
+          next[item.to] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const navContent = (
     <div className="flex h-full flex-col bg-primary text-primary-foreground">
@@ -201,6 +261,64 @@ export function AdminSidebar({
         {navItems.map((item) => {
           const active = isActive(item.to, item.exact);
           const Icon = item.icon;
+
+          if (item.children) {
+            const open = openGroups[item.to] ?? false;
+            const panelId = `nav-group-${item.to.replace(/[^a-z0-9]+/gi, "-")}`;
+            return (
+              <div key={item.to}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => setOpenGroups((prev) => ({ ...prev, [item.to]: !open }))}
+                  className={`flex min-h-12 w-full items-center justify-between rounded-sm px-3.5 py-2.5 text-left text-xs font-medium uppercase tracking-[0.14em] transition-all duration-200 active:scale-[0.99] ${
+                    active
+                      ? "bg-primary-foreground/10 text-gold"
+                      : "text-primary-foreground/75 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon
+                      className={`size-4 shrink-0 ${active ? "text-gold" : "text-primary-foreground/60"}`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-4 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {open && (
+                  <ul
+                    id={panelId}
+                    className="ml-[1.65rem] mt-1 space-y-0.5 border-l border-primary-foreground/15 pl-2.5"
+                  >
+                    {item.children.map((child) => {
+                      const childActive = isChildActive(child);
+                      return (
+                        <li key={child.to}>
+                          <Link
+                            to={child.to}
+                            onClick={() => onMobileOpenChange?.(false)}
+                            aria-current={childActive ? "page" : undefined}
+                            className={`flex min-h-11 items-center rounded-sm px-3 text-[13px] transition-colors ${
+                              childActive
+                                ? "bg-primary-foreground/15 font-semibold text-gold"
+                                : "text-primary-foreground/75 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                            }`}
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          }
+
           return (
             <Link
               key={item.to}

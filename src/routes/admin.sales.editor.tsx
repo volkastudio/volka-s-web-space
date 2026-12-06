@@ -702,7 +702,7 @@ function AdminSalesEditorPage() {
                 elegant cream serif, deep forest green cover with one small gold detail, shown in a slight
                 three-quarter angle, the whole object fully visible and never cropped. The object is small in the
                 frame: it fills only about 40% of the image width, centered, with a large empty white margin on all
-                four sides. Soft contact shadow directly under it. Pure white #FFFFFF seamless background, no
+                four sides. No shadow of any kind, no reflection, nothing under or behind it. Pure white #FFFFFF seamless background, no
                 gradient, no floor line, no props. Clean studio lighting, photorealistic. Landscape 3:2 format. No
                 people, no hands, no extra text.
               </p>

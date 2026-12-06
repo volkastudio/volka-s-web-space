@@ -246,9 +246,9 @@ function AdminInquiryDetailPage() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:mt-8 lg:gap-8 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:mt-8 lg:gap-8 lg:grid-cols-3">
         {/* Left 2 Cols: The Brief */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Section: Ambition & Vision */}
           <div className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
@@ -352,7 +352,7 @@ function AdminInquiryDetailPage() {
         </div>
 
         {/* Right 1 Col: Client Contact & Triage Status */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Triage Status Card */}
           <div className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">

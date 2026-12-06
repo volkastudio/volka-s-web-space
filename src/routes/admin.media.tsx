@@ -11,12 +11,14 @@ import {
   AlertTriangle,
   ExternalLink,
   Search,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signUpload } from "@/lib/admin/cases.functions";
 import {
   listMediaFiles,
   deleteMediaFile,
+  renameMediaFile,
   type MediaFileItem,
 } from "@/lib/admin/media.functions";
 
@@ -49,6 +51,33 @@ function AdminMediaPage() {
   const [dragOver, setDragOver] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Renaming only changes the name shown here. The file keeps its path, so its URL never changes
+  // and nothing that uses it (cases, posts, product pages) can break.
+  const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState("");
+  const [savingRename, setSavingRename] = React.useState(false);
+  const [renameError, setRenameError] = React.useState<string | null>(null);
+
+  const startRename = (file: MediaFileItem) => {
+    setEditingId(file.id);
+    setDraft(file.label ?? file.name.split("/").pop() ?? file.name);
+    setRenameError(null);
+  };
+
+  const saveRename = async (file: MediaFileItem) => {
+    setSavingRename(true);
+    setRenameError(null);
+    try {
+      const res = await renameMediaFile({ data: { path: file.name, label: draft } });
+      setFiles((prev) => prev.map((f) => (f.id === file.id ? { ...f, label: res.label } : f)));
+      setEditingId(null);
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : "Renommage impossible.");
+    } finally {
+      setSavingRename(false);
+    }
+  };
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -112,9 +141,11 @@ function AdminMediaPage() {
     ct.startsWith("video/") ||
     /\.(mp4|webm|mov|m4v)($|\?)/i.test(name);
 
-  const filteredFiles = files.filter((f) =>
-    searchQuery.trim() ? f.name.toLowerCase().includes(searchQuery.toLowerCase().trim()) : true,
-  );
+  const filteredFiles = files.filter((f) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return f.name.toLowerCase().includes(q) || (f.label ?? "").toLowerCase().includes(q);
+  });
 
   return (
     <div className="space-y-6 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
@@ -124,7 +155,8 @@ function AdminMediaPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-light text-forest-black">Médiathèque</h1>
           <p className="text-xs sm:text-sm text-forest-black/70 mt-0.5">
             Fichiers stockés dans le bucket Supabase{" "}
-            <code className="text-xs bg-pine/10 px-1 rounded">media</code>.
+            <code className="text-xs bg-pine/10 px-1 rounded">media</code>. Vous pouvez les renommer : seul le
+            nom affiché ici change, le lien du fichier reste le même, donc rien ne casse.
           </p>
         </div>
         <Button
@@ -192,8 +224,9 @@ function AdminMediaPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filtrer par nom de fichier..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-warm-ivory border border-pine/20 rounded focus:border-pine focus:outline-none"
+            placeholder="Filtrer par nom..."
+            aria-label="Filtrer les fichiers"
+            className="h-11 w-full rounded border border-pine/20 bg-warm-ivory pl-8 pr-3 text-xs focus:border-pine focus:outline-none sm:h-9"
           />
         </div>
         <div className="text-xs text-forest-black/60 font-mono">
@@ -262,6 +295,17 @@ function AdminMediaPage() {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      startRename(file);
+                    }}
+                    className="p-2 bg-warm-ivory rounded-md shadow text-forest-black hover:bg-pine hover:text-paper transition-colors"
+                    title="Renommer"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
                       handleDelete(file);
                     }}
                     disabled={deleting === file.id}
@@ -279,56 +323,112 @@ function AdminMediaPage() {
 
               {/* File info + Mobile Action Bar */}
               <div className="p-2 border-t border-pine/10 bg-warm-ivory space-y-1.5">
-                <div>
-                  <p
-                    className="text-[11px] font-mono text-forest-black/80 truncate leading-tight"
-                    title={file.name}
+                {editingId === file.id ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void saveRename(file);
+                    }}
+                    className="space-y-1.5"
                   >
-                    {file.name}
-                  </p>
-                  <p className="text-[10px] text-forest-black/40 mt-0.5">{formatBytes(file.size)}</p>
-                </div>
+                    <input
+                      type="text"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      maxLength={120}
+                      // eslint-disable-next-line jsx-a11y/no-autofocus
+                      autoFocus
+                      aria-label="Nouveau nom"
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setEditingId(null);
+                      }}
+                      className="h-10 w-full rounded border border-pine/30 bg-paper px-2 text-base focus:border-pine focus:outline-none sm:h-8 sm:text-xs"
+                    />
+                    <div className="flex gap-1.5">
+                      <button
+                        type="submit"
+                        disabled={savingRename}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded bg-pine px-2 text-[11px] font-medium text-paper disabled:opacity-60 sm:min-h-8"
+                      >
+                        {savingRename ? <Loader2 className="size-3 animate-spin" /> : "Enregistrer"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        disabled={savingRename}
+                        className="inline-flex min-h-10 items-center justify-center rounded bg-soft-paper/80 px-2.5 text-[11px] font-medium text-forest-black sm:min-h-8"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                    <p className="text-[10px] leading-snug text-forest-black/50">
+                      Le lien du fichier ne change pas. Vide = nom d'origine.
+                    </p>
+                    {renameError && <p className="text-[10px] text-terracotta">{renameError}</p>}
+                  </form>
+                ) : (
+                  <div>
+                    <p
+                      className={`truncate leading-tight text-forest-black/80 ${
+                        file.label ? "text-xs font-medium" : "font-mono text-[11px]"
+                      }`}
+                      title={file.label ? `${file.label} (${file.name})` : file.name}
+                    >
+                      {file.label ?? file.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] text-forest-black/40">
+                      {file.label ? `${file.name.split("/").pop()} · ` : ""}
+                      {formatBytes(file.size)}
+                    </p>
+                  </div>
+                )}
 
                 {/* Mobile action buttons (always visible on phones) */}
-                <div className="flex sm:hidden items-center justify-between gap-1 pt-1 border-t border-pine/10">
+                <div className="grid grid-cols-4 gap-1 border-t border-pine/10 pt-1.5 sm:hidden">
                   <button
                     type="button"
                     onClick={() => copyUrl(file.id, file.publicUrl)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 min-h-[32px] rounded bg-soft-paper/80 text-[10px] font-medium text-forest-black active:scale-95 px-1.5"
+                    className="inline-flex min-h-10 items-center justify-center rounded bg-soft-paper/80 text-forest-black active:scale-95"
                     title="Copier l'URL"
+                    aria-label={copiedId === file.id ? "URL copiée" : "Copier l'URL"}
                   >
                     {copiedId === file.id ? (
-                      <>
-                        <Check className="size-3 text-mint" />
-                        <span>Copié</span>
-                      </>
+                      <Check className="size-3.5 text-pine" />
                     ) : (
-                      <>
-                        <Copy className="size-3" />
-                        <span>Copier</span>
-                      </>
+                      <Copy className="size-3.5" />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startRename(file)}
+                    className="inline-flex min-h-10 items-center justify-center rounded bg-soft-paper/80 text-forest-black active:scale-95"
+                    title="Renommer"
+                    aria-label="Renommer"
+                  >
+                    <Pencil className="size-3.5" />
                   </button>
                   <a
                     href={file.publicUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center size-8 rounded bg-soft-paper/80 text-forest-black active:scale-95"
+                    className="inline-flex min-h-10 items-center justify-center rounded bg-soft-paper/80 text-forest-black active:scale-95"
                     title="Ouvrir"
+                    aria-label="Ouvrir"
                   >
-                    <ExternalLink className="size-3" />
+                    <ExternalLink className="size-3.5" />
                   </a>
                   <button
                     type="button"
                     onClick={() => handleDelete(file)}
                     disabled={deleting === file.id}
-                    className="inline-flex items-center justify-center size-8 rounded bg-destructive/10 text-destructive active:scale-95"
+                    className="inline-flex min-h-10 items-center justify-center rounded bg-destructive/10 text-destructive active:scale-95"
                     title="Supprimer"
+                    aria-label="Supprimer"
                   >
                     {deleting === file.id ? (
-                      <Loader2 className="size-3 animate-spin" />
+                      <Loader2 className="size-3.5 animate-spin" />
                     ) : (
-                      <Trash2 className="size-3" />
+                      <Trash2 className="size-3.5" />
                     )}
                   </button>
                 </div>

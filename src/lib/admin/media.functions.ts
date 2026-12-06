@@ -10,6 +10,27 @@ export interface MediaFileItem {
   size: number;
   contentType: string;
   publicUrl: string;
+  /** Display name chosen in the back office. Null = show the file name. The file itself is never renamed. */
+  label?: string | null;
+}
+
+interface LooseResult<T> {
+  data: T | null;
+  error: { message: string } | null;
+}
+
+// media_labels is created by migration 20261206110000_media_labels.sql and is not in the generated types.
+interface LooseLabelsTable {
+  select: (columns: string) => PromiseLike<LooseResult<{ path: string; label: string }[]>>;
+  upsert: (
+    row: { path: string; label: string; updated_at: string },
+    options: { onConflict: string },
+  ) => PromiseLike<{ error: { message: string } | null }>;
+  delete: () => { eq: (column: string, value: string) => PromiseLike<{ error: { message: string } | null }> };
+}
+
+function labelsTable(client: unknown): LooseLabelsTable {
+  return (client as { from: (table: string) => LooseLabelsTable }).from("media_labels");
 }
 
 export const listMediaFiles = createServerFn({ method: "GET" })
@@ -150,7 +171,57 @@ export const listMediaFiles = createServerFn({ method: "GET" })
 
     // Combine storage files + DB media files
     const allFiles = [...storageFiles, ...dbItems];
-    return allFiles;
+
+    // Display names. Not critical: without the table (migration not applied yet) files show their names.
+    const labels = new Map<string, string>();
+    try {
+      const { data } = await labelsTable(supabaseAdmin).select("path, label");
+      for (const row of data ?? []) labels.set(row.path, row.label);
+    } catch (labelErr) {
+      console.warn("[listMediaFiles] Failed to load media labels:", labelErr);
+    }
+
+    return allFiles.map((file) => ({ ...file, label: labels.get(file.name) ?? null }));
+  });
+
+/**
+ * Changes the name shown for a file. An empty name goes back to the file name. The file keeps its
+ * path and URL, so nothing that uses it can break.
+ */
+export const renameMediaFile = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
+  .validator((data: { path: string; label: string }) =>
+    z.object({ path: z.string().min(1).max(500), label: z.string().max(200) }).parse(data),
+  )
+  .handler(async ({ data, context }): Promise<{ label: string | null }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const label = data.label.trim().slice(0, 120);
+    const table = labelsTable(supabaseAdmin);
+
+    if (!label) {
+      const { error } = await table.delete().eq("path", data.path);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await table.upsert(
+        { path: data.path, label, updated_at: new Date().toISOString() },
+        { onConflict: "path" },
+      );
+      if (error) {
+        throw new Error(
+          /media_labels|relation|schema cache/i.test(error.message)
+            ? "Le renommage n'est pas encore activé : appliquez la migration 20261206110000_media_labels.sql."
+            : error.message,
+        );
+      }
+    }
+
+    await logAdminAction({
+      actorId: context.userId,
+      action: "media.rename",
+      entity: "storage.objects",
+      entityId: data.path,
+    });
+    return { label: label || null };
   });
 
 export const deleteMediaFile = createServerFn({ method: "POST" })
@@ -162,6 +233,12 @@ export const deleteMediaFile = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.storage.from("media").remove([data.path]);
     if (error) throw new Error(error.message);
+    // Drop its display name too (not critical if the table does not exist yet).
+    try {
+      await labelsTable(supabaseAdmin).delete().eq("path", data.path);
+    } catch {
+      /* ignore */
+    }
     await logAdminAction({
       actorId: context.userId,
       action: "media.delete",

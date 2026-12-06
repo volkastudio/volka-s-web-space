@@ -54,6 +54,12 @@ export default {
         return await handleAnalyticsIngest(request);
       }
 
+      // Visitor's country (for the payment methods banner of the product pages)
+      if (url.pathname === "/api/c" && request.method === "GET") {
+        const { handleVisitorCountry } = await import("./lib/geo.server");
+        return handleVisitorCountry(request);
+      }
+
       // Dynamic sitemap: includes every published journal article and case study
       if (url.pathname === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
         const { handleSitemap } = await import("./lib/sitemap.server");

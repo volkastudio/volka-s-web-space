@@ -581,7 +581,7 @@ function AdminInsightsPage() {
           </div>
 
           {/* Breakdown Grid: Top Pages & Top Sources */}
-          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-2">
             <div className={panel}>
               <h3 className={panelTitle}>Pages les plus consultées</h3>
               <div className="mt-2 divide-y divide-border/60 sm:mt-4">
@@ -656,7 +656,7 @@ function AdminInsightsPage() {
           </div>
 
           {/* Tertiary Breakdown: Countries, Devices, Languages */}
-          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
             {[
               {
                 title: "Pays détectés",
@@ -942,7 +942,7 @@ function AdminInsightsPage() {
           </div>
 
           {/* Pipeline & Inquiry Distribution */}
-          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-2">
             <div className={panel}>
               <h4 className={panelTitle}>Prospects reçus par offre</h4>
               <div className="mt-4 space-y-3">
@@ -1062,7 +1062,7 @@ function AdminInsightsPage() {
           </div>
 
           {/* Pipeline health and where prospects are based */}
-          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-2">
             <div className={panel}>
               <h4 className={panelTitle}>Pipeline et pertes</h4>
               {funnelData && (

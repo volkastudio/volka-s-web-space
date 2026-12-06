@@ -364,7 +364,7 @@ function AdminProductAnalyticsPage() {
             </div>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <section className="min-w-0 rounded-lg border border-pine/10 bg-warm-ivory p-4">
               <h2 className="mb-3 text-sm font-semibold text-forest-black">Parcours des visiteurs</h2>
               <Funnel data={data} />
@@ -375,7 +375,7 @@ function AdminProductAnalyticsPage() {
             </section>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <BreakdownTable
               title="D'où viennent les visiteurs"
               hint="Le tag « ?src= » de vos liens (Lien tagué) ou le site d'origine."

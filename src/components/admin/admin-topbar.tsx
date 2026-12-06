@@ -67,6 +67,7 @@ export function AdminTopBar({
     if (path.startsWith("/admin/sales")) {
       const parts = [{ label: "Outils", to: "/admin/sales" }];
       if (path.includes("/editor")) parts.push({ label: "Éditeur", to: path });
+      else if (path.includes("/analytics")) parts.push({ label: "Statistiques", to: path });
       else if (path.includes("/buyers")) parts.push({ label: "Acheteurs", to: path });
       else if (path.includes("/sequences")) parts.push({ label: "Séquences email", to: path });
       return parts;

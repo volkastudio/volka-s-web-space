@@ -173,12 +173,13 @@ function AdminDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 sm:gap-8 lg:grid-cols-3">
-        <div className="space-y-6 sm:space-y-8 lg:col-span-2">
+      {/* grid-cols-1 + min-w-0: without them a grid column grows to fit its widest text on a phone and the cards get cut off. */}
+      <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-2">
           {/* To handle today */}
           <section className="rounded-sm border border-border bg-card p-4 sm:p-6 shadow-xs" aria-label="À traiter">
-            <div className="flex items-center justify-between border-b border-border pb-3.5">
-              <div>
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+              <div className="min-w-0">
                 <h2 className="font-display text-xl font-medium">À traiter</h2>
                 <p className="text-xs text-muted-foreground">
                   Relances prévues et briefs en attente de réponse
@@ -186,7 +187,7 @@ function AdminDashboardPage() {
               </div>
               <Link
                 to="/admin/inquiries"
-                className="text-xs font-medium text-gold-ink hover:underline"
+                className="-my-2 inline-flex min-h-11 shrink-0 items-center text-xs font-medium text-gold-ink hover:underline"
               >
                 Voir tout
               </Link>
@@ -209,7 +210,7 @@ function AdminDashboardPage() {
                     key={item.id}
                     to="/admin/inquiries/$id"
                     params={{ id: item.id }}
-                    className="flex items-center justify-between gap-3 px-1.5 py-3.5 transition-colors hover:bg-muted/30"
+                    className="flex min-h-14 items-center gap-3 px-1.5 py-3.5 transition-colors hover:bg-muted/30"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
@@ -221,8 +222,17 @@ function AdminDashboardPage() {
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {offerLabel(item.offer)} · {STATUS_META[item.status].label}
                       </p>
+                      {/* Phones: the reason goes under the name instead of squeezing a third column */}
+                      <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px] sm:hidden">
+                        <span className={`font-semibold ${REASON[item.reason].className}`}>
+                          {REASON[item.reason].label}
+                        </span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {formatEUR(item.value)} · reçu {relTime(item.created_at)}
+                        </span>
+                      </p>
                     </div>
-                    <div className="shrink-0 text-right">
+                    <div className="hidden shrink-0 text-right sm:block">
                       <p className={`text-xs font-semibold ${REASON[item.reason].className}`}>
                         {REASON[item.reason].label}
                       </p>
@@ -239,8 +249,8 @@ function AdminDashboardPage() {
 
           {/* Funnel + volume */}
           <section className="rounded-sm border border-border bg-card p-4 sm:p-6 shadow-xs" aria-label="Pipeline">
-            <div className="flex items-center justify-between border-b border-border pb-3.5">
-              <div>
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3.5">
+              <div className="min-w-0">
                 <h2 className="font-display text-xl font-medium">Pipeline</h2>
                 <p className="text-xs text-muted-foreground">
                   {crm && crm.avgResponseHours !== null
@@ -249,14 +259,14 @@ function AdminDashboardPage() {
                 </p>
               </div>
               {crm && crm.counts.lost > 0 && (
-                <span className="text-xs text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {crm.counts.lost} perdu{crm.counts.lost > 1 ? "s" : ""}
                 </span>
               )}
             </div>
 
-            <div className="mt-5 grid gap-6 md:grid-cols-2">
-              <ul className="space-y-3" aria-label="Prospects par étape">
+            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
+              <ul className="min-w-0 space-y-3" aria-label="Prospects par étape">
                 {PIPELINE_STAGES.map((s) => {
                   const n = crm?.counts[s] ?? 0;
                   return (
@@ -276,7 +286,7 @@ function AdminDashboardPage() {
                 })}
               </ul>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-medium">Briefs reçus par semaine</p>
                 <div
                   className="mt-3 flex h-28 items-end gap-1.5"
@@ -313,12 +323,12 @@ function AdminDashboardPage() {
           {/* Audience */}
           <section className="rounded-sm border border-border bg-card p-4 sm:p-6 shadow-xs" aria-label="Audience">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3">
+              <div className="flex min-w-0 items-start sm:items-center gap-3">
                 <div className="flex size-10 items-center justify-center rounded-sm bg-pine/10 text-pine shrink-0">
                   <BarChart3 className="size-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
                       Audience & Lectures (7 derniers jours)
                     </span>
@@ -372,14 +382,17 @@ function AdminDashboardPage() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div className="rounded-sm border border-border bg-card p-4 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="size-4 text-gold-ink" />
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <BookOpen className="size-4 shrink-0 text-gold-ink" />
                 <h2 className="font-display text-lg font-medium">Top lectures Journal</h2>
               </div>
-              <Link to="/admin/insights" className="text-xs text-gold-ink hover:underline">
+              <Link
+                to="/admin/insights"
+                className="-my-2 inline-flex min-h-11 shrink-0 items-center text-xs text-gold-ink hover:underline"
+              >
                 Tout voir
               </Link>
             </div>
@@ -387,8 +400,8 @@ function AdminDashboardPage() {
               {topPosts.length > 0 ? (
                 topPosts.map((post) => (
                   <div key={post.entityId} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-forest-black truncate pr-2">{post.title}</span>
+                    <div className="flex justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate font-medium text-forest-black">{post.title}</span>
                       <span className="tabular-nums font-semibold text-gold-ink shrink-0">
                         {post.reads} lectures ({post.readRate}%)
                       </span>
@@ -475,12 +488,12 @@ function Tile({
   return (
     <Link
       to={to}
-      className="rounded-sm border border-border bg-card p-4 shadow-xs transition-colors hover:border-gold sm:p-5"
+      className="min-w-0 rounded-sm border border-border bg-card p-3.5 shadow-xs transition-colors hover:border-gold sm:p-5"
     >
-      <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+      <span className="text-[10px] font-medium uppercase leading-snug tracking-[0.16em] text-muted-foreground">
         {label}
       </span>
-      <span className="mt-2 block font-display text-3xl font-medium tabular-nums sm:text-4xl">
+      <span className="mt-2 block break-words font-display text-2xl font-medium tabular-nums sm:text-3xl lg:text-4xl">
         {value}
       </span>
       <span
