@@ -56,10 +56,12 @@ function money(revenue: Record<string, number>): string {
 
 function Card({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-pine/10 bg-warm-ivory p-4">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-forest-black/50">{label}</p>
-      <p className="mt-1 font-display text-3xl font-light text-forest-black">{value}</p>
-      {hint && <p className="mt-1 text-[11px] text-forest-black/55">{hint}</p>}
+    <div className="min-w-0 rounded-lg border border-pine/10 bg-warm-ivory p-3.5 sm:p-4">
+      <p className="text-[10px] font-medium uppercase leading-snug tracking-wider text-forest-black/50 sm:text-[11px]">
+        {label}
+      </p>
+      <p className="mt-1 font-display text-2xl font-light text-forest-black sm:text-3xl">{value}</p>
+      {hint && <p className="mt-1 text-[11px] leading-snug text-forest-black/55">{hint}</p>}
     </div>
   );
 }
@@ -81,11 +83,15 @@ function Funnel({ data }: { data: ProductAnalytics }) {
         const width = first > 0 ? Math.max(2, Math.min(100, (step.count / first) * 100)) : 0;
         return (
           <li key={step.label}>
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
+            <div className="mb-1 flex flex-col gap-0.5 text-xs sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
               <span className="font-medium text-forest-black">{step.label}</span>
               <span className="font-mono text-forest-black/70">
                 {step.count}
-                {i > 0 && <span className="ml-2 text-forest-black/45">{percent(step.count, previous)} de l'étape avant</span>}
+                {i > 0 && (
+                  <span className="ml-2 font-sans text-forest-black/45">
+                    {percent(step.count, previous)} de l'étape avant
+                  </span>
+                )}
               </span>
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-sm bg-pine/10">
@@ -114,12 +120,15 @@ function DailyChart({ data }: { data: ProductAnalytics }) {
   const barWidth = Math.max(2, step * 0.62);
   const y = (value: number) => height - (value / max) * (height - 12) - 2;
   const line = points.map((p, i) => `${(i * step + step / 2).toFixed(1)},${y(p.cta).toFixed(1)}`).join(" ");
+  const totalViews = points.reduce((sum, p) => sum + p.views, 0);
+  const totalClicks = points.reduce((sum, p) => sum + p.cta, 0);
 
   return (
     <figure>
       <svg
-        viewBox={`0 0 ${width} ${height + 18}`}
-        className="h-auto w-full"
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-36 w-full sm:h-auto"
+        preserveAspectRatio="none"
         role="img"
         aria-label={`Visites et clics sur acheter par jour, ${data.days} derniers jours`}
       >
@@ -135,20 +144,25 @@ function DailyChart({ data }: { data: ProductAnalytics }) {
             <title>{`${p.day} : ${p.views} visites, ${p.cta} clics`}</title>
           </rect>
         ))}
-        <polyline points={line} fill="none" strokeWidth="2" className="stroke-terracotta" />
-        <text x="0" y={height + 14} className="fill-forest-black/50 text-[10px]">
-          {points[0]?.day.slice(5)}
-        </text>
-        <text x={width} y={height + 14} textAnchor="end" className="fill-forest-black/50 text-[10px]">
-          {points[points.length - 1]?.day.slice(5)}
-        </text>
+        <polyline
+          points={line}
+          fill="none"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+          className="stroke-terracotta"
+        />
       </svg>
-      <figcaption className="mt-1 flex gap-4 text-[11px] text-forest-black/60">
+      {/* Dates as real HTML text so they stay readable on a phone (SVG text shrinks with the chart). */}
+      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-forest-black/55">
+        <span>{points[0]?.day.slice(5)}</span>
+        <span>{points[points.length - 1]?.day.slice(5)}</span>
+      </div>
+      <figcaption className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-forest-black/60">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2.5 bg-pine/35" /> Visites
+          <span className="inline-block size-2.5 bg-pine/35" /> {totalViews} visites
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-3 bg-terracotta" /> Clics sur acheter
+          <span className="inline-block h-0.5 w-3 bg-terracotta" /> {totalClicks} clics sur acheter
         </span>
       </figcaption>
     </figure>
@@ -173,7 +187,29 @@ function BreakdownTable({
     <section className="rounded-lg border border-pine/10 bg-warm-ivory p-4">
       <h3 className="text-sm font-semibold text-forest-black">{title}</h3>
       {hint && <p className="mt-0.5 text-[11px] text-forest-black/55">{hint}</p>}
-      <div className="mt-3 overflow-x-auto">
+      {/* Phones: one line per row with its figures underneath */}
+      <ul className="mt-3 divide-y divide-pine/10 md:hidden">
+        {rows.map((row) => (
+          <li key={row.key} className="py-2.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-sm font-medium text-forest-black">
+                {label ? label(row.key) : row.key}
+              </span>
+              {!clicksOnly && (
+                <span className="shrink-0 font-mono text-xs font-semibold text-forest-black">
+                  {percent(row.cta_clicks, row.views)}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-[11px] text-forest-black/60">
+              {clicksOnly
+                ? `${row.cta_clicks} clics`
+                : `${row.views} visites · ${row.visitors} visiteurs · ${row.cta_clicks} clics · ${row.outbound} paiements`}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 hidden overflow-x-auto md:block">
         <table className="w-full text-left text-xs">
           <thead className="text-[11px] uppercase tracking-wider text-forest-black/50">
             <tr>
@@ -258,12 +294,12 @@ function AdminProductAnalyticsPage() {
             Du premier regard à l'ouverture du paiement, par source, appareil et style de page.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <select
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             aria-label="Produit"
-            className="h-9 rounded-md border border-pine/20 bg-warm-ivory px-3 text-sm text-forest-black"
+            className="h-11 w-full rounded-md border border-pine/20 bg-warm-ivory px-3 text-sm text-forest-black sm:h-9 sm:w-auto"
           >
             <option value="">Tous les produits</option>
             {products.map((p) => (
@@ -272,14 +308,14 @@ function AdminProductAnalyticsPage() {
               </option>
             ))}
           </select>
-          <div className="inline-flex overflow-hidden rounded-md border border-pine/20" role="group" aria-label="Période">
+          <div className="flex w-full overflow-hidden rounded-md border border-pine/20 sm:inline-flex sm:w-auto" role="group" aria-label="Période">
             {PERIODS.map((value) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setDays(value)}
                 aria-pressed={days === value}
-                className={`px-3 py-2 text-xs font-medium ${
+                className={`min-h-11 flex-1 px-3 py-2 text-xs font-medium sm:min-h-0 sm:flex-none ${
                   days === value ? "bg-pine text-paper" : "bg-warm-ivory text-forest-black/70 hover:bg-pine/10"
                 }`}
               >
@@ -304,7 +340,7 @@ function AdminProductAnalyticsPage() {
 
       {data && t && (
         <div className={loading ? "space-y-6 opacity-60 transition-opacity" : "space-y-6 transition-opacity"}>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
             <Card label="Visiteurs" value={String(t.visitors)} hint={`${t.views} visites`} />
             <Card label="Engagés" value={percent(t.engaged, t.visitors)} hint="ont lu ou scrollé" />
             <Card label="Clic sur acheter" value={percent(t.cta_visitors, t.visitors)} hint={`${t.cta_visitors} visiteurs`} />
@@ -329,7 +365,7 @@ function AdminProductAnalyticsPage() {
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-pine/10 bg-warm-ivory p-4">
+            <section className="min-w-0 rounded-lg border border-pine/10 bg-warm-ivory p-4">
               <h2 className="mb-3 text-sm font-semibold text-forest-black">Parcours des visiteurs</h2>
               <Funnel data={data} />
             </section>

@@ -279,8 +279,7 @@ function ProductPage() {
   const intro = product.description.trim();
   const faq = product.faq.filter((item) => item.q && item.a);
   const previews = page.previews;
-  const hasContent =
-    features.length > 0 || intro.length > 0 || previews.length > 0 || page.details.length > 0;
+  const hasContent = features.length > 0 || intro.length > 0 || previews.length > 0;
   const unavailable = !region;
   const pct = page.price !== null ? discountPercent(page.price, page.compare_price) : null;
   const photoStyle = page.hero_style === "photo";
@@ -553,8 +552,6 @@ function ProductPage() {
               intro={intro}
               features={features}
               previews={previews}
-              details={page.details}
-              downloads={page.downloads}
             />
           </div>
         </section>

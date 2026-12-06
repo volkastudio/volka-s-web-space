@@ -3,21 +3,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   BarChart3,
   BookOpen,
-  Filter,
   TrendingUp,
   TrendingDown,
   Users,
   Eye,
-  Clock,
-  ArrowRight,
   Download,
   Shield,
   HelpCircle,
   Sparkles,
   Layers,
-  ArrowUpRight,
   CheckCircle2,
-  AlertCircle,
   RefreshCw,
 } from "lucide-react";
 
@@ -50,6 +45,218 @@ export const Route = createFileRoute("/admin/insights")({
 });
 
 type TabType = "traffic" | "content" | "funnel";
+
+// Same card everywhere: tighter on a phone, roomier from sm up.
+const panel = "rounded-sm border border-border bg-card p-4 shadow-xs sm:p-6";
+const panelTitle = "border-b border-border pb-3 font-display text-lg font-medium sm:text-xl";
+
+function TrendDelta({ percent }: { percent: number }) {
+  return (
+    <span
+      className={`inline-flex items-center text-xs font-semibold ${
+        percent >= 0 ? "text-pine" : "text-terracotta"
+      }`}
+    >
+      {percent >= 0 ? (
+        <TrendingUp className="mr-0.5 size-3" aria-hidden="true" />
+      ) : (
+        <TrendingDown className="mr-0.5 size-3" aria-hidden="true" />
+      )}
+      {percent > 0 ? "+" : ""}
+      {percent}%
+    </span>
+  );
+}
+
+function KpiCard({
+  label,
+  icon,
+  value,
+  suffix,
+  note,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  value: React.ReactNode;
+  suffix?: React.ReactNode;
+  note: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-sm border border-border bg-card p-4 shadow-xs sm:p-6">
+      <div className="flex items-start justify-between gap-2 text-[10px] uppercase leading-snug tracking-[0.12em] text-muted-foreground sm:text-xs sm:tracking-[0.14em]">
+        <span>{label}</span>
+        <span className="shrink-0">{icon}</span>
+      </div>
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-4">
+        <span className="font-display text-3xl font-medium tabular-nums text-forest-black sm:text-4xl">
+          {value}
+        </span>
+        {suffix}
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-muted-foreground sm:text-xs">{note}</p>
+    </div>
+  );
+}
+
+/**
+ * Daily bars. On a phone a long period (30 or 90 days) scrolls sideways instead of squeezing the bars,
+ * and a tap on a day shows its numbers above the chart (a hover tooltip does not exist on a phone).
+ */
+function TrendChart({ trend }: { trend: AnalyticsOverviewData["trend"] }) {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const [activeDate, setActiveDate] = React.useState<string | null>(null);
+  const count = trend.length;
+  const maxVal = Math.max(10, ...trend.map((t) => Math.max(t.views, t.reads)));
+  const active = trend.find((t) => t.date === activeDate) ?? trend[count - 1];
+  const labelEvery = count > 45 ? 7 : count > 20 ? 4 : count > 10 ? 2 : 1;
+
+  // Start on the latest days.
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [count]);
+
+  if (count === 0) {
+    return (
+      <div className="flex h-40 items-center justify-center text-xs text-muted-foreground">
+        Aucune donnée disponible pour cette période.
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {active && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-live="polite">
+          <span className="font-semibold tabular-nums text-forest-black">{active.date}</span>
+          <span className="inline-flex items-center gap-1.5 text-forest-black">
+            <span className="size-2.5 rounded-[2px] bg-pine" aria-hidden="true" />
+            {active.views} vues
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-forest-black">
+            <span className="size-2.5 rounded-[2px] bg-ochre" aria-hidden="true" />
+            {active.reads} lectures
+          </span>
+        </p>
+      )}
+      <div ref={scrollRef} className="no-scrollbar -mx-1 overflow-x-auto px-1">
+        <div
+          className="flex h-48 items-end gap-1 sm:h-52 sm:gap-2"
+          style={{ minWidth: count > 14 ? `${count * 22}px` : undefined }}
+        >
+          {trend.map((point, i) => {
+            const viewHeight = Math.max(4, Math.round((point.views / maxVal) * 100));
+            const readHeight = Math.max(2, Math.round((point.reads / maxVal) * 100));
+            const isActive = active?.date === point.date;
+            const showLabel = (count - 1 - i) % labelEvery === 0;
+            return (
+              <button
+                key={point.date}
+                type="button"
+                onClick={() => setActiveDate(point.date)}
+                onMouseEnter={() => setActiveDate(point.date)}
+                aria-label={`${point.date} : ${point.views} vues, ${point.reads} lectures`}
+                aria-pressed={isActive}
+                className={`flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-xs ${
+                  isActive ? "bg-muted/50" : ""
+                }`}
+              >
+                <span className="flex min-h-0 w-full flex-1 items-end justify-center gap-0.5">
+                  <span
+                    style={{ height: `${viewHeight}%` }}
+                    className="w-full max-w-[14px] rounded-t-[2px] bg-pine"
+                  />
+                  <span
+                    style={{ height: `${readHeight}%` }}
+                    className="w-full max-w-[14px] rounded-t-[2px] bg-ochre"
+                  />
+                </span>
+                <span className="mt-1.5 flex h-4 w-full justify-center overflow-visible whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
+                  {showLabel ? point.date.slice(5) : ""}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One horizontal bar with its label and figure (used for offers, channels, locations). */
+function BarRow({
+  label,
+  figure,
+  percent,
+  barClass,
+}: {
+  label: string;
+  figure: string;
+  percent: number;
+  barClass: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
+        <span className="min-w-0 truncate font-medium text-forest-black">{label}</span>
+        <span className="shrink-0 font-semibold tabular-nums text-forest-black">{figure}</span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted/50">
+        <div style={{ width: `${percent}%` }} className={`h-full rounded-full ${barClass}`} />
+      </div>
+    </div>
+  );
+}
+
+function FunnelSteps({
+  steps,
+  badgeClass,
+  barClass,
+  lastBarClass,
+}: {
+  steps: AnalyticsFunnelData["projectBriefFunnel"];
+  badgeClass: string;
+  barClass: string;
+  lastBarClass?: string;
+}) {
+  return (
+    <ol className="space-y-5">
+      {steps.map((step, idx) => (
+        <li key={step.stepKey} className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs">
+            <div className="flex min-w-0 flex-1 items-center gap-2 basis-40">
+              <span
+                className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${badgeClass}`}
+              >
+                {idx + 1}
+              </span>
+              <span className="font-medium text-forest-black">{step.stepLabel}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="font-semibold tabular-nums text-forest-black">{step.count}</span>
+              <span className="w-11 text-right text-[11px] tabular-nums text-muted-foreground">
+                {step.conversionFromFirstPercent}%
+              </span>
+              {step.dropOffPercent > 0 && (
+                <span className="rounded-full border border-terracotta/30 bg-terracotta/15 px-2 py-0.5 text-[10px] font-semibold text-terracotta">
+                  -{step.dropOffPercent}% abandon
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-sm bg-muted/40">
+            <div
+              style={{ width: `${Math.max(2, step.conversionFromFirstPercent)}%` }}
+              className={`h-full rounded-sm transition-all duration-500 ${
+                lastBarClass && idx === steps.length - 1 ? lastBarClass : barClass
+              }`}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function AdminInsightsPage() {
   const [activeTab, setActiveTab] = React.useState<TabType>("traffic");
@@ -163,37 +370,45 @@ function AdminInsightsPage() {
     downloadCsv(`volka-entonnoir-${periodDays}j.csv`, lines.join("\n"));
   };
 
+  const formatReadingTime = (seconds: number) =>
+    `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+
   return (
-    <div className="p-4 sm:p-6 md:p-10 lg:p-12 space-y-6 sm:space-y-8 max-w-7xl">
+    <div className="max-w-7xl space-y-6 p-4 sm:space-y-8 sm:p-6 md:p-10 lg:p-12">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-6 border-b border-border pb-6 sm:pb-8 md:flex-row md:items-end">
-        <div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:pb-8 md:flex-row md:items-end">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
               Mesure Première Partie · Sans Cookies (D16, D18)
             </span>
-            <span className="rounded-full bg-forest px-2.5 py-0.5 text-[10px] font-medium text-mint border border-mint/20">
+            <span className="rounded-full border border-mint/20 bg-forest px-2.5 py-0.5 text-[10px] font-medium text-mint">
               RGPD & Vie Privée Conforme
             </span>
           </div>
-          <h1 className="mt-2 font-display text-4xl font-light md:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-light sm:text-4xl md:text-5xl">
             Statistiques & Insights
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Visites réelles, lectures qualifiées d'articles et conversion de prospects sans traceur tiers ni bandeau intrusif.
           </p>
         </div>
 
         {/* Global Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Period selector */}
-          <div className="inline-flex rounded-sm border border-border bg-card p-1 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {/* Period selector: full width on a phone */}
+          <div
+            role="group"
+            aria-label="Période"
+            className="flex w-full rounded-sm border border-border bg-card p-1 text-xs sm:inline-flex sm:w-auto"
+          >
             {[7, 30, 90].map((d) => (
               <button
                 key={d}
                 type="button"
+                aria-pressed={periodDays === d}
                 onClick={() => setPeriodDays(d)}
-                className={`rounded-[2px] px-3 py-1.5 font-medium transition-colors ${
+                className={`min-h-10 flex-1 rounded-[2px] px-3 py-1.5 font-medium transition-colors sm:min-h-0 sm:flex-none ${
                   periodDays === d
                     ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -210,7 +425,7 @@ function AdminInsightsPage() {
             size="sm"
             onClick={handleRunMaintenance}
             disabled={maintenanceRunning}
-            className="text-xs gap-1.5"
+            className="min-h-11 flex-1 gap-1.5 text-xs sm:min-h-0 sm:flex-none"
             title="Consolide les agrégats d'hier et purge les événements bruts > 30 jours"
           >
             <RefreshCw className={`size-3.5 ${maintenanceRunning ? "animate-spin text-gold" : ""}`} />
@@ -221,7 +436,8 @@ function AdminInsightsPage() {
           <button
             type="button"
             onClick={handleToggleOptOut}
-            className={`inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-medium transition-all ${
+            aria-pressed={optedOut}
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-medium transition-all sm:min-h-0 sm:flex-none ${
               optedOut
                 ? "border-gold/50 bg-gold/10 text-forest-black"
                 : "border-border bg-card text-muted-foreground hover:border-foreground/30"
@@ -235,23 +451,27 @@ function AdminInsightsPage() {
 
       {/* Maintenance Notification */}
       {maintenanceResult && (
-        <div className="flex items-center gap-3 rounded-sm border border-mint/40 bg-mint/10 p-4 text-xs text-forest">
-          <CheckCircle2 className="size-4 shrink-0 text-pine" />
+        <div className="flex items-start gap-3 rounded-sm border border-mint/40 bg-mint/10 p-4 text-xs text-forest">
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-pine" />
           <span>{maintenanceResult}</span>
         </div>
       )}
 
       {/* Accuracy Warning / Disclaimer */}
       <div className="flex items-start gap-3 rounded-sm border border-border/70 bg-card/60 p-4 text-xs text-muted-foreground">
-        <HelpCircle className="size-4 shrink-0 text-gold mt-0.5" />
+        <HelpCircle className="mt-0.5 size-4 shrink-0 text-gold" />
         <p className="leading-relaxed">
-          <strong className="text-foreground font-medium">Borne inférieure et approximation :</strong> Les bloqueurs de scripts et navigateurs économiseurs de données masquent une partie des requêtes, le trafic WhatsApp arrive souvent sans référent direct, et l'empreinte anonyme quotidienne (D18) ne relie pas une même personne entre deux jours distincts. Ces indicateurs mesurent des tendances réelles et fiables plutôt que des unités individuelles.
+          <strong className="font-medium text-foreground">Borne inférieure et approximation :</strong> Les bloqueurs de scripts et navigateurs économiseurs de données masquent une partie des requêtes, le trafic WhatsApp arrive souvent sans référent direct, et l'empreinte anonyme quotidienne (D18) ne relie pas une même personne entre deux jours distincts. Ces indicateurs mesurent des tendances réelles et fiables plutôt que des unités individuelles.
         </p>
       </div>
 
       {/* Navigation Tabs */}
       <div className="border-b border-border">
-        <nav className="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar -mx-1 px-1">
+        <nav
+          role="tablist"
+          aria-label="Sections des statistiques"
+          className="no-scrollbar -mx-4 flex items-center gap-5 overflow-x-auto px-4 sm:-mx-1 sm:gap-8 sm:px-1"
+        >
           {[
             { id: "traffic", label: "Trafic & Audience", icon: BarChart3 },
             { id: "content", label: "Contenu & Lectures (D17)", icon: BookOpen },
@@ -263,8 +483,10 @@ function AdminInsightsPage() {
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex shrink-0 min-h-[44px] items-center gap-2 border-b-2 py-3 px-1 text-xs uppercase tracking-[0.14em] font-medium transition-colors ${
+                className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-3 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
@@ -280,131 +502,66 @@ function AdminInsightsPage() {
 
       {/* ─── TAB 1: TRAFIC ─── */}
       {activeTab === "traffic" && (
-        <div className="space-y-8">
-          {/* KPI Cards */}
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {/* KPI 1: Pageviews */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                <span>Visites (Pages Vues)</span>
-                <Eye className="size-4 text-forest" />
-              </div>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-medium tabular-nums text-forest-black">
-                  {loading ? "…" : overview?.current.views ?? 0}
-                </span>
-                {overview && (
-                  <span
-                    className={`inline-flex items-center text-xs font-semibold ${
-                      overview.growth.viewsPercent >= 0 ? "text-pine" : "text-terracotta"
-                    }`}
-                  >
-                    {overview.growth.viewsPercent >= 0 ? (
-                      <TrendingUp className="mr-0.5 size-3" />
-                    ) : (
-                      <TrendingDown className="mr-0.5 size-3" />
-                    )}
-                    {overview.growth.viewsPercent > 0 ? "+" : ""}
-                    {overview.growth.viewsPercent}%
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                vs {overview?.previous.views ?? 0} sur la période précédente
-              </p>
-            </div>
-
-            {/* KPI 2: Daily Visitors */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                <span>Visiteurs Quotidiens</span>
-                <Users className="size-4 text-gold" />
-              </div>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-medium tabular-nums text-forest-black">
-                  {loading ? "…" : overview?.current.visitors ?? 0}
-                </span>
-                {overview && (
-                  <span
-                    className={`inline-flex items-center text-xs font-semibold ${
-                      overview.growth.visitorsPercent >= 0 ? "text-pine" : "text-terracotta"
-                    }`}
-                  >
-                    {overview.growth.visitorsPercent >= 0 ? (
-                      <TrendingUp className="mr-0.5 size-3" />
-                    ) : (
-                      <TrendingDown className="mr-0.5 size-3" />
-                    )}
-                    {overview.growth.visitorsPercent > 0 ? "+" : ""}
-                    {overview.growth.visitorsPercent}%
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Empreinte anonyme quotidienne sha256 (D18)
-              </p>
-            </div>
-
-            {/* KPI 3: Reads & Read Rate */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                <span>Lectures Complètes</span>
-                <BookOpen className="size-4 text-ochre" />
-              </div>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-medium tabular-nums text-forest-black">
-                  {loading ? "…" : overview?.current.reads ?? 0}
-                </span>
+        <div className="space-y-6 sm:space-y-8">
+          {/* KPI Cards: two per row on a phone */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
+            <KpiCard
+              label="Visites (pages vues)"
+              icon={<Eye className="size-4 text-forest" />}
+              value={loading ? "…" : (overview?.current.views ?? 0)}
+              suffix={overview && <TrendDelta percent={overview.growth.viewsPercent} />}
+              note={`vs ${overview?.previous.views ?? 0} sur la période précédente`}
+            />
+            <KpiCard
+              label="Visiteurs quotidiens"
+              icon={<Users className="size-4 text-gold" />}
+              value={loading ? "…" : (overview?.current.visitors ?? 0)}
+              suffix={overview && <TrendDelta percent={overview.growth.visitorsPercent} />}
+              note="Empreinte anonyme quotidienne sha256 (D18)"
+            />
+            <KpiCard
+              label="Lectures complètes"
+              icon={<BookOpen className="size-4 text-ochre" />}
+              value={loading ? "…" : (overview?.current.reads ?? 0)}
+              suffix={
                 <span className="text-xs font-semibold text-ochre">
                   ({overview?.current.readRate ?? 0}% taux)
                 </span>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Article scrollé &gt;70% + temps qualifié (D17)
-              </p>
-            </div>
-
-            {/* KPI 4: Pages / Visit */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                <span>Pages / Visite</span>
-                <Sparkles className="size-4 text-forest" />
-              </div>
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="font-display text-4xl font-medium tabular-nums text-forest-black">
-                  {loading ? "…" : overview?.current.pagesPerVisit ?? 1}
-                </span>
-                <span className="text-xs text-muted-foreground">pages</span>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Profondeur de navigation moyenne
-              </p>
-            </div>
+              }
+              note="Article scrollé >70% + temps qualifié (D17)"
+            />
+            <KpiCard
+              label="Pages / visite"
+              icon={<Sparkles className="size-4 text-forest" />}
+              value={loading ? "…" : (overview?.current.pagesPerVisit ?? 1)}
+              suffix={<span className="text-xs text-muted-foreground">pages</span>}
+              note="Profondeur de navigation moyenne"
+            />
           </div>
 
-          {/* Daily Trend Chart (Colorblind-Safe) */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-            <div className="flex items-center justify-between border-b border-border pb-4">
+          {/* Daily Trend Chart */}
+          <div className={panel}>
+            <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div>
-                <h3 className="font-display text-xl font-medium">Évolution Quotidienne</h3>
+                <h3 className="font-display text-lg font-medium sm:text-xl">Évolution quotidienne</h3>
                 <p className="text-xs text-muted-foreground">
                   Visites totales et lectures qualifiées jour par jour
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="size-3 rounded-[2px] bg-pine" />
+                  <span className="size-3 rounded-[2px] bg-pine" aria-hidden="true" />
                   <span>Visites</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="size-3 rounded-[2px] bg-ochre" />
+                  <span className="size-3 rounded-[2px] bg-ochre" aria-hidden="true" />
                   <span>Lectures complètes</span>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleExportTrafficCsv}
-                  className="gap-1.5 text-xs ml-4"
+                  className="ml-auto min-h-11 gap-1.5 text-xs sm:ml-4 sm:min-h-0"
                 >
                   <Download className="size-3.5" />
                   <span>Export CSV</span>
@@ -412,85 +569,36 @@ function AdminInsightsPage() {
               </div>
             </div>
 
-            {/* Trend Chart Bars */}
-            <div className="mt-8">
-              {overview && overview.trend.length > 0 ? (
-                <div className="flex h-52 items-end gap-1.5 sm:gap-2 pt-6">
-                  {(() => {
-                    const maxVal = Math.max(
-                      10,
-                      ...overview.trend.map((t) => Math.max(t.views, t.reads)),
-                    );
-                    return overview.trend.map((point) => {
-                      const viewHeight = Math.max(4, Math.round((point.views / maxVal) * 100));
-                      const readHeight = Math.max(2, Math.round((point.reads / maxVal) * 100));
-                      const shortDate = point.date.slice(5);
-
-                      return (
-                        <div
-                          key={point.date}
-                          className="group relative flex flex-1 flex-col items-center justify-end h-full"
-                        >
-                          {/* Tooltip on hover */}
-                          <div className="pointer-events-none absolute bottom-full mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-forest-black px-2 py-1 text-[11px] text-paper shadow-md group-hover:block z-10 left-1/2">
-                            <p className="font-semibold">{point.date}</p>
-                            <p className="text-mint">{point.views} vues</p>
-                            <p className="text-gold">{point.reads} lectures</p>
-                          </div>
-
-                          <div className="w-full flex items-end justify-center gap-0.5 sm:gap-1 h-full">
-                            {/* View bar: Deep Pine */}
-                            <div
-                              style={{ height: `${viewHeight}%` }}
-                              className="w-full max-w-[14px] rounded-t-[2px] bg-pine transition-all group-hover:opacity-80"
-                            />
-                            {/* Read bar: Warm Ochre */}
-                            <div
-                              style={{ height: `${readHeight}%` }}
-                              className="w-full max-w-[14px] rounded-t-[2px] bg-ochre transition-all group-hover:opacity-80"
-                            />
-                          </div>
-
-                          <span className="mt-2 text-[10px] text-muted-foreground tabular-nums truncate max-w-full">
-                            {shortDate}
-                          </span>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
+            <div className="mt-5 sm:mt-8">
+              {overview ? (
+                <TrendChart trend={overview.trend} />
               ) : (
                 <div className="flex h-40 items-center justify-center text-xs text-muted-foreground">
-                  Aucune donnée disponible pour cette période.
+                  {loading ? "Chargement…" : "Aucune donnée disponible pour cette période."}
                 </div>
               )}
             </div>
           </div>
 
           {/* Breakdown Grid: Top Pages & Top Sources */}
-          <div className="grid gap-8 lg:grid-cols-2">
-            {/* Top Pages */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h3 className="font-display text-xl font-medium border-b border-border pb-3">
-                Pages les plus consultées
-              </h3>
-              <div className="mt-4 divide-y divide-border/60">
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+            <div className={panel}>
+              <h3 className={panelTitle}>Pages les plus consultées</h3>
+              <div className="mt-2 divide-y divide-border/60 sm:mt-4">
                 {overview && overview.topPages.length > 0 ? (
                   overview.topPages.map((page) => (
                     <div
                       key={page.path}
-                      className="flex items-center justify-between py-3 hover:bg-ivory/50 px-2 rounded-xs transition-colors"
+                      className="flex items-center justify-between gap-3 rounded-xs py-3 transition-colors hover:bg-ivory/50 sm:px-2"
                     >
-                      <div className="flex items-center gap-2 truncate pr-4">
-                        <span className="text-xs font-mono text-forest-black truncate">
-                          {page.path}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <span className="min-w-0 flex-1 truncate font-mono text-xs text-forest-black">
+                        {page.path}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-3">
                         <span className="text-xs font-semibold tabular-nums text-forest-black">
                           {page.views}
                         </span>
-                        <span className="text-[11px] text-muted-foreground w-10 text-right tabular-nums">
+                        <span className="w-10 text-right text-[11px] tabular-nums text-muted-foreground">
                           {page.percent}%
                         </span>
                       </div>
@@ -504,38 +612,35 @@ function AdminInsightsPage() {
               </div>
             </div>
 
-            {/* Top Sources & Referrers */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h3 className="font-display text-xl font-medium border-b border-border pb-3">
-                Canaux d'acquisition & Référents
-              </h3>
-              <div className="mt-4 divide-y divide-border/60">
+            <div className={panel}>
+              <h3 className={panelTitle}>Canaux d'acquisition & référents</h3>
+              <div className="mt-2 divide-y divide-border/60 sm:mt-4">
                 {overview && overview.topSources.length > 0 ? (
                   overview.topSources.map((s, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between py-3 hover:bg-ivory/50 px-2 rounded-xs transition-colors"
+                      className="flex items-center justify-between gap-3 rounded-xs py-3 transition-colors hover:bg-ivory/50 sm:px-2"
                     >
-                      <div>
-                        <p className="text-xs font-medium text-forest-black capitalize">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium capitalize text-forest-black">
                           {s.source}
                         </p>
                         {s.referrerHost && (
-                          <p className="text-[11px] text-muted-foreground font-mono">
+                          <p className="truncate font-mono text-[11px] text-muted-foreground">
                             {s.referrerHost}
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex shrink-0 items-center gap-3">
                         <div className="text-right">
                           <p className="text-xs font-semibold tabular-nums text-forest-black">
                             {s.views} vues
                           </p>
-                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                          <p className="text-[11px] tabular-nums text-muted-foreground">
                             {s.visitors} visiteurs
                           </p>
                         </div>
-                        <span className="text-[11px] text-muted-foreground w-10 text-right tabular-nums">
+                        <span className="w-10 text-right text-[11px] tabular-nums text-muted-foreground">
                           {s.percent}%
                         </span>
                       </div>
@@ -551,62 +656,69 @@ function AdminInsightsPage() {
           </div>
 
           {/* Tertiary Breakdown: Countries, Devices, Languages */}
-          <div className="grid gap-6 sm:grid-cols-3">
-            {/* Countries */}
-            <div className="rounded-sm border border-border bg-card p-5">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Pays Détectés
-              </span>
-              <div className="mt-4 space-y-2">
-                {overview?.countries.map((c) => (
-                  <div key={c.country} className="flex justify-between text-xs">
-                    <span className="font-medium text-forest-black">{c.country}</span>
-                    <span className="tabular-nums text-muted-foreground">{c.percent}%</span>
-                  </div>
-                ))}
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+            {[
+              {
+                title: "Pays détectés",
+                rows: (overview?.countries ?? []).map((c) => ({
+                  key: c.country,
+                  label: c.country,
+                  percent: c.percent,
+                })),
+              },
+              {
+                title: "Appareils",
+                rows: (overview?.devices ?? []).map((d) => ({
+                  key: d.deviceClass,
+                  label:
+                    d.deviceClass === "mobile"
+                      ? "Mobile"
+                      : d.deviceClass === "tablet"
+                        ? "Tablette"
+                        : "Ordinateur",
+                  percent: d.percent,
+                })),
+              },
+              {
+                title: "Langues (FR / EN)",
+                rows: (overview?.languages ?? []).map((l) => ({
+                  key: l.locale,
+                  label: l.locale,
+                  percent: l.percent,
+                })),
+              },
+            ].map((group) => (
+              <div key={group.title} className="rounded-sm border border-border bg-card p-4 sm:p-5">
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  {group.title}
+                </span>
+                <div className="mt-3 space-y-2 sm:mt-4">
+                  {group.rows.length > 0 ? (
+                    group.rows.map((row) => (
+                      <div key={row.key} className="flex justify-between gap-3 text-xs">
+                        <span className="min-w-0 truncate font-medium text-forest-black">
+                          {row.label}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {row.percent}%
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-muted-foreground">—</p>
+                  )}
+                </div>
               </div>
-            </div>
-
-            {/* Devices */}
-            <div className="rounded-sm border border-border bg-card p-5">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Appareils
-              </span>
-              <div className="mt-4 space-y-2">
-                {overview?.devices.map((d) => (
-                  <div key={d.deviceClass} className="flex justify-between text-xs">
-                    <span className="font-medium text-forest-black capitalize">
-                      {d.deviceClass === "mobile" ? "Mobile" : d.deviceClass === "tablet" ? "Tablette" : "Ordinateur"}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">{d.percent}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Languages */}
-            <div className="rounded-sm border border-border bg-card p-5">
-              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Langues (FR / EN)
-              </span>
-              <div className="mt-4 space-y-2">
-                {overview?.languages.map((l) => (
-                  <div key={l.locale} className="flex justify-between text-xs">
-                    <span className="font-medium text-forest-black">{l.locale}</span>
-                    <span className="tabular-nums text-muted-foreground">{l.percent}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       )}
 
       {/* ─── TAB 2: CONTENU & LECTURES (D17) ─── */}
       {activeTab === "content" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-            <div className="flex items-center gap-2">
+        <div className="space-y-5 sm:space-y-6">
+          <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Filtrer :
               </span>
@@ -614,11 +726,12 @@ function AdminInsightsPage() {
                 <button
                   key={filter}
                   type="button"
+                  aria-pressed={contentFilter === filter}
                   onClick={() => setContentFilter(filter)}
-                  className={`rounded-xs px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`min-h-11 rounded-xs px-3 text-xs font-medium transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 ${
                     contentFilter === filter
                       ? "bg-primary text-primary-foreground"
-                      : "bg-card text-muted-foreground hover:text-foreground"
+                      : "border border-border bg-card text-muted-foreground hover:text-foreground sm:border-transparent"
                   }`}
                 >
                   {filter === "all" ? "Tous" : filter === "post" ? "Journal" : "Études de cas"}
@@ -630,116 +743,162 @@ function AdminInsightsPage() {
               variant="outline"
               size="sm"
               onClick={handleExportContentCsv}
-              className="gap-1.5 text-xs"
+              className="min-h-11 w-full gap-1.5 text-xs sm:min-h-0 sm:w-auto"
             >
               <Download className="size-3.5" />
               <span>Exporter CSV Contenu</span>
             </Button>
           </div>
 
-          {/* Reading Rate Visualizer Table */}
-          <div className="rounded-sm border border-border bg-card shadow-xs overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-ivory/60 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                <tr>
-                  <th className="py-3 px-4 font-semibold">Titre / Sujet</th>
-                  <th className="py-3 px-4 text-right font-semibold">Vues</th>
-                  <th className="py-3 px-4 text-right font-semibold">Lecteurs</th>
-                  <th className="py-3 px-4 font-semibold min-w-[200px]">
-                    Taux de Lecture Complète (D17)
-                  </th>
-                  <th className="py-3 px-4 text-right font-semibold">Temps Moyen</th>
-                  <th className="py-3 px-4 text-right font-semibold">Clics CTA</th>
-                  <th className="py-3 px-4 text-right font-semibold">Source Top</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {contentRows.length > 0 ? (
-                  contentRows.map((row) => (
-                    <tr
-                      key={`${row.entityType}-${row.entityId}`}
-                      className="hover:bg-ivory/40 transition-colors"
-                    >
-                      <td className="py-3.5 px-4 font-medium text-forest-black max-w-xs">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`rounded-xs px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                              row.entityType === "post"
-                                ? "bg-mint/40 text-pine"
-                                : "bg-gold/20 text-ochre"
-                            }`}
-                          >
-                            {row.entityType === "post" ? "Journal" : "Cas"}
-                          </span>
-                          <span className="truncate">{row.title}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-right tabular-nums text-forest-black font-semibold">
-                        {row.views}
-                      </td>
-                      <td className="py-3.5 px-4 text-right tabular-nums text-muted-foreground">
-                        {row.visitors}
-                      </td>
+          {contentRows.length === 0 ? (
+            <div className="rounded-sm border border-border bg-card p-8 text-center text-xs text-muted-foreground shadow-xs">
+              Aucune donnée de lecture enregistrée pour la période sélectionnée.
+            </div>
+          ) : (
+            <>
+              {/* Phones: one card per piece of content */}
+              <ul className="space-y-3 md:hidden">
+                {contentRows.map((row) => (
+                  <li
+                    key={`${row.entityType}-${row.entityId}`}
+                    className="rounded-sm border border-border bg-card p-4 shadow-xs"
+                  >
+                    <div className="flex items-start gap-2">
+                      <span
+                        className={`mt-0.5 shrink-0 rounded-xs px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          row.entityType === "post" ? "bg-mint/40 text-pine" : "bg-gold/20 text-ochre"
+                        }`}
+                      >
+                        {row.entityType === "post" ? "Journal" : "Cas"}
+                      </span>
+                      <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-forest-black">
+                        {row.title}
+                      </p>
+                    </div>
+                    <div className="mt-3 space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold tabular-nums text-ochre">{row.reads} lectures</span>
+                        <span className="font-semibold tabular-nums text-forest-black">{row.readRate}%</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-mint/30">
+                        <div
+                          style={{ width: `${Math.min(100, row.readRate)}%` }}
+                          className="h-full rounded-full bg-ochre"
+                        />
+                      </div>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+                      <div>
+                        <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Vues</dt>
+                        <dd className="mt-0.5 text-sm font-semibold tabular-nums">{row.views}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Lecteurs</dt>
+                        <dd className="mt-0.5 text-sm font-semibold tabular-nums">{row.visitors}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Clics CTA</dt>
+                        <dd className="mt-0.5 text-sm font-semibold tabular-nums text-pine">{row.ctaClicks}</dd>
+                      </div>
+                    </dl>
+                    <p className="mt-3 flex justify-between gap-3 text-[11px] text-muted-foreground">
+                      <span>Temps moyen {formatReadingTime(row.avgReadingTimeSeconds)}</span>
+                      <span className="truncate capitalize">Source : {row.topSource}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
 
-                      {/* Reading Rate Visualizer: Horizontal Stacked Bar */}
-                      <td className="py-3.5 px-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-ochre tabular-nums">
-                              {row.reads} lectures
-                            </span>
-                            <span className="font-semibold tabular-nums text-forest-black">
-                              {row.readRate}%
-                            </span>
-                          </div>
-                          {/* Stacked bar: Mint background with Ochre fill */}
-                          <div className="h-2 w-full rounded-full bg-mint/30 overflow-hidden">
-                            <div
-                              style={{ width: `${Math.min(100, row.readRate)}%` }}
-                              className="h-full rounded-full bg-ochre transition-all duration-500"
-                            />
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right tabular-nums text-forest-black">
-                        {Math.floor(row.avgReadingTimeSeconds / 60)}m{" "}
-                        {row.avgReadingTimeSeconds % 60}s
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-pine">
-                        {row.ctaClicks}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right text-muted-foreground capitalize">
-                        {row.topSource}
-                      </td>
+              {/* Tablet and desktop: table */}
+              <div className="hidden overflow-x-auto rounded-sm border border-border bg-card shadow-xs md:block">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-border bg-ivory/60 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-semibold">Titre / Sujet</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Vues</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Lecteurs</th>
+                      <th scope="col" className="min-w-[200px] px-4 py-3 font-semibold">
+                        Taux de lecture complète (D17)
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Temps moyen</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Clics CTA</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Source top</th>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-muted-foreground">
-                      Aucune donnée de lecture enregistrée pour la période sélectionnée.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {contentRows.map((row) => (
+                      <tr
+                        key={`${row.entityType}-${row.entityId}`}
+                        className="transition-colors hover:bg-ivory/40"
+                      >
+                        <td className="max-w-xs px-4 py-3.5 font-medium text-forest-black">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-xs px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                                row.entityType === "post"
+                                  ? "bg-mint/40 text-pine"
+                                  : "bg-gold/20 text-ochre"
+                              }`}
+                            >
+                              {row.entityType === "post" ? "Journal" : "Cas"}
+                            </span>
+                            <span className="truncate">{row.title}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-forest-black">
+                          {row.views}
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums text-muted-foreground">
+                          {row.visitors}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="font-semibold tabular-nums text-ochre">
+                                {row.reads} lectures
+                              </span>
+                              <span className="font-semibold tabular-nums text-forest-black">
+                                {row.readRate}%
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-mint/30">
+                              <div
+                                style={{ width: `${Math.min(100, row.readRate)}%` }}
+                                className="h-full rounded-full bg-ochre transition-all duration-500"
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right tabular-nums text-forest-black">
+                          {formatReadingTime(row.avgReadingTimeSeconds)}
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-semibold tabular-nums text-pine">
+                          {row.ctaClicks}
+                        </td>
+                        <td className="px-4 py-3.5 text-right capitalize text-muted-foreground">
+                          {row.topSource}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* ─── TAB 3: ENTONNOIR & PROSPECTS (Phase 12b) ─── */}
+      {/* ─── TAB 3: ENTONNOIR & PROSPECTS ─── */}
       {activeTab === "funnel" && (
-        <div className="space-y-10">
+        <div className="space-y-6 sm:space-y-10">
           {/* Funnel 1: Project Brief (/start) */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-            <div className="flex items-center justify-between border-b border-border pb-4">
+          <div className={panel}>
+            <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div>
-                <h3 className="font-display text-xl font-medium">
-                  Entonnoir de Conversion — Brief Projet (/start)
+                <h3 className="font-display text-lg font-medium sm:text-xl">
+                  Entonnoir de conversion — Brief projet (/start)
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   {funnelData
                     ? `Sessions des ${funnelData.funnelWindowDays} derniers jours, de la découverte à l'envoi du brief. Les événements détaillés ne sont conservés que 30 jours.`
                     : "Parcours visiteur de la découverte jusqu'à l'envoi du brief"}
@@ -749,195 +908,152 @@ function AdminInsightsPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleExportFunnelCsv}
-                className="gap-1.5 text-xs"
+                className="min-h-11 w-full shrink-0 gap-1.5 text-xs sm:min-h-0 sm:w-auto"
               >
                 <Download className="size-3.5" />
-                <span>Export Funnel</span>
+                <span>Export funnel</span>
               </Button>
             </div>
 
-            {/* Visual Funnel Steps */}
-            <div className="mt-8 space-y-4">
-              {funnelData?.projectBriefFunnel.map((step, idx) => (
-                <div key={step.stepKey} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-5 items-center justify-center rounded-full bg-forest text-[10px] font-bold text-mint">
-                        {idx + 1}
-                      </span>
-                      <span className="font-medium text-forest-black">{step.stepLabel}</span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums text-forest-black">
-                        {step.count}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums w-12 text-right">
-                        {step.conversionFromFirstPercent}%
-                      </span>
-
-                      {/* Drop-off Callout in Terracotta pill */}
-                      {step.dropOffPercent > 0 && (
-                        <span className="rounded-full bg-terracotta/15 px-2 py-0.5 text-[10px] font-semibold text-terracotta border border-terracotta/30">
-                          -{step.dropOffPercent}% abandon
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Funnel Bar */}
-                  <div className="h-3 w-full rounded-sm bg-muted/40 overflow-hidden">
-                    <div
-                      style={{ width: `${Math.max(2, step.conversionFromFirstPercent)}%` }}
-                      className={`h-full rounded-sm transition-all duration-500 ${
-                        idx === 0
-                          ? "bg-pine"
-                          : idx === funnelData.projectBriefFunnel.length - 1
-                          ? "bg-gold"
-                          : "bg-pine/80"
-                      }`}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="mt-6 sm:mt-8">
+              {funnelData && (
+                <FunnelSteps
+                  steps={funnelData.projectBriefFunnel}
+                  badgeClass="bg-forest text-mint"
+                  barClass="bg-pine/80"
+                  lastBarClass="bg-gold"
+                />
+              )}
             </div>
           </div>
 
           {/* Funnel 2: Free Audit (/audit) */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-            <h3 className="font-display text-xl font-medium border-b border-border pb-3">
-              Entonnoir de Conversion — Audit Gratuit (/audit)
-            </h3>
-            <div className="mt-6 space-y-4">
-              {funnelData?.auditFunnel.map((step, idx) => (
-                <div key={step.stepKey} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-5 items-center justify-center rounded-full bg-mint text-[10px] font-bold text-forest-black">
-                        {idx + 1}
-                      </span>
-                      <span className="font-medium text-forest-black">{step.stepLabel}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold tabular-nums text-forest-black">
-                        {step.count}
-                      </span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums w-12 text-right">
-                        {step.conversionFromFirstPercent}%
-                      </span>
-                      {step.dropOffPercent > 0 && (
-                        <span className="rounded-full bg-terracotta/15 px-2 py-0.5 text-[10px] font-semibold text-terracotta border border-terracotta/30">
-                          -{step.dropOffPercent}% abandon
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="h-3 w-full rounded-sm bg-muted/40 overflow-hidden">
-                    <div
-                      style={{ width: `${Math.max(2, step.conversionFromFirstPercent)}%` }}
-                      className="h-full rounded-sm bg-mint transition-all duration-500"
-                    />
-                  </div>
-                </div>
-              ))}
+          <div className={panel}>
+            <h3 className={panelTitle}>Entonnoir de conversion — Audit gratuit (/audit)</h3>
+            <div className="mt-5 sm:mt-6">
+              {funnelData && (
+                <FunnelSteps
+                  steps={funnelData.auditFunnel}
+                  badgeClass="bg-mint text-forest-black"
+                  barClass="bg-mint"
+                />
+              )}
             </div>
           </div>
 
           {/* Pipeline & Inquiry Distribution */}
-          <div className="grid gap-8 lg:grid-cols-2">
-            {/* Prospects par Offre */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-                Prospects Reçus par Offre
-              </h4>
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+            <div className={panel}>
+              <h4 className={panelTitle}>Prospects reçus par offre</h4>
               <div className="mt-4 space-y-3">
                 {funnelData?.leadsByOffer.map((item) => (
-                  <div key={item.offer} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-forest-black">{item.offer}</span>
-                      <span className="tabular-nums font-semibold text-forest-black">
-                        {item.count} ({item.percentage}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
-                      <div
-                        style={{ width: `${item.percentage}%` }}
-                        className="h-full rounded-full bg-pine"
-                      />
-                    </div>
-                  </div>
+                  <BarRow
+                    key={item.offer}
+                    label={item.offer}
+                    figure={`${item.count} (${item.percentage}%)`}
+                    percent={item.percentage}
+                    barClass="bg-pine"
+                  />
                 ))}
               </div>
             </div>
 
-            {/* Prospects par Canal */}
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-                Prospects par canal d'origine
-              </h4>
+            <div className={panel}>
+              <h4 className={panelTitle}>Prospects par canal d'origine</h4>
               <div className="mt-4 space-y-3">
                 {funnelData?.leadsBySource.map((item) => (
-                  <div key={item.source} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-forest-black">{item.source}</span>
-                      <span className="tabular-nums font-semibold text-forest-black">
-                        {item.count} ({item.percentage}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
-                      <div
-                        style={{ width: `${item.percentage}%` }}
-                        className="h-full rounded-full bg-ochre"
-                      />
-                    </div>
-                  </div>
+                  <BarRow
+                    key={item.source}
+                    label={item.source}
+                    figure={`${item.count} (${item.percentage}%)`}
+                    percent={item.percentage}
+                    barClass="bg-ochre"
+                  />
                 ))}
               </div>
             </div>
           </div>
 
           {/* Which channels bring clients */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-            <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-              Quels canaux amènent des clients
-            </h4>
+          <div className={panel}>
+            <h4 className={panelTitle}>Quels canaux amènent des clients</h4>
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
               Canal d'origine enregistré sur chaque brief, avec le montant signé. « Non détecté »
               regroupe les visiteurs qui ont refusé la mesure et les briefs reçus avant ce suivi.
             </p>
             {funnelData && funnelData.sourcePerformance.length > 0 ? (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="py-2.5 pr-4 font-semibold">Canal</th>
-                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Briefs</th>
-                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Gagnés</th>
-                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Réussite</th>
-                      <th scope="col" className="py-2.5 px-3 text-right font-semibold">Signé</th>
-                      <th scope="col" className="py-2.5 pl-3 text-right font-semibold">En cours</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {funnelData.sourcePerformance.map((row) => (
-                      <tr key={row.source}>
-                        <td className="py-3 pr-4 font-medium text-forest-black">{row.source}</td>
-                        <td className="py-3 px-3 text-right tabular-nums">{row.leads}</td>
-                        <td className="py-3 px-3 text-right tabular-nums">{row.won}</td>
-                        <td className="py-3 px-3 text-right tabular-nums text-muted-foreground">
-                          {row.winRate === null ? "—" : `${row.winRate}%`}
-                        </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
+              <>
+                {/* Phones: one card per channel */}
+                <ul className="mt-4 space-y-3 md:hidden">
+                  {funnelData.sourcePerformance.map((row) => (
+                    <li key={row.source} className="rounded-sm border border-border p-3.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 truncate text-sm font-medium text-forest-black">
+                          {row.source}
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">
                           {formatEUR(row.wonValue)}
-                        </td>
-                        <td className="py-3 pl-3 text-right tabular-nums text-muted-foreground">
-                          {formatEUR(row.openValue)}
-                        </td>
+                        </span>
+                      </div>
+                      <dl className="mt-3 grid grid-cols-4 gap-2 text-center">
+                        <div>
+                          <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Briefs</dt>
+                          <dd className="mt-0.5 text-sm font-semibold tabular-nums">{row.leads}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Gagnés</dt>
+                          <dd className="mt-0.5 text-sm font-semibold tabular-nums">{row.won}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Réussite</dt>
+                          <dd className="mt-0.5 text-sm font-semibold tabular-nums">
+                            {row.winRate === null ? "—" : `${row.winRate}%`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">En cours</dt>
+                          <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-muted-foreground">
+                            {formatEUR(row.openValue)}
+                          </dd>
+                        </div>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-border text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <tr>
+                        <th scope="col" className="py-2.5 pr-4 font-semibold">Canal</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Briefs</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Gagnés</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Réussite</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Signé</th>
+                        <th scope="col" className="py-2.5 pl-3 text-right font-semibold">En cours</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {funnelData.sourcePerformance.map((row) => (
+                        <tr key={row.source}>
+                          <td className="py-3 pr-4 font-medium text-forest-black">{row.source}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{row.leads}</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{row.won}</td>
+                          <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
+                            {row.winRate === null ? "—" : `${row.winRate}%`}
+                          </td>
+                          <td className="px-3 py-3 text-right font-semibold tabular-nums">
+                            {formatEUR(row.wonValue)}
+                          </td>
+                          <td className="py-3 pl-3 text-right tabular-nums text-muted-foreground">
+                            {formatEUR(row.openValue)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <p className="py-6 text-center text-xs text-muted-foreground">
                 Aucun brief sur cette période.
@@ -946,11 +1062,9 @@ function AdminInsightsPage() {
           </div>
 
           {/* Pipeline health and where prospects are based */}
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-                Pipeline et pertes
-              </h4>
+          <div className="grid gap-6 sm:gap-8 lg:grid-cols-2">
+            <div className={panel}>
+              <h4 className={panelTitle}>Pipeline et pertes</h4>
               {funnelData && (
                 <div className="mt-4 space-y-4 text-xs">
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
@@ -963,13 +1077,13 @@ function AdminInsightsPage() {
                         ["Perdus", funnelData.pipelineConversion.lost],
                       ] as const
                     ).map(([label, n]) => (
-                      <div key={label} className="flex justify-between">
+                      <div key={label} className="flex justify-between gap-2">
                         <dt className="text-muted-foreground">{label}</dt>
                         <dd className="font-semibold tabular-nums">{n}</dd>
                       </div>
                     ))}
                   </dl>
-                  <p className="text-muted-foreground">
+                  <p className="leading-relaxed text-muted-foreground">
                     Brief → signature :{" "}
                     <span className="font-semibold text-foreground">
                       {funnelData.pipelineConversion.conversionRate}%
@@ -988,9 +1102,9 @@ function AdminInsightsPage() {
                     {funnelData.lossReasons.length > 0 ? (
                       <ul className="space-y-1.5">
                         {funnelData.lossReasons.map((r) => (
-                          <li key={r.reason} className="flex justify-between">
-                            <span className="text-muted-foreground">{r.reason}</span>
-                            <span className="font-semibold tabular-nums">{r.count}</span>
+                          <li key={r.reason} className="flex justify-between gap-3">
+                            <span className="min-w-0 text-muted-foreground">{r.reason}</span>
+                            <span className="shrink-0 font-semibold tabular-nums">{r.count}</span>
                           </li>
                         ))}
                       </ul>
@@ -1004,26 +1118,17 @@ function AdminInsightsPage() {
               )}
             </div>
 
-            <div className="rounded-sm border border-border bg-card p-6 shadow-xs">
-              <h4 className="font-display text-lg font-medium border-b border-border pb-3">
-                Prospects par localisation
-              </h4>
+            <div className={panel}>
+              <h4 className={panelTitle}>Prospects par localisation</h4>
               <div className="mt-4 space-y-3">
                 {funnelData?.leadsByLocation.map((item) => (
-                  <div key={item.location} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-forest-black">{item.location}</span>
-                      <span className="tabular-nums font-semibold text-forest-black">
-                        {item.count} ({item.percentage}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-muted/50 overflow-hidden">
-                      <div
-                        style={{ width: `${item.percentage}%` }}
-                        className="h-full rounded-full bg-forest"
-                      />
-                    </div>
-                  </div>
+                  <BarRow
+                    key={item.location}
+                    label={item.location}
+                    figure={`${item.count} (${item.percentage}%)`}
+                    percent={item.percentage}
+                    barClass="bg-forest"
+                  />
                 ))}
               </div>
             </div>
@@ -1033,4 +1138,3 @@ function AdminInsightsPage() {
     </div>
   );
 }
-

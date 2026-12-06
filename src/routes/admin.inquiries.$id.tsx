@@ -250,7 +250,7 @@ function AdminInquiryDetailPage() {
         {/* Left 2 Cols: The Brief */}
         <div className="space-y-6 lg:col-span-2">
           {/* Section: Ambition & Vision */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-4">
+          <div className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
               01 Ambition & Vision
             </h2>
@@ -276,17 +276,17 @@ function AdminInquiryDetailPage() {
           </div>
 
           {/* Section: Project Scope & Specs */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-4">
+          <div className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
               02 Cadre du projet
             </h2>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="col-span-2 sm:col-span-1">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
                   Offre
                 </span>
-                <p className="mt-1 font-display text-base font-medium">{inquiry.offer}</p>
+                <p className="mt-1 break-words font-display text-base font-medium">{inquiry.offer}</p>
               </div>
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -323,8 +323,8 @@ function AdminInquiryDetailPage() {
           </div>
 
           {/* Section: Internal Studio Notes */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-3">
-            <div className="flex items-center justify-between border-b border-border pb-3">
+          <div className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
               <h2 className="font-display text-lg font-medium">Notes internes</h2>
               <Button
                 type="button"
@@ -332,7 +332,7 @@ function AdminInquiryDetailPage() {
                 size="sm"
                 disabled={savingNotes}
                 onClick={handleSaveNotes}
-                className="text-xs uppercase tracking-wider"
+                className="min-h-11 text-xs uppercase tracking-wider sm:min-h-0"
               >
                 <Save className="size-3.5 mr-1" />
                 {savingNotes ? "Enregistrement…" : "Enregistrer"}
@@ -354,7 +354,7 @@ function AdminInquiryDetailPage() {
         {/* Right 1 Col: Client Contact & Triage Status */}
         <div className="space-y-6">
           {/* Triage Status Card */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-4">
+          <div className="space-y-4 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
               Suivi commercial
             </h2>
@@ -362,15 +362,15 @@ function AdminInquiryDetailPage() {
           </div>
 
           {/* Client Details Card */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-3">
+          <div className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
               Coordonnées
             </h2>
 
             <div className="space-y-3 text-xs">
               <div className="flex items-center gap-2 text-foreground">
-                <Mail className="size-4 text-muted-foreground" />
-                <a href={mailtoUrl} className="hover:text-gold hover:underline">
+                <Mail className="size-4 shrink-0 text-muted-foreground" />
+                <a href={mailtoUrl} className="min-w-0 break-all hover:text-gold hover:underline">
                   {inquiry.email}
                 </a>
               </div>
@@ -401,7 +401,7 @@ function AdminInquiryDetailPage() {
           </div>
 
           {/* Email Notification Status */}
-          <div className="rounded-sm border border-border bg-card p-6 shadow-sm space-y-3">
+          <div className="space-y-3 rounded-sm border border-border bg-card p-4 shadow-sm sm:p-6">
             <h2 className="font-display text-lg font-medium border-b border-border pb-3">
               Statut des Notifications
             </h2>
