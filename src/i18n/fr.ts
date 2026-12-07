@@ -311,11 +311,13 @@ export const fr: Translations = {
     ],
     cookiesTitle: "6. Cookies et mesure d'audience respectueuse",
     cookiesBody: [
-      "Notre plateforme est conçue selon des principes stricts de sobriété numérique et de respect de la vie privée. Aucun traceur publicitaire intrusif, cookie de reciblage ou cookie tiers commercial n'est utilisé sur ce site.",
+      "Notre plateforme est conçue selon des principes stricts de sobriété numérique et de respect de la vie privée. Aucun cookie de mesure ou de publicité n'est déposé sans votre accord préalable.",
       "Les seuls éléments stockés localement sont des données techniques strictement nécessaires au bon fonctionnement de la navigation (notamment la mémorisation de votre choix de langue FR/EN, de devise et un identifiant de session temporaire).",
       "Mesure d'audience première partie sans cookies : pour comprendre les dynamiques de consultation de nos articles et études de cas, nous utilisons notre propre infrastructure de télémétrie interne (/api/m). Chaque jour, une empreinte anonyme non réversible sha256(IP + user-agent + date + sel secret) est générée pour dénombrer les visites quotidiennes sans jamais stocker votre adresse IP brute.",
       "Les événements bruts de navigation sont automatiquement et définitivement supprimés après 30 jours (seuls des totaux agrégés sont conservés pour l'historique).",
-      "Nous respectons scrupuleusement les signaux de confidentialité de votre navigateur : les en-têtes Do Not Track (DNT) et Global Privacy Control (GPC) désactivent immédiatement toute collecte télémétrique.",
+      "Nous respectons scrupuleusement les signaux de confidentialité de votre navigateur : les en-têtes Do Not Track (DNT) et Global Privacy Control (GPC) désactivent immédiatement toute collecte de notre télémétrie interne.",
+      "Cookies de mesure et de publicité (soumis à votre accord) : si vous cliquez sur « Accepter » dans le bandeau, nous chargeons deux outils tiers. Le Pixel Meta (Meta Platforms Ireland Limited) mesure les visites de nos pages et les clics d'achat afin d'évaluer l'efficacité de nos annonces sur Facebook et Instagram. Microsoft Clarity (Microsoft Corporation) analyse de façon anonymisée l'utilisation des pages (clics, défilement, enregistrements de visites) afin d'améliorer le site. Ces outils peuvent déposer des cookies sur votre appareil et transmettre des données à leurs éditeurs, y compris en dehors de l'Union européenne.",
+      "Si vous cliquez sur « Refuser », ni le Pixel Meta ni Microsoft Clarity ne sont chargés, et le bandeau ne revient pas. Votre choix est conservé dans votre navigateur. Pour le modifier, effacez les données du site dans votre navigateur ou écrivez-nous à hello@volkastudio.com. Le paiement est effectué sur la plateforme Chariow, qui applique sa propre politique de confidentialité.",
     ],
     governingTitle: "7. Loi applicable & Juridiction",
     governingBody: [

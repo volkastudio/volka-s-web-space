@@ -311,11 +311,13 @@ export const en: Translations = {
     ],
     cookiesTitle: "6. Cookies and privacy-first audience measurement",
     cookiesBody: [
-      "This website is engineered according to strict principles of digital minimalism and data privacy. We do not use third-party advertising cookies, cross-site trackers, or commercial profiling tools.",
+      "This website is engineered according to strict principles of digital minimalism and data privacy. No measurement or advertising cookie is set without your prior consent.",
       "Only essential technical storage is utilized to ensure seamless browsing (such as remembering your language preference FR/EN, currency choice, and temporary session continuity).",
       "First-party cookieless analytics: to observe engagement on our articles and case studies, we operate our own private first-party telemetry (/api/m). Daily visits are counted via a non-reversible rotating hash sha256(IP + user-agent + date + secret salt). Your raw IP address is never stored.",
       "Raw event logs are automatically and permanently deleted after 30 days (only aggregate daily totals remain for long-term trends).",
-      "We strictly honour your browser privacy signals: sending Do Not Track (DNT) or Global Privacy Control (GPC) headers instantly prevents any telemetry collection.",
+      "We strictly honour your browser privacy signals: sending Do Not Track (DNT) or Global Privacy Control (GPC) headers instantly prevents any collection by our own first-party telemetry.",
+      "Measurement and advertising cookies (subject to your consent): if you click “Accept” in the banner, we load two third-party tools. The Meta Pixel (Meta Platforms Ireland Limited) measures visits to our pages and purchase clicks so we can assess how well our ads perform on Facebook and Instagram. Microsoft Clarity (Microsoft Corporation) analyses, in anonymised form, how pages are used (clicks, scrolling, visit recordings) so we can improve the site. These tools may set cookies on your device and send data to their providers, including outside the European Union.",
+      "If you click “Decline”, neither the Meta Pixel nor Microsoft Clarity is loaded, and the banner does not come back. Your choice is stored in your browser. To change it, clear the site's data in your browser or write to us at hello@volkastudio.com. Payment is made on the Chariow platform, which applies its own privacy policy.",
     ],
     governingTitle: "7. Governing Law & Jurisdiction",
     governingBody: [

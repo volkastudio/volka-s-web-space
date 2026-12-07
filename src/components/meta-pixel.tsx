@@ -11,31 +11,20 @@ type Locale = "fr" | "en";
 
 const COPY = {
   fr: {
+    text: "Nous utilisons des cookies pour mesurer l'efficacité de nos annonces et améliorer le site. Rien n'est activé sans votre accord.",
     more: "En savoir plus",
     accept: "Accepter",
     refuse: "Refuser",
     label: "Cookies de mesure",
   },
   en: {
+    text: "We use cookies to measure how well our ads work and to improve the site. Nothing is switched on without your consent.",
     more: "Learn more",
     accept: "Accept",
     refuse: "Decline",
     label: "Measurement cookies",
   },
 } as const;
-
-function bannerText(locale: Locale, meta: boolean, clarity: boolean): string {
-  if (locale === "en") {
-    const parts: string[] = [];
-    if (meta) parts.push("measure how well our ads work (Meta)");
-    if (clarity) parts.push("understand how the site is used, with anonymised visit recordings (Microsoft Clarity)");
-    return `We use cookies to ${parts.join(" and ")}. Nothing is switched on without your consent.`;
-  }
-  const parts: string[] = [];
-  if (meta) parts.push("mesurer l'efficacité de nos annonces (Meta)");
-  if (clarity) parts.push("comprendre comment le site est utilisé, grâce à des enregistrements anonymisés des visites (Microsoft Clarity)");
-  return `Nous utilisons des cookies pour ${parts.join(" et ")}. Rien n'est activé sans votre accord.`;
-}
 
 /**
  * Meta Pixel + Microsoft Clarity + the consent banner. Mounted once in the root.
@@ -81,7 +70,7 @@ export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 py-3 md:flex-row md:items-center md:justify-between md:gap-8 md:py-4">
         <p className="text-xs leading-relaxed text-paper/85 md:text-sm">
-          {bannerText(lang, pixelId !== "", clarityId !== "")}{" "}
+          {copy.text}{" "}
           <Link to="/legal" className="underline underline-offset-4 hover:text-paper">
             {copy.more}
           </Link>
