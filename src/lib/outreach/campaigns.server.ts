@@ -3,7 +3,11 @@
 // Never import statically from routes or *.functions.ts.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
-import { listMailAccountSummaries } from "@/lib/admin/mail-accounts.server";
+import {
+  listMailAccountSummaries,
+  listMailSignatures,
+  type MailSignatureRow,
+} from "@/lib/admin/mail-accounts.server";
 import { createUnsubscribeToken } from "@/lib/sales/sales.server";
 import {
   appendOutreachUtms,
@@ -38,8 +42,46 @@ export function buildProspectUnsubscribeUrl(email: string): string {
   }`;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;");
+}
+
+/** Charge les signatures une seule fois pour un lot (aperçu, inscription, envoi). */
+export async function loadOutreachSignatures(): Promise<MailSignatureRow[]> {
+  try {
+    return await listMailSignatures();
+  } catch {
+    return [];
+  }
+}
+
+/** Signature par défaut de la boîte (sinon signature globale par défaut), en texte et en HTML. */
+export function pickSignature(
+  all: MailSignatureRow[],
+  accountId: string | null | undefined,
+): { text: string; html: string } {
+  const row =
+    (accountId
+      ? (all.find((s) => s.account_id === accountId && s.is_default) ??
+        all.find((s) => s.account_id === accountId))
+      : undefined) ??
+    all.find((s) => !s.account_id && s.is_default) ??
+    all.find((s) => s.is_default) ??
+    null;
+  if (!row) return { text: "", html: "" };
+  const text = (row.text_body || "").trim();
+  const html = (row.html_body || "").trim() || escapeHtml(text).replace(/\n/g, "<br>");
+  return { text, html };
+}
+
 export function renderStepForProspect(input: {
   step: Pick<StepRow, "subject" | "body_text" | "body_html">;
+  signatureText?: string | undefined;
+  signatureHtml?: string | undefined;
   prospect: {
     email: string;
     first_name: string;
@@ -69,9 +111,16 @@ export function renderStepForProspect(input: {
     audit_url: `${siteUrl}/audit`,
     sender_name: input.senderName,
     unsubscribe_url: unsubUrl,
+    // Sans signature enregistrée, {{signature}} retombe sur le nom de l'expéditeur.
+    signature: input.signatureText?.trim() || input.senderName,
   };
+  const htmlCtx = {
+    ...ctx,
+    signature: input.signatureHtml?.trim() || escapeHtml(ctx.signature).replace(/\n/g, "<br>"),
+  };
+  const safeAddress = escapeHtml(input.postalAddress);
 
-  const subject = renderTemplateText(input.step.subject, ctx).trim();
+  const subject = renderTemplateText(input.step.subject, ctx).replace(/\s+/g, " ").trim();
   const rawText = appendOutreachUtms(
     renderTemplateText(input.step.body_text, ctx),
     input.utmCampaign,
@@ -86,13 +135,13 @@ export function renderStepForProspect(input: {
   let html: string | null = null;
   if (input.step.body_html.trim()) {
     const rawHtml = appendOutreachUtms(
-      renderTemplateText(input.step.body_html, ctx),
+      renderTemplateText(input.step.body_html, htmlCtx),
       input.utmCampaign,
       siteUrl,
     );
     const footerHtml = input.includeUnsubscribe
-      ? `<p style="margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">${input.postalAddress}<br><a href="${unsubUrl}" style="color:#6b7280;">Se désinscrire en un clic</a></p>`
-      : `<p style="margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">${input.postalAddress}</p>`;
+      ? `<p style="margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">${safeAddress}<br><a href="${escapeHtml(unsubUrl)}" style="color:#6b7280;">Se désinscrire en un clic</a></p>`
+      : `<p style="margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">${safeAddress}</p>`;
     html = `${rawHtml}${footerHtml}`;
   }
 
@@ -307,6 +356,21 @@ export async function saveOutreachCampaign(input: {
   const utmCampaign = (input.utmCampaign?.trim() || slugifyUtm(input.name)).toLowerCase();
 
   if (input.id) {
+    // Les 3 premières campagnes créées exigent toujours l'approbation manuelle, même après modification.
+    const { data: current } = await supabaseAdmin
+      .from("outreach_campaigns")
+      .select("created_at")
+      .eq("id", input.id)
+      .maybeSingle();
+    let forcedApproval = false;
+    if (current) {
+      const { count: rank } = await supabaseAdmin
+        .from("outreach_campaigns")
+        .select("id", { count: "exact", head: true })
+        .lte("created_at", current.created_at);
+      forcedApproval = (rank ?? 0) <= 3;
+    }
+
     const { data, error } = await supabaseAdmin
       .from("outreach_campaigns")
       .update({
@@ -319,7 +383,7 @@ export async function saveOutreachCampaign(input: {
         send_window_end: input.sendWindowEnd,
         timezone: input.timezone,
         min_gap_minutes: input.minGapMinutes,
-        require_approval: input.requireApproval,
+        require_approval: forcedApproval ? true : input.requireApproval,
         include_unsubscribe: input.includeUnsubscribe,
         postal_address: input.postalAddress.trim(),
         updated_at: nowIso,
@@ -369,7 +433,7 @@ export async function saveOutreachCampaign(input: {
       step_type: "email",
       subject: "{{société}} — une question rapide",
       body_text:
-        "Bonjour {{prénom}},\n\n{{première_phrase}}\n\nNous accompagnons des équipes comme la vôtre sur l'acquisition et la conversion web : {{lien_site}}\n\nSeriez-vous ouvert à un échange de 15 minutes cette semaine ?\n\nBien à vous,\nVolka Studio",
+        "Bonjour {{prénom}},\n\n{{première_phrase}}\n\nNous accompagnons des équipes comme la vôtre sur l'acquisition et la conversion web : {{lien_site}}\n\nSeriez-vous ouvert à un échange de 15 minutes cette semaine ?\n\nBien à vous,\n{{signature}}",
       body_html: "",
     },
     {
@@ -379,7 +443,7 @@ export async function saveOutreachCampaign(input: {
       step_type: "email",
       subject: "Re: {{société}} — une question rapide",
       body_text:
-        "Bonjour {{prénom}},\n\nJe me permets une courte relance suite à mon message précédent.\n\nSi le sujet n'est pas d'actualité chez {{société}}, dites-le-moi simplement.\n\nBien à vous,\nVolka Studio",
+        "Bonjour {{prénom}},\n\nJe me permets une courte relance suite à mon message précédent.\n\nSi le sujet n'est pas d'actualité chez {{société}}, dites-le-moi simplement.\n\nBien à vous,\n{{signature}}",
       body_html: "",
     },
   ]);
@@ -478,7 +542,40 @@ export async function updateOutreachCampaignStatus(
     updated_at: new Date().toISOString(),
   };
   if (status === "active") {
-    patch.starts_at = new Date().toISOString();
+    // Garde-fous : on n'active pas une campagne qui ne peut pas partir proprement.
+    const [{ data: campaign }, { count: stepCount }, accounts] = await Promise.all([
+      supabaseAdmin
+        .from("outreach_campaigns")
+        .select("account_ids, include_unsubscribe, postal_address, starts_at")
+        .eq("id", campaignId)
+        .maybeSingle(),
+      supabaseAdmin
+        .from("outreach_steps")
+        .select("id", { count: "exact", head: true })
+        .eq("campaign_id", campaignId),
+      listMailAccountSummaries(),
+    ]);
+    if (!campaign) throw new Error("Campagne introuvable.");
+    if ((stepCount ?? 0) === 0) throw new Error("Ajoutez au moins une étape avant d'activer.");
+    const usable = accounts.filter(
+      (a) =>
+        a.status === "active" &&
+        a.hasPassword &&
+        (campaign.account_ids.length === 0 || campaign.account_ids.includes(a.id)),
+    );
+    if (usable.length === 0) {
+      throw new Error("Aucune boîte d'envoi active avec mot de passe n'est liée à cette campagne.");
+    }
+    if (!campaign.include_unsubscribe || !campaign.postal_address.trim()) {
+      throw new Error("Le lien de désinscription et l'adresse postale sont obligatoires.");
+    }
+    if (!createUnsubscribeToken("verif@example.com")) {
+      throw new Error(
+        "SECRET_SALT n'est pas défini sur le serveur : les liens de désinscription seraient invalides.",
+      );
+    }
+    // On ne réinitialise la date de début qu'au premier lancement (pas à chaque reprise après pause).
+    if (!campaign.starts_at) patch.starts_at = new Date().toISOString();
   }
   const { error } = await supabaseAdmin
     .from("outreach_campaigns")
@@ -520,6 +617,7 @@ export async function evaluateProspectsForCampaign(campaignId: string, prospectI
 
   if (!campaign) throw new Error("Campagne introuvable.");
   const step1 = (steps ?? [])[0] ?? null;
+  const signatures = await loadOutreachSignatures();
 
   const suppressedEmailSet = new Set((suppressions ?? []).map((s) => s.email.toLowerCase()));
   const suppressedDomainSet = new Set((suppressedDomains ?? []).map((d) => d.domain.toLowerCase()));
@@ -542,15 +640,25 @@ export async function evaluateProspectsForCampaign(campaignId: string, prospectI
   const activeCampaignProspects = new Set(
     (existingEnrollments ?? [])
       .filter(
-        (e) => e.campaign_id === campaignId || e.status === "active" || e.status === "pending",
+        (e) =>
+          // Une exclusion passée (pays, domaine…) ne bloque pas une nouvelle tentative après correction.
+          (e.campaign_id === campaignId && e.status !== "excluded") ||
+          e.status === "active" ||
+          e.status === "pending",
       )
       .map((e) => e.prospect_id),
   );
 
-  const eligibleAccountIds =
-    campaign.account_ids.length > 0
-      ? campaign.account_ids
-      : accounts.filter((a) => a.status === "active" && a.hasPassword).map((a) => a.id);
+  // Seules les boîtes actives avec identifiants reçoivent des prospects (une boîte en pause ou en erreur
+  // bloquerait les envois qui lui sont assignés).
+  const eligibleAccountIds = accounts
+    .filter(
+      (a) =>
+        a.status === "active" &&
+        a.hasPassword &&
+        (campaign.account_ids.length === 0 || campaign.account_ids.includes(a.id)),
+    )
+    .map((a) => a.id);
   const accountById = new Map(accounts.map((a) => [a.id, a]));
 
   let rr = 0;
@@ -581,9 +689,12 @@ export async function evaluateProspectsForCampaign(campaignId: string, prospectI
           : null;
     const assignedAccount = assignedAccountId ? accountById.get(assignedAccountId) : null;
 
+    const sig = pickSignature(signatures, assignedAccountId);
     const rendered = step1
       ? renderStepForProspect({
           step: step1,
+          signatureText: sig.text,
+          signatureHtml: sig.html,
           prospect: p,
           utmCampaign: campaign.utm_campaign,
           senderName: assignedAccount?.displayName || "Volka Studio",
@@ -627,8 +738,18 @@ export async function evaluateProspectsForCampaign(campaignId: string, prospectI
     },
     {
       key: "unsubscribe",
-      ok: campaign.include_unsubscribe && Boolean(campaign.postal_address.trim()),
+      ok:
+        campaign.include_unsubscribe &&
+        Boolean(campaign.postal_address.trim()) &&
+        Boolean(createUnsubscribeToken("verif@example.com")),
       label: "Lien de désinscription en un clic + adresse postale présents",
+    },
+    {
+      key: "approval",
+      ok: campaign.require_approval,
+      label: campaign.require_approval
+        ? "Approbation manuelle active : rien ne part avant votre validation"
+        : "Envoi automatique sans approbation (à réserver aux campagnes éprouvées)",
     },
   ];
 
@@ -658,11 +779,13 @@ export async function enrollProspectsInCampaign(input: {
   const prospectById = new Map((prospects ?? []).map((p) => [p.id, p]));
   const accounts = await listMailAccountSummaries();
   const accountById = new Map(accounts.map((a) => [a.id, a]));
+  const signatures = await loadOutreachSignatures();
 
   let enrolledCount = 0;
   let excludedCount = 0;
   const nowMs = Date.now();
-  let slotOffset = 0;
+  // La pause minimale s'applique par boîte : on échelonne donc les envois boîte par boîte.
+  const slotByAccount = new Map<string, number>();
 
   for (const item of previews) {
     if (!item.eligible) {
@@ -685,12 +808,14 @@ export async function enrollProspectsInCampaign(input: {
 
     // Schedule first step with staggered gap + jitter
     const jitterSec = Math.floor(Math.random() * 90);
+    const slotKey = item.assignedAccountId ?? "none";
+    const slotOffset = slotByAccount.get(slotKey) ?? 0;
     const delayMs =
       step1.delay_days * 86_400_000 +
       slotOffset * campaign.min_gap_minutes * 60_000 +
       jitterSec * 1000;
     const scheduledIso = new Date(nowMs + delayMs).toISOString();
-    slotOffset++;
+    slotByAccount.set(slotKey, slotOffset + 1);
 
     const { data: enrollment, error: enrollErr } = await supabaseAdmin
       .from("outreach_enrollments")
@@ -711,8 +836,11 @@ export async function enrollProspectsInCampaign(input: {
     if (enrollErr || !enrollment) continue;
 
     const senderAcc = item.assignedAccountId ? accountById.get(item.assignedAccountId) : null;
+    const sig = pickSignature(signatures, item.assignedAccountId);
     const rendered = renderStepForProspect({
       step: step1,
+      signatureText: sig.text,
+      signatureHtml: sig.html,
       prospect,
       utmCampaign: campaign.utm_campaign,
       senderName: senderAcc?.displayName || "Volka Studio",
@@ -740,7 +868,7 @@ export async function enrollProspectsInCampaign(input: {
         rendered_subject: rendered.subject,
         rendered_body: rendered.text,
       },
-      { onConflict: "enrollment_id,step_id" },
+      { onConflict: "enrollment_id,step_id", ignoreDuplicates: true },
     );
 
     enrolledCount++;
@@ -814,6 +942,8 @@ export async function listDueManualTasks(campaignId?: string): Promise<ManualTas
     .from("outreach_sends")
     .select("*")
     .eq("status", "task_due")
+    // Seules les tâches arrivées à échéance s'affichent (une relance à J+4 ne doit pas apparaître dès J0).
+    .lte("scheduled_at", new Date().toISOString())
     .order("scheduled_at", { ascending: true })
     .limit(50);
 
@@ -909,9 +1039,12 @@ export async function advanceEnrollmentToNextStep(input: {
   const senderAcc = enrollment.account_id
     ? accounts.find((a) => a.id === enrollment.account_id)
     : undefined;
+  const sig = pickSignature(await loadOutreachSignatures(), enrollment.account_id);
 
   const rendered = renderStepForProspect({
     step: nextStep,
+    signatureText: sig.text,
+    signatureHtml: sig.html,
     prospect,
     utmCampaign: campaign.utm_campaign,
     senderName: senderAcc?.displayName || "Volka Studio",
@@ -939,7 +1072,8 @@ export async function advanceEnrollmentToNextStep(input: {
       rendered_subject: rendered.subject,
       rendered_body: rendered.text,
     },
-    { onConflict: "enrollment_id,step_id" },
+    // Ne jamais écraser une ligne déjà existante (envoyée, annulée ou en cours).
+    { onConflict: "enrollment_id,step_id", ignoreDuplicates: true },
   );
 }
 
@@ -955,12 +1089,18 @@ export async function completeManualTask(input: {
     .maybeSingle();
 
   if (error || !task) throw new Error("Tâche introuvable.");
+  if (task.status === "task_done") return;
   const nowIso = new Date().toISOString();
 
-  await supabaseAdmin
+  // Verrou atomique : un double clic ne doit pas avancer la séquence deux fois.
+  const { data: claimed } = await supabaseAdmin
     .from("outreach_sends")
     .update({ status: "task_done", sent_at: nowIso })
-    .eq("id", task.id);
+    .eq("id", task.id)
+    .eq("status", "task_due")
+    .select("id")
+    .maybeSingle();
+  if (!claimed) return;
 
   await supabaseAdmin.from("prospect_activity").insert({
     prospect_id: task.prospect_id,

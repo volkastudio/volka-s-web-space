@@ -6,7 +6,8 @@ import { sendAccountEmail } from "@/lib/admin/mail.server";
 import { createUnsubscribeToken } from "@/lib/sales/sales.server";
 import {
   advanceEnrollmentToNextStep,
-  buildProspectUnsubscribeUrl,
+  loadOutreachSignatures,
+  pickSignature,
   renderStepForProspect,
 } from "@/lib/outreach/campaigns.server";
 import {
@@ -133,6 +134,7 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
         supabaseAdmin.from("project_inquiries").select("email"),
       ]);
 
+      const signatures = await loadOutreachSignatures();
       const campaignMap = new Map(activeCampaigns.map((c) => [c.id, c]));
       const accountMap = new Map(accounts.map((a) => [a.id, a]));
       const sentTodayByAccount = new Map(accounts.map((a) => [a.id, a.sentToday]));
@@ -280,8 +282,11 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
 
         let delivered = false;
         try {
+          const sig = pickSignature(signatures, acc.id);
           const rendered = renderStepForProspect({
             step,
+            signatureText: sig.text,
+            signatureHtml: sig.html,
             prospect,
             utmCampaign: campaign.utm_campaign,
             senderName: acc.displayName || "Volka Studio",
