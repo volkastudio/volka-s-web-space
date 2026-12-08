@@ -114,8 +114,9 @@ export function effectiveDailyLimit(
 
   const startMs = account.warmup_started_at ? new Date(account.warmup_started_at).getTime() : nowMs;
   const elapsedDays = Math.max(0, Math.floor((nowMs - startMs) / 86_400_000));
-  if (elapsedDays < 7) return Math.min(configured, 10);
-  if (elapsedDays < 14) return Math.min(configured, 20);
+  // Montée en charge prudente : 5/jour la première semaine, 10/jour la deuxième, puis le plafond.
+  if (elapsedDays < 7) return Math.min(configured, 5);
+  if (elapsedDays < 14) return Math.min(configured, 10);
   return configured;
 }
 
@@ -165,7 +166,8 @@ export function isWithinSendWindow(
     const isoDay = dayMap[weekdayStr] ?? 1;
     if (!opts.sendDays.includes(isoDay)) return false;
 
-    const currentMinutes = Number(hourStr) * 60 + Number(minuteStr);
+    // Certains moteurs renvoient « 24 » pour minuit avec hour12:false.
+    const currentMinutes = (Number(hourStr) % 24) * 60 + Number(minuteStr);
     const [sh, sm] = opts.windowStart.split(":").map(Number);
     const [eh, em] = opts.windowEnd.split(":").map(Number);
     const startMinutes = (sh ?? 8) * 60 + (sm ?? 0);
@@ -243,6 +245,15 @@ export function evaluateProspectEligibility(input: {
   if (suppressedDomainMatches(domain, input.suppressedDomains)) {
     return { eligible: false, reason: `Domaine bloqué (${domain})` };
   }
+  if (
+    input.status === "replied" ||
+    input.status === "qualified" ||
+    input.status === "proposal" ||
+    input.status === "won" ||
+    input.status === "lost"
+  ) {
+    return { eligible: false, reason: "Prospect déjà en échange ou dossier clos" };
+  }
   if (!input.allowExistingClients && input.existingClientEmails.has(email)) {
     return { eligible: false, reason: "Déjà client ou brief existant" };
   }
@@ -296,6 +307,7 @@ export interface TemplateContext {
   audit_url?: string;
   sender_name?: string;
   unsubscribe_url?: string;
+  signature?: string;
 }
 
 export function renderTemplateText(template: string, ctx: TemplateContext): string {
@@ -326,6 +338,7 @@ export function renderTemplateText(template: string, ctx: TemplateContext): stri
     expéditeur: ctx.sender_name ?? "Volka Studio",
     expediteur: ctx.sender_name ?? "Volka Studio",
     lien_desinscription: ctx.unsubscribe_url ?? `${siteUrl}/sales/unsubscribe`,
+    signature: ctx.signature ?? "",
   };
 
   return template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_match, rawKey: string) => {
@@ -424,9 +437,25 @@ export function classifyEmailHeaders(input: {
   return "normal";
 }
 
+/**
+ * Rebond « temporaire » (boîte pleine, serveur indisponible…) : ne doit pas mettre l'adresse en liste noire.
+ */
+export function isSoftBounce(text: string): boolean {
+  const t = text.toLowerCase();
+  if (/\bstatus\s*:\s*4\.\d+\.\d+/.test(t)) return true;
+  if (/\bstatus\s*:\s*5\.\d+\.\d+/.test(t)) return false;
+  return /mailbox (is )?full|over quota|quota exceeded|temporarily|try again later|delayed/.test(t);
+}
+
+/**
+ * Extrait l'adresse en échec d'un message de rebond. Le repli « première adresse du corps » a été
+ * retiré (il pouvait viser la mauvaise personne) : sans en-tête explicite, on n'accepte que les
+ * adresses de `knownRecipients` (destinataires réels de nos envois).
+ */
 export function extractBouncedRecipientEmail(
   bodyText: string,
   ownAddresses: ReadonlySet<string>,
+  knownRecipients?: ReadonlySet<string>,
 ): string | null {
   const explicitMatch = bodyText.match(
     /(?:Final-Recipient|Original-Recipient)\s*:\s*(?:rfc822\s*;\s*)?([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})/i,
@@ -435,10 +464,12 @@ export function extractBouncedRecipientEmail(
     return explicitMatch[1].toLowerCase();
   }
 
+  if (!knownRecipients || knownRecipients.size === 0) return null;
   const allEmails = bodyText.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
   for (const candidate of allEmails) {
     const lower = candidate.toLowerCase();
     if (
+      knownRecipients.has(lower) &&
       !ownAddresses.has(lower) &&
       !lower.startsWith("mailer-daemon@") &&
       !lower.startsWith("postmaster@")

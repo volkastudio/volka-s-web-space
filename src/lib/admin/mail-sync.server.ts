@@ -18,8 +18,45 @@ import {
   classifyEmailHeaders,
   computeThreadKey,
   extractBouncedRecipientEmail,
+  isSoftBounce,
   shouldAutoPauseForBounces,
 } from "@/lib/outreach/rules";
+
+/**
+ * Retrouve le destinataire réellement visé par un rebond : d'abord via les Message-ID de nos envois
+ * (cités dans le rapport ou dans les en-têtes), puis via les en-têtes DSN explicites.
+ */
+async function resolveBouncedRecipient(input: {
+  text: string;
+  inReplyTo: string | null;
+  references: string[];
+  ownAddresses: ReadonlySet<string>;
+}): Promise<{ email: string; messageId: string | null } | null> {
+  const quotedIds = input.text.match(/<[^<>\s]+@[^<>\s]+>/g) ?? [];
+  const ids = [...new Set([input.inReplyTo, ...input.references, ...quotedIds])]
+    .filter((v): v is string => Boolean(v))
+    .slice(0, 12);
+
+  if (ids.length > 0) {
+    const { data: matched } = await supabaseAdmin
+      .from("outreach_sends")
+      .select("message_id, prospect_id")
+      .in("message_id", ids)
+      .limit(1)
+      .maybeSingle();
+    if (matched?.prospect_id) {
+      const { data: p } = await supabaseAdmin
+        .from("prospects")
+        .select("email")
+        .eq("id", matched.prospect_id)
+        .maybeSingle();
+      if (p?.email) return { email: p.email.toLowerCase(), messageId: matched.message_id };
+    }
+  }
+
+  const explicit = extractBouncedRecipientEmail(input.text, input.ownAddresses);
+  return explicit ? { email: explicit, messageId: null } : null;
+}
 
 export interface SyncAccountResult {
   accountId: string;
@@ -310,16 +347,20 @@ async function syncFolder(opts: {
       if (opts.direction === "inbound") {
         for (const item of collected) {
           if (item.kind === "bounce") {
-            const bouncedEmail = extractBouncedRecipientEmail(
-              `${item.subject}\n${item.rawBodyText}`,
-              opts.ownAddresses,
-            );
-            if (bouncedEmail) {
+            const bodyForBounce = `${item.subject}\n${item.rawBodyText}`;
+            const resolved = await resolveBouncedRecipient({
+              text: bodyForBounce,
+              inReplyTo: item.inReplyTo,
+              references: item.referencesIds,
+              ownAddresses: opts.ownAddresses,
+            });
+            if (resolved) {
               await handleBounceEvent({
                 accountId: opts.account.id,
-                bouncedEmail,
-                inReplyTo: item.inReplyTo,
+                bouncedEmail: resolved.email,
+                inReplyTo: resolved.messageId ?? item.inReplyTo,
                 subject: item.subject,
+                soft: isSoftBounce(bodyForBounce),
               });
               bouncesDetected++;
             }
@@ -361,9 +402,29 @@ async function handleBounceEvent(input: {
   bouncedEmail: string;
   inReplyTo: string | null;
   subject: string;
+  soft?: boolean;
 }): Promise<void> {
   const email = input.bouncedEmail.trim().toLowerCase();
   const nowIso = new Date().toISOString();
+
+  const { data: prospect } = await supabaseAdmin
+    .from("prospects")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+
+  // Rebond temporaire (boîte pleine…) : on le note, sans blacklister ni arrêter la séquence.
+  if (input.soft) {
+    if (prospect) {
+      await supabaseAdmin.from("prospect_activity").insert({
+        prospect_id: prospect.id,
+        kind: "system",
+        body: `Rebond temporaire détecté (${input.subject.slice(0, 120)}) — adresse conservée.`,
+        meta: { bouncedEmail: email, soft: true },
+      });
+    }
+    return;
+  }
 
   // 1. Add to email_suppressions immediately
   await supabaseAdmin
@@ -371,12 +432,6 @@ async function handleBounceEvent(input: {
     .upsert({ email, reason: "bounce", suppressed_at: nowIso }, { onConflict: "email" });
 
   // 2. Mark matching prospect & stop active enrollments
-  const { data: prospect } = await supabaseAdmin
-    .from("prospects")
-    .select("id")
-    .ilike("email", email)
-    .maybeSingle();
-
   if (prospect) {
     await supabaseAdmin
       .from("prospects")
@@ -482,7 +537,7 @@ async function handleInboundReplyEvent(input: {
     const { data: prospect } = await supabaseAdmin
       .from("prospects")
       .select("id")
-      .ilike("email", input.contactEmail)
+      .eq("email", input.contactEmail.trim().toLowerCase())
       .maybeSingle();
     if (prospect) prospectId = prospect.id;
   }
@@ -542,7 +597,7 @@ async function handleAutoReplyEvent(input: {
   const { data: prospect } = await supabaseAdmin
     .from("prospects")
     .select("id")
-    .ilike("email", input.contactEmail)
+    .eq("email", input.contactEmail.trim().toLowerCase())
     .maybeSingle();
   if (!prospect) return false;
 
@@ -554,15 +609,29 @@ async function handleAutoReplyEvent(input: {
 
   if (!active || active.length === 0) return false;
   const eIds = active.map((e) => e.id);
-  await supabaseAdmin
-    .from("outreach_enrollments")
-    .update({ status: "paused", exclude_reason: "Réponse automatique (absence) détectée" })
-    .in("id", eIds);
+
+  // Réponse automatique (absence) : la séquence continue, mais les envois en attente sont repoussés
+  // de 5 jours pour ne pas relancer quelqu'un pendant son absence.
+  const { data: pending } = await supabaseAdmin
+    .from("outreach_sends")
+    .select("id, scheduled_at")
+    .in("enrollment_id", eIds)
+    .in("status", ["pending_approval", "scheduled", "task_due"]);
+  const fiveDays = 5 * 86_400_000;
+  const nowMs = Date.now();
+  for (const row of pending ?? []) {
+    const base = Math.max(nowMs, new Date(row.scheduled_at).getTime());
+    await supabaseAdmin
+      .from("outreach_sends")
+      .update({ scheduled_at: new Date(base + fiveDays).toISOString() })
+      .eq("id", row.id)
+      .in("status", ["pending_approval", "scheduled", "task_due"]);
+  }
 
   await supabaseAdmin.from("prospect_activity").insert({
     prospect_id: prospect.id,
     kind: "system",
-    body: `Réponse automatique détectée (${input.subject.slice(0, 100)}) — séquence mise en pause sans clôture.`,
+    body: `Réponse automatique détectée (${input.subject.slice(0, 100)}) — prochaine relance repoussée de 5 jours.`,
   });
 
   return true;

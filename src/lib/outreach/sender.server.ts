@@ -24,9 +24,56 @@ export interface SendRunnerResult {
   errors: string[];
 }
 
+/** Lien de désinscription en un clic (RFC 8058) : POST direct sur l'API, sans passer par une page. */
+function buildOneClickUnsubscribeUrl(rawEmail: string): string | null {
+  const email = rawEmail.trim().toLowerCase();
+  const token = createUnsubscribeToken(email);
+  if (!token) return null;
+  const siteUrl = (process.env["SITE_URL"] || "https://volkastudio.com").replace(/\/$/, "");
+  return `${siteUrl}/api/unsubscribe?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+}
+
+const MAX_SEND_ATTEMPTS = 3;
+const STUCK_SENDING_MINUTES = 15;
+const RETRY_PREFIX = /^\[essai (\d+)\]/;
+
+function describeSendError(err: unknown): { message: string; permanent: boolean } {
+  const raw = err instanceof Error ? err.message : String(err);
+  const code = (err as { responseCode?: number } | null)?.responseCode;
+  // 550/551/553 = destinataire inconnu ou refusé définitivement ; 5.1.x = adresse inexistante.
+  const permanent =
+    code === 550 ||
+    code === 551 ||
+    code === 553 ||
+    /\b5\.1\.[0-9]\b|user unknown|no such user|mailbox unavailable|recipient (address )?rejected/i.test(
+      raw,
+    );
+  return { message: raw.slice(0, 280), permanent };
+}
+
 export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunnerResult> {
   const now = new Date();
   const nowIso = now.toISOString();
+
+  // Envois restés bloqués en « sending » (fonction interrompue) : on ne renvoie JAMAIS automatiquement
+  // (risque de doublon), on les marque en échec pour que l'admin vérifie le dossier Envoyés.
+  const stuckBeforeIso = new Date(Date.now() - STUCK_SENDING_MINUTES * 60_000).toISOString();
+  await supabaseAdmin
+    .from("outreach_sends")
+    .update({
+      status: "failed",
+      error: "Envoi interrompu : vérifiez le dossier Envoyés avant de relancer.",
+    })
+    .eq("status", "sending")
+    .lt("scheduled_at", stuckBeforeIso);
+  await supabaseAdmin
+    .from("email_sends")
+    .update({
+      status: "failed",
+      error: "Envoi interrompu : vérifiez le dossier Envoyés avant de relancer.",
+    })
+    .eq("status", "sending")
+    .lt("scheduled_at", stuckBeforeIso);
   const result: SendRunnerResult = {
     processed: 0,
     sent: 0,
@@ -75,7 +122,9 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
           .eq("step_type", "email")
           .lte("scheduled_at", nowIso)
           .order("scheduled_at", { ascending: true })
-          .limit(maxPerRun),
+          // On lit plus large que le quota du passage : un envoi bloqué (boîte au plafond, pause
+          // entre envois) ne doit pas empêcher les suivants de partir.
+          .limit(maxPerRun * 5),
         listMailAccountSummaries(),
         supabaseAdmin.from("email_suppressions").select("email"),
         supabaseAdmin.from("suppressed_domains").select("domain"),
@@ -139,6 +188,7 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
       }
 
       for (const send of dueSends ?? []) {
+        if (result.sent >= maxPerRun) break;
         result.processed++;
         const campaign = campaignMap.get(send.campaign_id);
         const acc = send.account_id ? accountMap.get(send.account_id) : undefined;
@@ -214,9 +264,10 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
         }
 
         // Atomic lock: transition scheduled -> sending
+        // scheduled_at sert aussi d'horodatage de verrou (détection des envois bloqués).
         const { data: locked } = await supabaseAdmin
           .from("outreach_sends")
-          .update({ status: "sending" })
+          .update({ status: "sending", scheduled_at: new Date().toISOString() })
           .eq("id", send.id)
           .eq("status", "scheduled")
           .select("id")
@@ -227,6 +278,7 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
           continue;
         }
 
+        let delivered = false;
         try {
           const rendered = renderStepForProspect({
             step,
@@ -237,7 +289,7 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
             postalAddress: campaign.postal_address,
           });
 
-          const unsubUrl = buildProspectUnsubscribeUrl(prospect.email);
+          const oneClickUrl = buildOneClickUnsubscribeUrl(prospect.email);
 
           // Find previous Message-ID in same enrollment for clean threading
           const { data: prevSend } = await supabaseAdmin
@@ -257,14 +309,16 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
             html: rendered.html,
             inReplyTo: prevSend?.message_id ?? null,
             references: prevSend?.message_id ? [prevSend.message_id] : [],
-            headers: campaign.include_unsubscribe
-              ? {
-                  "List-Unsubscribe": `<${unsubUrl}>`,
-                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-                }
-              : {},
+            headers:
+              campaign.include_unsubscribe && oneClickUrl
+                ? {
+                    "List-Unsubscribe": `<${oneClickUrl}>`,
+                    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                  }
+                : {},
             saveToSent: true,
           });
+          delivered = true;
 
           const sentAtIso = new Date().toISOString();
           await supabaseAdmin
@@ -311,12 +365,62 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
           lastSentByAccount.set(acc.id, Date.now());
           result.sent++;
         } catch (err) {
-          const msg = err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300);
-          await supabaseAdmin
-            .from("outreach_sends")
-            .update({ status: "failed", error: msg })
-            .eq("id", send.id);
-          result.failed++;
+          const { message: msg, permanent } = describeSendError(err);
+
+          if (delivered) {
+            // Le mail est parti : ne jamais le renvoyer. On corrige seulement le statut.
+            await supabaseAdmin
+              .from("outreach_sends")
+              .update({ status: "sent", sent_at: new Date().toISOString(), error: `Suivi incomplet : ${msg}` })
+              .eq("id", send.id);
+            result.errors.push(`${prospect.email}: envoyé, suivi incomplet (${msg})`);
+            continue;
+          }
+
+          if (permanent) {
+            // Adresse refusée définitivement par le serveur : on la traite comme un rebond.
+            await supabaseAdmin
+              .from("outreach_sends")
+              .update({ status: "bounced", error: `Refusé par le serveur : ${msg}` })
+              .eq("id", send.id);
+            await supabaseAdmin
+              .from("email_suppressions")
+              .upsert(
+                { email: prospect.email.trim().toLowerCase(), reason: "bounce" },
+                { onConflict: "email" },
+              );
+            await supabaseAdmin
+              .from("prospects")
+              .update({ status: "bounced", email_status: "bounced", updated_at: nowIso })
+              .eq("id", prospect.id);
+            await supabaseAdmin
+              .from("outreach_enrollments")
+              .update({ status: "bounced", stopped_at: nowIso, exclude_reason: "Adresse refusée" })
+              .eq("id", enrollment.id);
+            result.failed++;
+            result.errors.push(`${prospect.email}: refusé (${msg})`);
+            continue;
+          }
+
+          // Erreur temporaire (réseau, serveur occupé) : nouvel essai dans 20 min, 3 essais maximum.
+          const prevAttempt = Number(RETRY_PREFIX.exec(send.error ?? "")?.[1] ?? 0);
+          const attempt = prevAttempt + 1;
+          if (attempt < MAX_SEND_ATTEMPTS) {
+            await supabaseAdmin
+              .from("outreach_sends")
+              .update({
+                status: "scheduled",
+                scheduled_at: new Date(Date.now() + 20 * 60_000).toISOString(),
+                error: `[essai ${attempt}] ${msg}`,
+              })
+              .eq("id", send.id);
+          } else {
+            await supabaseAdmin
+              .from("outreach_sends")
+              .update({ status: "failed", error: `[essai ${attempt}] ${msg}` })
+              .eq("id", send.id);
+            result.failed++;
+          }
           result.errors.push(`${prospect.email}: ${msg}`);
         }
       }
@@ -353,6 +457,16 @@ export async function processDueBuyerEmails(maxPerRun = 10): Promise<number> {
 
   let sentCount = 0;
   for (const row of due) {
+    // Verrou atomique : empêche deux passages simultanés d'envoyer deux fois le même suivi.
+    const { data: lockedRow } = await supabaseAdmin
+      .from("email_sends")
+      .update({ status: "sending", scheduled_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .eq("status", "scheduled")
+      .select("id")
+      .maybeSingle();
+    if (!lockedRow) continue;
+
     const [{ data: step }, { data: buyer }] = await Promise.all([
       supabaseAdmin
         .from("email_sequence_steps")
@@ -382,6 +496,7 @@ export async function processDueBuyerEmails(maxPerRun = 10): Promise<number> {
     const unsubUrl = `${siteUrl}/sales/unsubscribe?email=${encodeURIComponent(buyer.email)}${
       token ? `&token=${encodeURIComponent(token)}` : ""
     }`;
+    const oneClickUrl = buildOneClickUnsubscribeUrl(buyer.email);
     const body = `${(step.body_fr || "")
       .replace(/\{\{prénom\}\}/g, firstName)
       .replace(
@@ -395,10 +510,12 @@ export async function processDueBuyerEmails(maxPerRun = 10): Promise<number> {
         to: buyer.email,
         subject,
         text: body,
-        headers: {
-          "List-Unsubscribe": `<${unsubUrl}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        headers: oneClickUrl
+          ? {
+              "List-Unsubscribe": `<${oneClickUrl}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            }
+          : {},
         saveToSent: true,
       });
 

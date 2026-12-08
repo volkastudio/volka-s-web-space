@@ -69,20 +69,6 @@ export default {
         return await handleSitemap();
       }
 
-      // First visit on a French address from an English browser (or with an English choice saved):
-      // send the visitor to the /en version. Search engines are never redirected.
-      const redirectTo = localeRedirectTarget(request);
-      if (redirectTo) {
-        return new Response(null, {
-          status: 302,
-          headers: {
-            location: redirectTo,
-            vary: "Accept-Language, Cookie, User-Agent",
-            "cache-control": "private, no-store",
-          },
-        });
-      }
-
       // Instagram Webhook (Phase IG-1/IG-2)
       if (url.pathname === "/api/ig/webhook") {
         if (request.method === "GET") {
@@ -129,6 +115,21 @@ export default {
         }
         await suppressEmail(email, "unsubscribe");
         return Response.json({ ok: true });
+      }
+
+      // First visit on a French address from an English browser (or with an English choice saved):
+      // send the visitor to the /en version. Search engines are never redirected.
+      // (Placed after every /api route so webhooks, cron and one-click unsubscribe are never redirected.)
+      const redirectTo = localeRedirectTarget(request);
+      if (redirectTo) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: redirectTo,
+            vary: "Accept-Language, Cookie, User-Agent",
+            "cache-control": "private, no-store",
+          },
+        });
       }
 
       const handler = await getServerEntry();
