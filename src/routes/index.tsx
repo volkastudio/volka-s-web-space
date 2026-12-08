@@ -47,7 +47,6 @@ import { getFeaturedCaseStudies } from "@/lib/cases.functions";
 import { getRecentPosts } from "@/lib/posts.functions";
 import { cleanAlt, polishPost } from "@/lib/content-text";
 import { offers, getLocalizedOffer } from "@/data/offers";
-import { pillars } from "@/data/pillars";
 import { useI18n } from "@/i18n/context";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -137,12 +136,10 @@ const SERVICE_IMAGES = [
  */
 function serviceCarouselItems(
   items: { number: string; title: string; description: string; imageAlt?: string; keywords?: string[] }[],
-  linkLabel: string,
 ): FeatureCarouselItem[] {
   return items.map((item, idx) => {
     const icon = SERVICE_ICONS[idx] as LucideIcon | undefined;
     const image = (SERVICE_IMAGES[idx] ?? SERVICE_IMAGES[0]) as string;
-    const pillarSlug = pillars[idx]?.slug;
     const result: FeatureCarouselItem = {
       id: `service-${item.number}`,
       label: item.title,
@@ -150,9 +147,6 @@ function serviceCarouselItems(
       image,
       imageAlt: item.imageAlt ?? item.title,
     };
-    if (pillarSlug !== undefined) {
-      result.link = { slug: pillarSlug, label: linkLabel };
-    }
     if (icon !== undefined) {
       result.icon = icon;
     }
@@ -458,8 +452,6 @@ function Index() {
                 image: (SERVICE_IMAGES[i] ?? SERVICE_IMAGES[0]) as string,
                 imageAlt: item.imageAlt ?? item.title,
                 tags: item.keywords,
-                slug: pillars[i]?.slug,
-                linkLabel: t.services.pillarCta,
               }))}
               ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
             />
@@ -469,7 +461,7 @@ function Index() {
           <div className="hidden md:block">
             <Reveal>
               <FeatureCarousel
-                items={serviceCarouselItems(t.services.items, t.services.pillarCta)}
+                items={serviceCarouselItems(t.services.items)}
                 ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
                 autoPlayMs={3000}
                 hint={t.services.carouselHint}
@@ -651,9 +643,6 @@ function Index() {
             })}
           </div>
 
-          <p className="mt-8 sm:mt-10 text-center text-xs leading-relaxed text-paper/50 max-w-3xl mx-auto">
-            {t.offers.pricingNote}
-          </p>
         </div>
       </section>
 
@@ -672,9 +661,6 @@ function Index() {
                 </h2>
                 <p className="mt-4 text-sm md:text-base leading-relaxed text-muted-foreground">
                   {t.auditSection.body}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground/75">
-                  {t.auditSection.disclaimer}
                 </p>
               </div>
               <div className="shrink-0">
@@ -738,9 +724,6 @@ function Index() {
                       <h3 className="mt-2 font-display text-2xl leading-snug text-primary transition-colors group-hover:text-gold-ink">
                         {post.title}
                       </h3>
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                        {post.excerpt}
-                      </p>
                     </Link>
                   </article>
                 </div>

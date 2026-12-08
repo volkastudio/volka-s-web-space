@@ -226,17 +226,20 @@ function RootShell({ children }: { children: ReactNode }) {
               __html: ".motion-safe-hidden { opacity: 1 !important; transform: none !important; }",
             }}
           />
+        </noscript>
+        <HeadContent />
+      </head>
+      <body>
+        {/* Visits without JavaScript: counted with the real page address (an <img> is not valid in <head>) */}
+        <noscript>
           <img
-            src="/api/m/pixel.gif?p=noscript"
+            src={`/api/m/pixel.gif?p=${encodeURIComponent(router.state.location.pathname)}`}
             width="1"
             height="1"
             alt=""
             style={{ display: "none" }}
           />
         </noscript>
-        <HeadContent />
-      </head>
-      <body>
         {children}
         <Scripts />
       </body>

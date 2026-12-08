@@ -21,6 +21,9 @@ export const ALLOWED_EVENT_NAMES = [
   // Content engagement
   'post_cta_click',
   'post_social_click',
+  // Recorded automatically from link clicks (see use-page-tracking.ts)
+  'outbound_click',
+  'contact_click',
 ] as const;
 
 export type AnalyticsEventName = (typeof ALLOWED_EVENT_NAMES)[number];

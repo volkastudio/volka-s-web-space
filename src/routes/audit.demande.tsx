@@ -511,6 +511,12 @@ function AuditWizardPage() {
     },
   ];
 
+  // The form was opened: this is the "Formulaire ouvert" step of the audit funnel
+  React.useEffect(() => {
+    track("audit_start", { metadata: { track: search.track ?? null } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = async () => {
     setSubmitting(true);
     setServerError(null);

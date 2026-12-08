@@ -146,13 +146,13 @@ const SPECIALISTS: LocalizedSpecialist[] = [
     },
   },
   {
-    id: "kouassi-nguessan",
-    name: "Kouassi N'Guessan",
+    id: "Onel-nguessan",
+    name: "Onel N'Guessan",
     city: "Abidjan",
     country: "CI",
     lat: 5.36,
     lng: -4.01,
-    image: "/team/kouassi.webp",
+    image: "/team/onel.webp",
     role: {
       fr: "Architecte CRM & Suivi Commercial",
       en: "CRM & Sales Systems Architect",

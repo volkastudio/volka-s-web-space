@@ -112,8 +112,9 @@ export async function handleAnalyticsIngest(request: Request): Promise<Response>
     const ip = getClientIp(headers);
     const userAgent = headers.get("user-agent") ?? "";
 
-    // Ignore known bots
-    if (!isBotUserAgent(userAgent)) {
+    // Same rules as the script: no count for bots, nor for Do Not Track / Global Privacy Control
+    const optedOut = headers.get("dnt") === "1" || headers.get("sec-gpc") === "1";
+    if (!isBotUserAgent(userAgent) && !optedOut && !safePath.startsWith("/admin")) {
       try {
         const todayStr = new Date().toISOString().slice(0, 10);
         const salt =
@@ -130,7 +131,8 @@ export async function handleAnalyticsIngest(request: Request): Promise<Response>
           device_class: detectDeviceClass(userAgent),
           browser_family: detectBrowserFamily(userAgent),
           country: getClientCountry(headers),
-          source: url.searchParams.get("src") ?? "no-js",
+          source: url.searchParams.get("src") ?? extractReferrerHost(headers.get("referer")) ?? "no-js",
+          locale: safePath.startsWith("/en") ? "en" : "fr",
           metadata: { noScriptPixel: true },
         });
       } catch (err) {

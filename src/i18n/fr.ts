@@ -59,7 +59,7 @@ export const fr: Translations = {
     eyebrow: "Le studio",
     title: "Les entreprises méritent d'être perçues à leur vrai niveau.",
     p1: "Une campagne peut attirer du monde sans générer de demandes. Un site peut présenter une belle image sans rendre l'offre convaincante. Des prospects peuvent montrer de l'intérêt, puis disparaître faute de suivi. Dans chaque cas, le problème ne se résout pas nécessairement en ajoutant une prestation. Il faut comprendre ce qui bloque, voir ce qui dépend de quoi, puis intervenir au bon endroit.",
-    p2: "Volka n'a pas de bureau. Elle réunit des professionnels indépendants, triés sur le volet, autour de chaque projet.",
+    p2: "Nous réunissons des professionnels indépendants, triés sur le volet, autour de chaque projet.",
     discoverCta: "Découvrir le studio",
   },
   /** The globe of independent specialists, shown on the home page */
@@ -100,7 +100,7 @@ export const fr: Translations = {
     problems: [
       "Vos clients voient-ils la qualité de votre travail ?",
       "Les bonnes personnes vous trouvent-elles ?",
-      "Vos visiteurs vous contactent-ils vraiment ?",
+      "Vos visiteurs se transforment-ils en demandes ?",
       "Vos demandes deviennent-elles des ventes ?",
       "Votre équipe refait-elle les mêmes tâches à la main ?",
     ],
@@ -157,7 +157,7 @@ export const fr: Translations = {
   offers: {
     eyebrow: "Façons de collaborer",
     title: "Trois manières de travailler ensemble.",
-    subtitle: "Des points d'entrée adaptés à votre situation, pas des forfaits rigides",
+    subtitle: "Nous vous proposons des points d'entrée adaptés à votre situation",
     headingPlain: "Trois façons de",
     headingEm: "collaborer",
     currencyNote: "Tarifs indiqués en euros hors taxes. Règlements internationaux acceptés (EUR, USD, FCFA).",

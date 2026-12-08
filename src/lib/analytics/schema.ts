@@ -5,7 +5,7 @@ import { ALLOWED_EVENT_NAMES, type AnalyticsEventName } from "./types";
  * Path regex: allow relative paths starting with /, only alphanumeric, -, _, /, .
  * Maximum 200 characters to prevent buffer attacks.
  */
-export const SAFE_PATH_REGEX = /^\/[a-zA-Z0-9\-_./]*$/;
+export const SAFE_PATH_REGEX = /^\/[a-zA-Z0-9\-_./%]*$/;
 
 /**
  * Known bot user-agents regex to filter out automated crawlers without storing visits.

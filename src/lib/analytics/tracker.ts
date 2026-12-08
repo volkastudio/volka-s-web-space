@@ -83,6 +83,52 @@ function getUtmParams(): {
   }
 }
 
+const ATTRIBUTION_KEY = "volka_attr";
+
+interface Attribution {
+  utmSource?: string | undefined;
+  utmMedium?: string | undefined;
+  utmCampaign?: string | undefined;
+  utmContent?: string | undefined;
+  referrer?: string | undefined;
+}
+
+/**
+ * How this visit started (campaign tags, or the outside site that sent the visitor), kept for the
+ * whole tab session. Without it only the landing page would carry the source: every later page of
+ * the same visit would count as "direct", and leads would lose their channel.
+ * A referrer from our own domain is not a source and is ignored.
+ */
+function getAttribution(): Attribution {
+  if (typeof window === "undefined") return {};
+  const current = getUtmParams();
+  try {
+    const stored = window.sessionStorage.getItem(ATTRIBUTION_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as Attribution;
+      if (parsed.utmSource || parsed.referrer || !current.utmSource) return parsed;
+    }
+  } catch {
+    // sessionStorage unavailable or unreadable: fall through and rebuild
+  }
+
+  let referrer: string | undefined;
+  try {
+    const ref = document.referrer;
+    if (ref && new URL(ref).hostname !== window.location.hostname) referrer = ref;
+  } catch {
+    // malformed referrer: ignore
+  }
+
+  const attribution: Attribution = { ...current, referrer };
+  try {
+    window.sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(attribution));
+  } catch {
+    // not persisted: the next event rebuilds it
+  }
+  return attribution;
+}
+
 /**
  * Dispatches an analytics event to the first-party ingest endpoint (/api/m)
  * using navigator.sendBeacon with fetch fallback.
@@ -104,7 +150,7 @@ export function track(
     return;
   }
 
-  const utms = getUtmParams();
+  const utms = getAttribution();
   const sessionId = getOrCreateSessionId();
   const locale = (document.documentElement.lang === "en" ? "en" : "fr") as "fr" | "en";
 
@@ -114,7 +160,7 @@ export function track(
     entityType: payload.entityType,
     entityId: payload.entityId,
     source: payload.source ?? utms.utmSource,
-    referrer: payload.referrer ?? (document.referrer || undefined),
+    referrer: payload.referrer ?? utms.referrer,
     utmSource: payload.utmSource ?? utms.utmSource,
     utmMedium: payload.utmMedium ?? utms.utmMedium,
     utmCampaign: payload.utmCampaign ?? utms.utmCampaign,

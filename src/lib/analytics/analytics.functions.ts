@@ -20,6 +20,62 @@ import type {
   SourcePerformanceRow,
 } from "./types";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 1000;
+const MAX_ROWS = 50_000;
+const RAW_RETENTION_DAYS = 30;
+
+/**
+ * Reads every row of a query, 1,000 at a time. Supabase silently cuts a plain select at 1,000 rows,
+ * which would make busy periods look smaller than they are.
+ */
+async function fetchAllRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error || !data) break;
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+/**
+ * Makes sure every finished day of the last 30 has its daily totals. Nothing schedules the rollup
+ * by itself, so without this the 7/30/90-day views stay empty. The rollup is idempotent.
+ */
+async function ensureRecentRollups(
+  supabaseAdmin: typeof import("@/integrations/supabase/client.server").supabaseAdmin,
+  todayStr: string,
+): Promise<void> {
+  const first = new Date(Date.now() - RAW_RETENTION_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const { data: existing } = await supabaseAdmin
+    .from("daily_stats")
+    .select("date, updated_at")
+    .gte("date", first);
+  const done = new Map((existing ?? []).map((r) => [r.date as string, r.updated_at as string]));
+
+  const missing: string[] = [];
+  for (let i = 1; i <= RAW_RETENTION_DAYS; i++) {
+    const d = new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10);
+    if (d >= todayStr) continue;
+    // A day rolled up before it ended would be incomplete: redo it once.
+    const updated = done.get(d);
+    if (!updated || updated.slice(0, 10) <= d) missing.push(d);
+  }
+  let failed = false;
+  for (const d of missing) {
+    const { error } = await supabaseAdmin.rpc("rollup_daily_analytics", { target_date: d });
+    if (error) failed = true;
+  }
+  // The 30-day retention promised in the privacy text: purge only once the totals are safe
+  if (!failed) {
+    await supabaseAdmin.rpc("purge_old_site_events", { older_than_days: RAW_RETENTION_DAYS });
+  }
+}
+
 /**
  * Returns traffic overview with comparisons to the previous period (Phase 12a).
  */
@@ -38,6 +94,9 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const now = new Date();
+    await ensureRecentRollups(supabaseAdmin, now.toISOString().slice(0, 10)).catch((err) => {
+      console.error("[Analytics] Rollup catch-up failed:", err);
+    });
     const currentStart = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
     const previousStart = new Date(now.getTime() - 2 * days * 24 * 60 * 60 * 1000);
 
@@ -53,14 +112,18 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
 
     // Also fetch raw today's site_events to merge real-time visits before nightly rollup
     const todayStr = now.toISOString().slice(0, 10);
-    const { data: todayEvents } = await supabaseAdmin
-      .from("site_events")
-      .select("event_name, visitor_hash, duration_seconds")
-      .gte("created_at", todayStr + "T00:00:00Z");
+    const todayEvents = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from("site_events")
+        .select("event_name, visitor_hash")
+        .gte("created_at", todayStr + "T00:00:00Z")
+        .order("created_at", { ascending: true })
+        .range(from, to),
+    );
 
-    const todayViews = todayEvents?.filter((e) => e.event_name === "pageview").length ?? 0;
-    const todayVisitors = new Set(todayEvents?.map((e) => e.visitor_hash)).size;
-    const todayReads = todayEvents?.filter((e) => e.event_name === "read").length ?? 0;
+    const todayViews = todayEvents.filter((e) => e.event_name === "pageview").length;
+    const todayVisitors = new Set(todayEvents.map((e) => e.visitor_hash)).size;
+    const todayReads = todayEvents.filter((e) => e.event_name === "read").length;
 
     // Build trend points for current period
     const trendMap = new Map<string, DailyStatPoint>();
@@ -143,23 +206,32 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
     const prevAvgDuration = prevDurCount > 0 ? Math.round(prevDurSum / prevDurCount) : 0;
 
     const calcGrowth = (cur: number, prev: number) => {
-      if (prev === 0) return cur > 0 ? 100 : 0;
+      // No earlier data to compare with: show no change rather than an invented +100%
+      if (prev === 0) return 0;
       return Math.round(((cur - prev) / prev) * 100);
     };
 
     // 2. Fetch top pages from raw events in the current period
-    const { data: pageEvents } = await supabaseAdmin
-      .from("site_events")
-      .select("path")
-      .eq("event_name", "pageview")
-      .gte("created_at", currentStart.toISOString());
+    // Raw events only exist for 30 days, so page and audience details never look further back.
+    const detailSince = new Date(
+      Math.max(currentStart.getTime(), now.getTime() - RAW_RETENTION_DAYS * DAY_MS),
+    ).toISOString();
+    const pageEvents = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from("site_events")
+        .select("path")
+        .eq("event_name", "pageview")
+        .gte("created_at", detailSince)
+        .order("created_at", { ascending: true })
+        .range(from, to),
+    );
 
     const pageCountMap = new Map<string, number>();
-    (pageEvents ?? []).forEach((e) => {
+    pageEvents.forEach((e) => {
       pageCountMap.set(e.path, (pageCountMap.get(e.path) ?? 0) + 1);
     });
 
-    const totalTrackedViews = pageEvents?.length || 1;
+    const totalTrackedViews = pageEvents.length || 1;
     const topPages = Array.from(pageCountMap.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
@@ -218,18 +290,22 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
       .slice(0, 5);
 
     // 4. Fetch devices, countries, languages from recent site_events
-    const { data: breakdownEvents } = await supabaseAdmin
-      .from("site_events")
-      .select("device_class, country, locale")
-      .eq("event_name", "pageview")
-      .gte("created_at", currentStart.toISOString());
+    const breakdownEvents = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from("site_events")
+        .select("device_class, country, locale")
+        .eq("event_name", "pageview")
+        .gte("created_at", detailSince)
+        .order("created_at", { ascending: true })
+        .range(from, to),
+    );
 
     const deviceMap = new Map<string, number>();
     const countryMap = new Map<string, number>();
     const localeMap = new Map<string, number>();
-    const totalBreakdown = breakdownEvents?.length || 1;
+    const totalBreakdown = breakdownEvents.length || 1;
 
-    (breakdownEvents ?? []).forEach((e) => {
+    breakdownEvents.forEach((e) => {
       const dev = e.device_class || "desktop";
       deviceMap.set(dev, (deviceMap.get(dev) ?? 0) + 1);
 
@@ -319,19 +395,19 @@ export const getAnalyticsContent = createServerFn({ method: "GET" })
 
     const sinceDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
-    // 1. Fetch content events for the period
-    let query = supabaseAdmin
-      .from("site_events")
-      .select("entity_type, entity_id, event_name, visitor_hash, duration_seconds, source")
-      .gte("created_at", sinceDate)
-      .in("entity_type", ["post", "case"])
-      .not("entity_id", "is", null);
-
-    if (entityType !== "all") {
-      query = query.eq("entity_type", entityType);
-    }
-
-    const { data: events } = await query;
+    // 1. Fetch content events for the period (raw events are kept 30 days), paged past 1,000 rows
+    const events = await fetchAllRows((from, to) => {
+      let query = supabaseAdmin
+        .from("site_events")
+        .select("entity_type, entity_id, event_name, visitor_hash, duration_seconds, source")
+        .gte("created_at", sinceDate)
+        .in("entity_type", ["post", "case"])
+        .not("entity_id", "is", null);
+      if (entityType !== "all") {
+        query = query.eq("entity_type", entityType);
+      }
+      return query.order("created_at", { ascending: true }).range(from, to);
+    });
 
     // 2. Aggregate per entity
     interface EntityAgg {
@@ -348,7 +424,7 @@ export const getAnalyticsContent = createServerFn({ method: "GET" })
 
     const aggMap = new Map<string, EntityAgg>();
 
-    (events ?? []).forEach((e) => {
+    events.forEach((e) => {
       const key = `${e.entity_type}:${e.entity_id}`;
       let item = aggMap.get(key);
       if (!item) {
@@ -424,7 +500,6 @@ export const getAnalyticsContent = createServerFn({ method: "GET" })
     return rows;
   });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const PATH_OFFERS = /^\/(?:en\/)?(?:offres|offers)(?:\/|$)/;
 const PATH_START = /^\/(?:en\/)?(?:start|demarrer)(?:\/|$)/;
 const PATH_AUDIT = /^\/(?:en\/)?audit(?:\/|$)/;
@@ -679,11 +754,14 @@ export const runAnalyticsMaintenanceAction = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Rollup yesterday
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    const { error: rollupError } = await supabaseAdmin.rpc("rollup_daily_analytics", {
-      target_date: yesterday,
-    });
+    // Roll up the last 3 finished days (idempotent), so a missed day is repaired before the purge
+    const yesterday = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+    let rollupError: { message: string } | null = null;
+    for (let i = 1; i <= 3; i++) {
+      const d = new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10);
+      const { error } = await supabaseAdmin.rpc("rollup_daily_analytics", { target_date: d });
+      if (error) rollupError = error;
+    }
 
     // Purge older than 30 days
     const { data: deletedCount, error: purgeError } = await supabaseAdmin.rpc(

@@ -59,7 +59,7 @@ export const en: Translations = {
     eyebrow: "The studio",
     title: "Businesses deserve to be perceived at their true level.",
     p1: "A campaign can attract attention without generating enquiries. A website can look polished without making the offer compelling. Prospects can show interest and still slip away because no one follows up. In each case, adding another service may not solve the problem. The first step is to understand where the friction sits, how the different parts affect one another, and what needs to change.",
-    p2: "Volka has no office. It brings hand-picked independent professionals together around each project.",
+    p2: "We bring hand-picked independent professionals together around each project.",
     discoverCta: "Discover the studio",
   },
   /** The globe of independent specialists, shown on the home page */
@@ -100,7 +100,7 @@ export const en: Translations = {
     problems: [
       "Do clients see how good you are?",
       "Can the right people find you?",
-      "Do visitors actually get in touch?",
+      "Do your visitors turn into enquiries?",
       "Do your enquiries turn into sales?",
       "Is your team repeating tasks by hand?",
     ],
@@ -157,7 +157,7 @@ export const en: Translations = {
   offers: {
     eyebrow: "Ways to engage Volka",
     title: "Three ways to work with Volka.",
-    subtitle: "Starting points suited to your situation, not fixed packages",
+    subtitle: "We offer starting points suited to your situation",
     headingPlain: "Three ways to",
     headingEm: "collaborate",
     currencyNote: "Prices shown in euros excluding VAT. International payments accepted (EUR, USD, FCFA).",

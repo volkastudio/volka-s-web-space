@@ -146,8 +146,8 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
               </Link>
             ))}
 
-            {/* Liquid Glass Language Switcher */}
-            <LanguageSwitcher />
+            {/* Liquid Glass Language Switcher (follows the header: light text on dark, dark text on light) */}
+            <LanguageSwitcher tone={isDark ? "dark" : "light"} />
 
             <Button asChild variant="volka" size="volka" className="shrink-0 whitespace-nowrap normal-case tracking-normal shadow-sm">
               <Link to="/start">
@@ -158,7 +158,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
 
           {/* Mobile: lang switcher + hamburger */}
           <div className="flex items-center gap-3 md:hidden">
-            <LanguageSwitcher />
+            <LanguageSwitcher tone={isDark ? "dark" : "light"} />
             <button
               ref={menuButtonRef}
               type="button"
