@@ -13,17 +13,10 @@ const unsubscribeRateMap = new Map<string, number[]>();
 export function createUnsubscribeToken(email: string, secretSalt?: string): string {
   const salt = secretSalt ?? process.env["SECRET_SALT"] ?? "";
   if (!salt) return "";
-  return crypto
-    .createHmac("sha256", salt)
-    .update(email.trim().toLowerCase(), "utf8")
-    .digest("hex");
+  return crypto.createHmac("sha256", salt).update(email.trim().toLowerCase(), "utf8").digest("hex");
 }
 
-export function verifyUnsubscribeToken(
-  email: string,
-  token: string,
-  secretSalt?: string,
-): boolean {
+export function verifyUnsubscribeToken(email: string, token: string, secretSalt?: string): boolean {
   const expected = createUnsubscribeToken(email, secretSalt);
   if (!expected || !token) return false;
   try {
@@ -151,7 +144,7 @@ export async function captureProductContact(
     marketingConsent?: boolean | undefined;
     sourceTag?: string | undefined;
   },
-  clientIp?: string
+  clientIp?: string,
 ): Promise<{ success: boolean }> {
   const parsed = z
     .object({
@@ -202,7 +195,11 @@ export async function captureProductContact(
       region_key: input.regionKey ?? null,
       ...(parsed.data.name ? { name: parsed.data.name } : {}),
       ...(consent && !existing.marketing_consent
-        ? { marketing_consent: true, consent_text: config.capture.consent_label, consent_at: nowIso }
+        ? {
+            marketing_consent: true,
+            consent_text: config.capture.consent_label,
+            consent_at: nowIso,
+          }
         : {}),
     };
     const { error } = await looseDb.from("product_contacts").update(patch).eq("id", existing.id);
@@ -269,7 +266,7 @@ export async function recordCtaClick(slug: string): Promise<void> {
 export async function resolveRegionRedirect(
   slug: string,
   regionKey: string,
-  sourceTag?: string
+  sourceTag?: string,
 ): Promise<string | null> {
   const { data: product } = await supabaseAdmin
     .from("digital_products")
@@ -371,7 +368,7 @@ export async function saveAdminProduct(params: {
     const checkoutUrl = normalizeCheckoutUrl(r.checkout_url);
     if (!checkoutUrl) {
       throw new Error(
-        `Lien invalide pour la région "${r.label_fr || r.region_key}" : "${r.checkout_url}". Exemple : https://whop.com/votre-produit`
+        `Lien invalide pour la région "${r.label_fr || r.region_key}" : "${r.checkout_url}". Exemple : https://whop.com/votre-produit`,
       );
     }
     return { ...r, checkout_url: checkoutUrl };
@@ -458,7 +455,9 @@ export async function duplicateAdminProduct(id: string) {
       faq: original.faq,
       status: "draft",
       trigger_keyword: original.trigger_keyword,
-      ...({ page_config: (original as unknown as Record<string, unknown>)["page_config"] ?? {} } as object),
+      ...({
+        page_config: (original as unknown as Record<string, unknown>)["page_config"] ?? {},
+      } as object),
     })
     .select("id")
     .single();
@@ -466,7 +465,8 @@ export async function duplicateAdminProduct(id: string) {
   if (cloneErr || !cloned) throw new Error(cloneErr?.message || "Erreur duplication");
 
   // Clone regions
-  const regions = (original as unknown as { product_regions: Record<string, unknown>[] }).product_regions || [];
+  const regions =
+    (original as unknown as { product_regions: Record<string, unknown>[] }).product_regions || [];
   if (regions.length > 0) {
     const clonedRegions = regions.map((r) => ({
       product_id: cloned.id,
@@ -579,7 +579,7 @@ export async function importAdminBuyersBatch(
     marketing_consent?: "yes" | "no" | "unknown";
     consent_note?: string;
     source_tag?: string;
-  }[]
+  }[],
 ): Promise<{ importedCount: number; skippedCount: number; errors: string[] }> {
   let importedCount = 0;
   let skippedCount = 0;
@@ -693,12 +693,9 @@ export async function toggleSequenceActive(sequenceId: string, active: boolean) 
  */
 export async function updateSequenceStep(
   stepId: string,
-  patch: { delay_days?: number; subject_fr?: string; body_fr?: string }
+  patch: { delay_days?: number; subject_fr?: string; body_fr?: string },
 ) {
-  const { error } = await supabaseAdmin
-    .from("email_sequence_steps")
-    .update(patch)
-    .eq("id", stepId);
+  const { error } = await supabaseAdmin.from("email_sequence_steps").update(patch).eq("id", stepId);
 
   if (error) throw new Error(error.message);
   return { success: true };
@@ -758,11 +755,7 @@ Se désabonner : ${siteUrl}/sales/unsubscribe?test=true
 /**
  * Public: suppress an email address (one-click unsubscribe per D24).
  */
-export async function suppressEmail(
-  email: string,
-  reason = "unsubscribe",
-  clientIp?: string,
-) {
+export async function suppressEmail(email: string, reason = "unsubscribe", clientIp?: string) {
   const normalized = email.toLowerCase().trim();
 
   if (clientIp && reason === "unsubscribe") {
@@ -778,28 +771,23 @@ export async function suppressEmail(
     unsubscribeRateMap.set(key, recent);
   }
 
-  const validReason = (["unsubscribe", "bounce", "complaint", "manual"].includes(reason)
-    ? reason
-    : "unsubscribe") as "unsubscribe" | "bounce" | "complaint" | "manual";
+  const validReason = (
+    ["unsubscribe", "bounce", "complaint", "manual"].includes(reason) ? reason : "unsubscribe"
+  ) as "unsubscribe" | "bounce" | "complaint" | "manual";
 
-  const { error } = await supabaseAdmin
-    .from("email_suppressions")
-    .upsert(
-      {
-        email: normalized,
-        reason: validReason,
-        suppressed_at: new Date().toISOString(),
-      },
-      { onConflict: "email" }
-    );
+  const { error } = await supabaseAdmin.from("email_suppressions").upsert(
+    {
+      email: normalized,
+      reason: validReason,
+      suppressed_at: new Date().toISOString(),
+    },
+    { onConflict: "email" },
+  );
 
   if (error) throw new Error(error.message);
 
   // Cancel any scheduled sends for this email's buyer records
-  const { data: buyers } = await supabaseAdmin
-    .from("buyers")
-    .select("id")
-    .eq("email", normalized);
+  const { data: buyers } = await supabaseAdmin.from("buyers").select("id").eq("email", normalized);
 
   if (buyers && buyers.length > 0) {
     const buyerIds = buyers.map((b) => b.id);
@@ -808,6 +796,52 @@ export async function suppressEmail(
       .update({ status: "cancelled" })
       .in("buyer_id", buyerIds)
       .eq("status", "scheduled");
+  }
+
+  // Also stop any cold outreach sequences and mark matching prospect as unsubscribed
+  const { data: prospects } = await supabaseAdmin
+    .from("prospects")
+    .select("id")
+    .ilike("email", normalized);
+
+  if (prospects && prospects.length > 0) {
+    const pIds = prospects.map((p) => p.id);
+    const nowIso = new Date().toISOString();
+    await supabaseAdmin
+      .from("prospects")
+      .update({ status: "unsubscribed", updated_at: nowIso })
+      .in("id", pIds);
+
+    const { data: enrollments } = await supabaseAdmin
+      .from("outreach_enrollments")
+      .select("id")
+      .in("prospect_id", pIds)
+      .in("status", ["pending", "active", "paused"]);
+
+    if (enrollments && enrollments.length > 0) {
+      const eIds = enrollments.map((e) => e.id);
+      await supabaseAdmin
+        .from("outreach_enrollments")
+        .update({
+          status: "unsubscribed",
+          stopped_at: nowIso,
+          exclude_reason: `Suppression (${validReason})`,
+        })
+        .in("id", eIds);
+      await supabaseAdmin
+        .from("outreach_sends")
+        .update({ status: "cancelled", error: `Suppression (${validReason})` })
+        .in("enrollment_id", eIds)
+        .in("status", ["pending_approval", "scheduled", "task_due"]);
+    }
+
+    await supabaseAdmin.from("prospect_activity").insert(
+      pIds.map((pid) => ({
+        prospect_id: pid,
+        kind: "system",
+        body: `Désabonnement enregistré (${validReason}) — campagnes stoppées.`,
+      })),
+    );
   }
 
   return { success: true };
@@ -982,7 +1016,12 @@ export async function importProductsFromCsv(
       const current = (existing as unknown as Record<string, unknown> | null) ?? null;
 
       if (!current && !patch.title) {
-        results.push({ line, slug: patch.slug, action: "error", message: "title obligatoire pour créer une page" });
+        results.push({
+          line,
+          slug: patch.slug,
+          action: "error",
+          message: "title obligatoire pour créer une page",
+        });
         continue;
       }
 
@@ -1026,13 +1065,16 @@ export async function importProductsFromCsv(
 
       const notes = [...patch.warnings];
       let status: "draft" | "published" | "archived" =
-        patch.status ?? ((current?.["status"] as "draft" | "published" | "archived" | undefined) ?? "draft");
+        patch.status ??
+        (current?.["status"] as "draft" | "published" | "archived" | undefined) ??
+        "draft";
       if (status === "published" && regions.length === 0) {
         status = "draft";
         notes.push("gardée en brouillon : il manque checkout_url");
       }
 
-      const coverImage = patch.cover_image ?? (current?.["cover_image"] as string | null | undefined) ?? "";
+      const coverImage =
+        patch.cover_image ?? (current?.["cover_image"] as string | null | undefined) ?? "";
       const trigger =
         patch.trigger_keyword ?? (current?.["trigger_keyword"] as string | null | undefined) ?? "";
 
@@ -1079,4 +1121,3 @@ export async function deleteAdminProduct(id: string) {
   if (error) throw new Error(error.message);
   return { success: true };
 }
-

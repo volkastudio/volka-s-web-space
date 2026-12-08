@@ -1337,6 +1337,636 @@ export type Database = {
         }
         Relationships: []
       }
+      mail_accounts: {
+        Row: {
+          id: string
+          email: string
+          display_name: string
+          smtp_host: string
+          smtp_port: number
+          smtp_secure: boolean
+          imap_host: string
+          imap_port: number
+          imap_secure: boolean
+          username: string
+          password_encrypted: string | null
+          uses_env_fallback: boolean
+          daily_limit: number
+          warmup_enabled: boolean
+          warmup_started_at: string | null
+          status: string
+          pause_reason: string | null
+          last_uid: number
+          last_sent_uid: number
+          last_synced_at: string | null
+          last_error: string | null
+          dns_status: Json
+          is_default: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          email: string
+          display_name?: string
+          smtp_host?: string
+          smtp_port?: number
+          smtp_secure?: boolean
+          imap_host?: string
+          imap_port?: number
+          imap_secure?: boolean
+          username: string
+          password_encrypted?: string | null
+          uses_env_fallback?: boolean
+          daily_limit?: number
+          warmup_enabled?: boolean
+          warmup_started_at?: string | null
+          status?: string
+          pause_reason?: string | null
+          last_uid?: number
+          last_sent_uid?: number
+          last_synced_at?: string | null
+          last_error?: string | null
+          dns_status?: Json
+          is_default?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          display_name?: string
+          smtp_host?: string
+          smtp_port?: number
+          smtp_secure?: boolean
+          imap_host?: string
+          imap_port?: number
+          imap_secure?: boolean
+          username?: string
+          password_encrypted?: string | null
+          uses_env_fallback?: boolean
+          daily_limit?: number
+          warmup_enabled?: boolean
+          warmup_started_at?: string | null
+          status?: string
+          pause_reason?: string | null
+          last_uid?: number
+          last_sent_uid?: number
+          last_synced_at?: string | null
+          last_error?: string | null
+          dns_status?: Json
+          is_default?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mail_signatures: {
+        Row: {
+          id: string
+          account_id: string | null
+          name: string
+          html_body: string
+          text_body: string
+          is_default: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          account_id?: string | null
+          name: string
+          html_body?: string
+          text_body?: string
+          is_default?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          account_id?: string | null
+          name?: string
+          html_body?: string
+          text_body?: string
+          is_default?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mail_templates: {
+        Row: {
+          id: string
+          name: string
+          category: string
+          language: string
+          subject: string
+          html_body: string
+          text_body: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          category?: string
+          language?: string
+          subject?: string
+          html_body?: string
+          text_body?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          category?: string
+          language?: string
+          subject?: string
+          html_body?: string
+          text_body?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prospects: {
+        Row: {
+          id: string
+          email: string
+          first_name: string
+          last_name: string
+          company: string
+          job_title: string
+          website: string | null
+          linkedin_url: string | null
+          instagram_handle: string | null
+          phone: string | null
+          country: string
+          city: string | null
+          language: string
+          sector: string | null
+          company_size: string | null
+          source: string
+          collected_at: string
+          legal_basis: string
+          tags: string[]
+          status: string
+          priority: string
+          email_status: string
+          custom_first_line: string
+          internal_notes: string | null
+          preferred_account_id: string | null
+          last_contacted_at: string | null
+          last_replied_at: string | null
+          follow_up_at: string | null
+          import_batch_id: string | null
+          linked_inquiry_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          email: string
+          first_name?: string
+          last_name?: string
+          company?: string
+          job_title?: string
+          website?: string | null
+          linkedin_url?: string | null
+          instagram_handle?: string | null
+          phone?: string | null
+          country: string
+          city?: string | null
+          language?: string
+          sector?: string | null
+          company_size?: string | null
+          source: string
+          collected_at?: string
+          legal_basis?: string
+          tags?: string[]
+          status?: string
+          priority?: string
+          email_status?: string
+          custom_first_line?: string
+          internal_notes?: string | null
+          preferred_account_id?: string | null
+          last_contacted_at?: string | null
+          last_replied_at?: string | null
+          follow_up_at?: string | null
+          import_batch_id?: string | null
+          linked_inquiry_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          first_name?: string
+          last_name?: string
+          company?: string
+          job_title?: string
+          website?: string | null
+          linkedin_url?: string | null
+          instagram_handle?: string | null
+          phone?: string | null
+          country?: string
+          city?: string | null
+          language?: string
+          sector?: string | null
+          company_size?: string | null
+          source?: string
+          collected_at?: string
+          legal_basis?: string
+          tags?: string[]
+          status?: string
+          priority?: string
+          email_status?: string
+          custom_first_line?: string
+          internal_notes?: string | null
+          preferred_account_id?: string | null
+          last_contacted_at?: string | null
+          last_replied_at?: string | null
+          follow_up_at?: string | null
+          import_batch_id?: string | null
+          linked_inquiry_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prospect_activity: {
+        Row: {
+          id: string
+          prospect_id: string
+          kind: string
+          body: string
+          meta: Json
+          actor_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          prospect_id: string
+          kind: string
+          body?: string
+          meta?: Json
+          actor_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          prospect_id?: string
+          kind?: string
+          body?: string
+          meta?: Json
+          actor_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      mail_messages: {
+        Row: {
+          id: string
+          account_id: string
+          folder: string
+          uid: number
+          message_id: string | null
+          in_reply_to: string | null
+          references_ids: string[]
+          thread_key: string
+          direction: string
+          from_name: string
+          from_address: string
+          to_addresses: Json
+          reply_to_address: string | null
+          contact_address: string
+          subject: string
+          snippet: string
+          sent_at: string | null
+          seen: boolean
+          flagged: boolean
+          kind: string
+          prospect_id: string | null
+          inquiry_id: string | null
+          buyer_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          account_id: string
+          folder?: string
+          uid: number
+          message_id?: string | null
+          in_reply_to?: string | null
+          references_ids?: string[]
+          thread_key?: string
+          direction?: string
+          from_name?: string
+          from_address?: string
+          to_addresses?: Json
+          reply_to_address?: string | null
+          contact_address?: string
+          subject?: string
+          snippet?: string
+          sent_at?: string | null
+          seen?: boolean
+          flagged?: boolean
+          kind?: string
+          prospect_id?: string | null
+          inquiry_id?: string | null
+          buyer_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          account_id?: string
+          folder?: string
+          uid?: number
+          message_id?: string | null
+          in_reply_to?: string | null
+          references_ids?: string[]
+          thread_key?: string
+          direction?: string
+          from_name?: string
+          from_address?: string
+          to_addresses?: Json
+          reply_to_address?: string | null
+          contact_address?: string
+          subject?: string
+          snippet?: string
+          sent_at?: string | null
+          seen?: boolean
+          flagged?: boolean
+          kind?: string
+          prospect_id?: string | null
+          inquiry_id?: string | null
+          buyer_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      mail_thread_notes: {
+        Row: {
+          id: string
+          thread_key: string
+          contact_email: string | null
+          body: string
+          actor_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          thread_key: string
+          contact_email?: string | null
+          body: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          thread_key?: string
+          contact_email?: string | null
+          body?: string
+          actor_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      country_rules: {
+        Row: {
+          country_code: string
+          country_name: string
+          regime: string
+          note: string
+          updated_at: string
+        }
+        Insert: {
+          country_code: string
+          country_name: string
+          regime: string
+          note?: string
+          updated_at?: string
+        }
+        Update: {
+          country_code?: string
+          country_name?: string
+          regime?: string
+          note?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      suppressed_domains: {
+        Row: {
+          domain: string
+          reason: string
+          created_at: string
+        }
+        Insert: {
+          domain: string
+          reason?: string
+          created_at?: string
+        }
+        Update: {
+          domain?: string
+          reason?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      outreach_campaigns: {
+        Row: {
+          id: string
+          name: string
+          utm_campaign: string
+          status: string
+          account_ids: string[]
+          daily_cap: number
+          send_days: number[]
+          send_window_start: string
+          send_window_end: string
+          timezone: string
+          min_gap_minutes: number
+          require_approval: boolean
+          include_unsubscribe: boolean
+          postal_address: string
+          starts_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          utm_campaign: string
+          status?: string
+          account_ids?: string[]
+          daily_cap?: number
+          send_days?: number[]
+          send_window_start?: string
+          send_window_end?: string
+          timezone?: string
+          min_gap_minutes?: number
+          require_approval?: boolean
+          include_unsubscribe?: boolean
+          postal_address?: string
+          starts_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          utm_campaign?: string
+          status?: string
+          account_ids?: string[]
+          daily_cap?: number
+          send_days?: number[]
+          send_window_start?: string
+          send_window_end?: string
+          timezone?: string
+          min_gap_minutes?: number
+          require_approval?: boolean
+          include_unsubscribe?: boolean
+          postal_address?: string
+          starts_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      outreach_steps: {
+        Row: {
+          id: string
+          campaign_id: string
+          position: number
+          delay_days: number
+          step_type: string
+          subject: string
+          body_text: string
+          body_html: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          campaign_id: string
+          position: number
+          delay_days?: number
+          step_type?: string
+          subject?: string
+          body_text?: string
+          body_html?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          campaign_id?: string
+          position?: number
+          delay_days?: number
+          step_type?: string
+          subject?: string
+          body_text?: string
+          body_html?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      outreach_enrollments: {
+        Row: {
+          id: string
+          campaign_id: string
+          prospect_id: string
+          account_id: string | null
+          current_step: number
+          status: string
+          exclude_reason: string | null
+          next_run_at: string | null
+          enrolled_at: string
+          stopped_at: string | null
+        }
+        Insert: {
+          id?: string
+          campaign_id: string
+          prospect_id: string
+          account_id?: string | null
+          current_step?: number
+          status?: string
+          exclude_reason?: string | null
+          next_run_at?: string | null
+          enrolled_at?: string
+          stopped_at?: string | null
+        }
+        Update: {
+          id?: string
+          campaign_id?: string
+          prospect_id?: string
+          account_id?: string | null
+          current_step?: number
+          status?: string
+          exclude_reason?: string | null
+          next_run_at?: string | null
+          enrolled_at?: string
+          stopped_at?: string | null
+        }
+        Relationships: []
+      }
+      outreach_sends: {
+        Row: {
+          id: string
+          campaign_id: string
+          enrollment_id: string
+          step_id: string
+          prospect_id: string
+          account_id: string | null
+          step_type: string
+          status: string
+          scheduled_at: string
+          approved_at: string | null
+          sent_at: string | null
+          message_id: string | null
+          rendered_subject: string
+          rendered_body: string
+          error: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          campaign_id: string
+          enrollment_id: string
+          step_id: string
+          prospect_id: string
+          account_id?: string | null
+          step_type?: string
+          status?: string
+          scheduled_at?: string
+          approved_at?: string | null
+          sent_at?: string | null
+          message_id?: string | null
+          rendered_subject?: string
+          rendered_body?: string
+          error?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          campaign_id?: string
+          enrollment_id?: string
+          step_id?: string
+          prospect_id?: string
+          account_id?: string | null
+          step_type?: string
+          status?: string
+          scheduled_at?: string
+          approved_at?: string | null
+          sent_at?: string | null
+          message_id?: string | null
+          rendered_subject?: string
+          rendered_body?: string
+          error?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

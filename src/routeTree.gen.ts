@@ -22,7 +22,10 @@ import { Route as AdminInstagramRouteImport } from './routes/admin.instagram'
 import { Route as AdminIntegrationsRouteImport } from './routes/admin.integrations'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMailRouteImport } from './routes/admin.mail'
+import { Route as AdminMailSettingsRouteImport } from './routes/admin.mail-settings'
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
+import { Route as AdminOutreachRouteImport } from './routes/admin.outreach'
+import { Route as AdminProspectsRouteImport } from './routes/admin.prospects'
 import { Route as AdminSocialsRouteImport } from './routes/admin.socials'
 import { Route as ApprocheSlugRouteImport } from './routes/approche.$slug'
 import { Route as AuditIndexRouteImport } from './routes/audit.index'
@@ -117,9 +120,24 @@ const AdminMailRoute = AdminMailRouteImport.update({
   path: '/mail',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminMailSettingsRoute = AdminMailSettingsRouteImport.update({
+  id: '/mail-settings',
+  path: '/mail-settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminMediaRoute = AdminMediaRouteImport.update({
   id: '/media',
   path: '/media',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminOutreachRoute = AdminOutreachRouteImport.update({
+  id: '/outreach',
+  path: '/outreach',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProspectsRoute = AdminProspectsRouteImport.update({
+  id: '/prospects',
+  path: '/prospects',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSocialsRoute = AdminSocialsRouteImport.update({
@@ -276,7 +294,10 @@ export interface FileRoutesByFullPath {
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
+  '/admin/mail-settings': typeof AdminMailSettingsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/outreach': typeof AdminOutreachRoute
+  '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
@@ -319,7 +340,10 @@ export interface FileRoutesByTo {
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
+  '/admin/mail-settings': typeof AdminMailSettingsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/outreach': typeof AdminOutreachRoute
+  '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
@@ -364,7 +388,10 @@ export interface FileRoutesById {
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/mail': typeof AdminMailRoute
+  '/admin/mail-settings': typeof AdminMailSettingsRoute
   '/admin/media': typeof AdminMediaRoute
+  '/admin/outreach': typeof AdminOutreachRoute
+  '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
@@ -410,7 +437,10 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
+    | '/admin/mail-settings'
     | '/admin/media'
+    | '/admin/outreach'
+    | '/admin/prospects'
     | '/admin/socials'
     | '/approche/$slug'
     | '/audit/confirmation'
@@ -453,7 +483,10 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
+    | '/admin/mail-settings'
     | '/admin/media'
+    | '/admin/outreach'
+    | '/admin/prospects'
     | '/admin/socials'
     | '/approche/$slug'
     | '/audit/confirmation'
@@ -497,7 +530,10 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/login'
     | '/admin/mail'
+    | '/admin/mail-settings'
     | '/admin/media'
+    | '/admin/outreach'
+    | '/admin/prospects'
     | '/admin/socials'
     | '/approche/$slug'
     | '/audit/confirmation'
@@ -644,11 +680,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMailRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/mail-settings': {
+      id: '/admin/mail-settings'
+      path: '/mail-settings'
+      fullPath: '/admin/mail-settings'
+      preLoaderRoute: typeof AdminMailSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/media': {
       id: '/admin/media'
       path: '/media'
       fullPath: '/admin/media'
       preLoaderRoute: typeof AdminMediaRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/outreach': {
+      id: '/admin/outreach'
+      path: '/outreach'
+      fullPath: '/admin/outreach'
+      preLoaderRoute: typeof AdminOutreachRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/prospects': {
+      id: '/admin/prospects'
+      path: '/prospects'
+      fullPath: '/admin/prospects'
+      preLoaderRoute: typeof AdminProspectsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/socials': {
@@ -858,7 +915,10 @@ interface AdminRouteRouteChildren {
   AdminIntegrationsRoute: typeof AdminIntegrationsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMailRoute: typeof AdminMailRoute
+  AdminMailSettingsRoute: typeof AdminMailSettingsRoute
   AdminMediaRoute: typeof AdminMediaRoute
+  AdminOutreachRoute: typeof AdminOutreachRoute
+  AdminProspectsRoute: typeof AdminProspectsRoute
   AdminSocialsRoute: typeof AdminSocialsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminAuditsWorkbenchRoute: typeof AdminAuditsWorkbenchRoute
@@ -884,7 +944,10 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminIntegrationsRoute: AdminIntegrationsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminMailRoute: AdminMailRoute,
+  AdminMailSettingsRoute: AdminMailSettingsRoute,
   AdminMediaRoute: AdminMediaRoute,
+  AdminOutreachRoute: AdminOutreachRoute,
+  AdminProspectsRoute: AdminProspectsRoute,
   AdminSocialsRoute: AdminSocialsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminAuditsWorkbenchRoute: AdminAuditsWorkbenchRoute,

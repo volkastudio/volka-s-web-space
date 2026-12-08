@@ -276,7 +276,7 @@ export const fr: Translations = {
     eyebrow: "Transparence & Déontologie",
     title: "Mentions légales & Confidentialité",
     subtitle: "Informations légales, cadre réglementaire et politique de protection des données personnelles de Volka Studio.",
-    lastUpdated: "Dernière mise à jour : Octobre 2026",
+    lastUpdated: "Dernière mise à jour : Décembre 2026",
     publisherTitle: "1. Éditeur de la plateforme",
     publisherBody: [
       "Le présent site internet est édité et exploité par Volka Studio, solutions digitales intégrées pour les entreprises.",
@@ -306,6 +306,7 @@ export const fr: Translations = {
       "Conformément au Code du Numérique en vigueur en République du Bénin (Loi n° 2017-20) ainsi qu'aux standards internationaux de protection des données (notamment le Règlement Général sur la Protection des Données - RGPD) :",
       "— Les informations recueillies via notre formulaire d'onboarding (/start) ou par e-mail sont exclusivement utilisées dans le cadre de l'étude de votre projet, de l'établissement d'une proposition commerciale et du suivi de la relation client.",
       "— Automatisation des échanges Instagram : lorsque vous commentez un mot-clé sous une publication officielle de Volka Studio ou répondez à l'une de nos stories, un message privé unique contenant la ressource ou le lien sollicité peut vous être transmis automatiquement. Sont temporairement conservés : votre identifiant Instagram (IGSID), votre pseudonyme public, le texte de votre commentaire et la date de l'interaction (rétention maximale de 30 jours pour les données brutes, 90 jours pour le journal de traitement). Ces données ne sont jamais transmises à des tiers, ne font l'objet d'aucune démarche publicitaire et vous pouvez à tout moment y mettre fin en répondant « STOP » ou en écrivant à hello@volkastudio.com. Les conditions d'utilisation de la plateforme Meta s'appliquent.",
+      "— Prospection commerciale B2B : dans le cadre de prises de contact ciblées auprès de professionnels (finalité : présentation de nos services de conseil et systèmes de croissance en rapport avec votre activité), nous pouvons traiter vos nom, fonction, société et adresse courriel professionnelle sur la base de l'intérêt légitime (ou de votre accord préalable lorsque la législation locale l'exige). Ces données proviennent de sources professionnelles publiques ou de mises en relation directes. Elles sont conservées pendant une durée maximale de trois (3) ans à compter du dernier échange ou jusqu'à votre opposition. Chaque courriel comporte un lien de désinscription en un clic ; vous pouvez également vous opposer à tout moment en écrivant à hello@volkastudio.com.",
       "— Aucune donnée à caractère personnel n'est vendue, louée ou cédée à des tiers à des fins commerciales ou publicitaires.",
       "— Vous disposez d'un droit permanent d'accès, de rectification, de portabilité et de suppression de l'ensemble de vos données. Pour exercer ce droit, écrivez à : hello@volkastudio.com.",
     ],

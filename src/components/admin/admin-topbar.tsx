@@ -49,13 +49,41 @@ export function AdminTopBar({
     }
 
     if (path.startsWith("/admin/inquiries")) {
-      const parts = [{ label: "Prospects", to: "/admin/inquiries" }];
+      const parts = [{ label: "Briefs", to: "/admin/inquiries" }];
       if (path !== "/admin/inquiries") parts.push({ label: "Détail du brief", to: path });
       return parts;
     }
 
+    if (path.startsWith("/admin/mail-settings")) {
+      return [
+        { label: "Prospection", to: "/admin/outreach" },
+        { label: "Réglages mail", to: "/admin/mail-settings" },
+      ];
+    }
+
     if (path.startsWith("/admin/mail")) {
-      return [{ label: "Messagerie", to: "/admin/mail" }];
+      return [
+        { label: "Prospection", to: "/admin/outreach" },
+        { label: "Messagerie", to: "/admin/mail" },
+      ];
+    }
+
+    if (path.startsWith("/admin/prospects")) {
+      return [
+        { label: "Prospection", to: "/admin/outreach" },
+        { label: "Fichier prospects", to: "/admin/prospects" },
+      ];
+    }
+
+    if (path.startsWith("/admin/outreach")) {
+      return [
+        { label: "Prospection", to: "/admin/outreach" },
+        { label: "Campagnes", to: "/admin/outreach" },
+      ];
+    }
+
+    if (path.startsWith("/admin/integrations")) {
+      return [{ label: "Suivi & Intégrations", to: "/admin/integrations" }];
     }
 
     if (path.startsWith("/admin/audits")) {
@@ -134,7 +162,10 @@ export function AdminTopBar({
         <span className="hidden min-[400px]:inline-block text-border lg:hidden">|</span>
 
         {/* Semantic Breadcrumbs (Full on desktop, compact on mobile) */}
-        <nav aria-label="Fil d'Ariane" className="flex items-center gap-1 sm:gap-1.5 text-xs truncate">
+        <nav
+          aria-label="Fil d'Ariane"
+          className="flex items-center gap-1 sm:gap-1.5 text-xs truncate"
+        >
           {/* Desktop full trail */}
           <div className="hidden sm:flex items-center gap-1.5 text-xs">
             <Link

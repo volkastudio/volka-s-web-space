@@ -6,11 +6,7 @@ import {
   sendDebouncedAlert,
   LOGIN_MAX_FAILURES,
 } from "./admin/security.server";
-import {
-  checkConfiguration,
-  checkAuth,
-  checkSiteAssets,
-} from "./admin/health.server";
+import { checkConfiguration, checkAuth, checkSiteAssets } from "./admin/health.server";
 
 // Mock Supabase admin client for isolated testing
 vi.mock("@/integrations/supabase/client.server", () => {
@@ -47,7 +43,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
             return chain;
           }),
           insert: vi.fn(async (record: any) => {
-            const row = { id: (rows.length + 1), ts: new Date().toISOString(), ...record };
+            const row = { id: rows.length + 1, ts: new Date().toISOString(), ...record };
             rows.push(row);
             return { data: [row], error: null };
           }),
@@ -73,7 +69,11 @@ vi.mock("@/integrations/supabase/client.server", () => {
               for (const { col, val } of filterEq) {
                 if (r[col] !== val) return false;
               }
-              if (filterContains && (!r[filterContains.col] || !JSON.stringify(r[filterContains.col]).includes(filterContains.val.rule))) {
+              if (
+                filterContains &&
+                (!r[filterContains.col] ||
+                  !JSON.stringify(r[filterContains.col]).includes(filterContains.val.rule))
+              ) {
                 return false;
               }
               return true;
@@ -144,7 +144,7 @@ describe("Phase 5c: Security and Health Monitoring", () => {
           emailHash: "test_email_hash",
           ipHash: "test_ip_hash",
           success: false,
-        })
+        }),
       ).resolves.not.toThrow();
     });
 
@@ -174,10 +174,13 @@ describe("Phase 5c: Security and Health Monitoring", () => {
       process.env["SITE_URL"] = "https://volkastudio.com";
 
       const checks = await checkConfiguration();
-      expect(checks).toHaveLength(6);
+      expect(checks).toHaveLength(7);
 
       const saltCheck = checks.find((c) => c.key === "config_secret_salt");
       expect(saltCheck?.status).toBe("ok");
+
+      const mailEncCheck = checks.find((c) => c.key === "config_mail_encryption");
+      expect(mailEncCheck?.status).toBe("ok");
 
       const smtpCheck = checks.find((c) => c.key === "config_smtp");
       expect(smtpCheck?.status).toBe("ok");

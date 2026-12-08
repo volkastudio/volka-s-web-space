@@ -85,7 +85,7 @@ export function AdminSidebar({
       exact: false,
     },
     {
-      label: "Prospects",
+      label: "Briefs",
       to: "/admin/inquiries",
       icon: Inbox,
       badge: unreadInquiriesCount > 0 ? unreadInquiriesCount : undefined,
@@ -94,11 +94,17 @@ export function AdminSidebar({
     ...(role !== "editor"
       ? [
           {
-            label: "Messagerie",
-            to: "/admin/mail",
+            label: "Prospection",
+            to: "/admin/outreach",
             icon: Mail,
             badge: unreadMailCount > 0 ? unreadMailCount : undefined,
             exact: false,
+            children: [
+              { label: "Messagerie", to: "/admin/mail" },
+              { label: "Fichier prospects", to: "/admin/prospects" },
+              { label: "Campagnes", to: "/admin/outreach", exact: true },
+              { label: "Réglages mail", to: "/admin/mail-settings" },
+            ],
           },
         ]
       : []),
@@ -167,7 +173,10 @@ export function AdminSidebar({
       : []),
   ];
 
-  const isActive = (to: string, exact: boolean) => {
+  const isActive = (to: string, exact: boolean, children?: NavChild[]) => {
+    if (children && children.some((c) => isChildActive(c))) {
+      return true;
+    }
     if (exact) {
       return location.pathname === to;
     }
@@ -187,7 +196,7 @@ export function AdminSidebar({
       const next = { ...prev };
       let changed = false;
       for (const item of navItems) {
-        if (item.children && isActive(item.to, item.exact) && !next[item.to]) {
+        if (item.children && isActive(item.to, item.exact, item.children) && !next[item.to]) {
           next[item.to] = true;
           changed = true;
         }
@@ -207,11 +216,7 @@ export function AdminSidebar({
             onClick={() => onMobileOpenChange?.(false)}
             className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
           >
-            <img
-              src="/volka-icon-light.png"
-              alt=""
-              className="size-7 object-contain"
-            />
+            <img src="/volka-icon-light.png" alt="" className="size-7 object-contain" />
             <div>
               <span className="font-display text-2xl font-light tracking-[0.12em] text-primary-foreground">
                 VOLKA
@@ -255,7 +260,7 @@ export function AdminSidebar({
       {/* Navigation Links — Scrollable middle section so footer is never trapped */}
       <nav className="flex-1 overflow-y-auto overscroll-contain space-y-1 p-3.5">
         {navItems.map((item) => {
-          const active = isActive(item.to, item.exact);
+          const active = isActive(item.to, item.exact, item.children);
           const Icon = item.icon;
 
           if (item.children) {

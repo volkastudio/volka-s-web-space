@@ -276,7 +276,7 @@ export const en: Translations = {
     eyebrow: "Transparency & Standards",
     title: "Legal Notice & Privacy",
     subtitle: "Legal information, regulatory framework, and data protection policy of Volka Studio.",
-    lastUpdated: "Last updated: October 2026",
+    lastUpdated: "Last updated: December 2026",
     publisherTitle: "1. Site Publisher",
     publisherBody: [
       "This website is published and operated by Volka Studio, integrated digital solutions company for businesses.",
@@ -306,6 +306,7 @@ export const en: Translations = {
       "In accordance with the Digital Code of the Republic of Benin (Law No. 2017-20) and international data protection standards (including GDPR principles):",
       "— Information submitted through our onboarding form (/start) or direct email correspondence is used exclusively to evaluate prospective projects, prepare proposals, and manage client communications.",
       "— Automated Instagram Interactions: when you comment with a designated keyword under Volka Studio's official publications or reply to one of our stories, a single direct message containing the requested resource or link may be automatically delivered to you. We temporarily store your Instagram-scoped identifier (IGSID), public handle, comment text, and interaction timestamp (30-day maximum retention for raw payloads, 90 days for processed event logs). These details are never shared with third parties or used for broadcast marketing. You can opt out at any time by replying « STOP » or by writing to hello@volkastudio.com. Meta platform terms apply.",
+      "— B2B Commercial Prospecting: when reaching out to business professionals regarding our advisory and growth systems services relevant to their role, we may process your name, job title, company, and business email address based on legitimate interest (or prior consent where required by local law). Data is sourced from public business directories or direct introductions and retained for at most three (3) years after the last contact or until you opt out. Every email includes a one-click unsubscribe link, and you may object at any time by writing to hello@volkastudio.com.",
       "— Personal data is never sold, leased, or transferred to third parties for advertising or commercial exploitation.",
       "— You retain a permanent right to access, rectify, export, or delete your personal information. To exercise this right, contact: hello@volkastudio.com.",
     ],

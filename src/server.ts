@@ -61,7 +61,10 @@ export default {
       }
 
       // Dynamic sitemap: includes every published journal article and case study
-      if (url.pathname === "/sitemap.xml" && (request.method === "GET" || request.method === "HEAD")) {
+      if (
+        url.pathname === "/sitemap.xml" &&
+        (request.method === "GET" || request.method === "HEAD")
+      ) {
         const { handleSitemap } = await import("./lib/sitemap.server");
         return await handleSitemap();
       }
@@ -88,10 +91,44 @@ export default {
         }
         if (request.method === "POST") {
           const { handleWebhookPost } = await import("./lib/instagram/webhook.server");
-          const waitUntil = (ctx as { waitUntil?: (p: Promise<unknown>) => void } | undefined)?.waitUntil;
+          const waitUntil = (ctx as { waitUntil?: (p: Promise<unknown>) => void } | undefined)
+            ?.waitUntil;
           return await handleWebhookPost(request, waitUntil?.bind(ctx));
         }
         return new Response("Method Not Allowed", { status: 405 });
+      }
+
+      // Scheduled tasks (protected by CRON_SECRET)
+      if (url.pathname === "/api/cron/mail-sync" || url.pathname === "/api/cron/outreach-send") {
+        if (request.method !== "GET" && request.method !== "POST") {
+          return new Response("Method Not Allowed", { status: 405 });
+        }
+        const { isAuthorizedCronRequest } = await import("./lib/outreach/cron-auth.server");
+        if (!isAuthorizedCronRequest(request)) {
+          return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        }
+
+        if (url.pathname === "/api/cron/mail-sync") {
+          const { syncAllMailAccounts } = await import("./lib/admin/mail-sync.server");
+          const result = await syncAllMailAccounts();
+          return Response.json({ ok: true, ...result });
+        }
+
+        const { processDueOutreachSends } = await import("./lib/outreach/sender.server");
+        const result = await processDueOutreachSends(15);
+        return Response.json({ ok: true, ...result });
+      }
+
+      // RFC 8058 One-Click Unsubscribe POST handler
+      if (url.pathname === "/api/unsubscribe" && request.method === "POST") {
+        const email = url.searchParams.get("email") || "";
+        const token = url.searchParams.get("token") || "";
+        const { verifyUnsubscribeToken, suppressEmail } = await import("./lib/sales/sales.server");
+        if (!email || !token || !verifyUnsubscribeToken(email, token)) {
+          return new Response("Invalid token", { status: 400 });
+        }
+        await suppressEmail(email, "unsubscribe");
+        return Response.json({ ok: true });
       }
 
       const handler = await getServerEntry();

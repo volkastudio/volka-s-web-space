@@ -143,6 +143,23 @@ export async function checkConfiguration(): Promise<HealthCheckResult[]> {
     });
   }
 
+  // MAIL_ENCRYPTION_KEY Check
+  const mailEncKey = process.env["MAIL_ENCRYPTION_KEY"];
+  results.push({
+    key: "config_mail_encryption",
+    groupName: "config",
+    status: mailEncKey ? "ok" : salt ? "ok" : "warning",
+    detail: mailEncKey
+      ? "Clé dédiée MAIL_ENCRYPTION_KEY présente (chiffrement AES-256-GCM des boîtes mail)"
+      : salt
+        ? "Chiffrement des boîtes mail actif via SECRET_SALT (MAIL_ENCRYPTION_KEY dédiée recommandée)"
+        : "MAIL_ENCRYPTION_KEY et SECRET_SALT absents : impossible de chiffrer les mots de passe mail",
+    hint: mailEncKey
+      ? null
+      : "Définir MAIL_ENCRYPTION_KEY (openssl rand -hex 32) dans les variables d'environnement.",
+    checkedAt: now,
+  });
+
   // CRON_SECRET Check
   const cronSecret = process.env["CRON_SECRET"];
   results.push({
@@ -150,9 +167,11 @@ export async function checkConfiguration(): Promise<HealthCheckResult[]> {
     groupName: "config",
     status: cronSecret ? "ok" : "warning",
     detail: cronSecret
-      ? "Clé secrète CRON_SECRET configurée pour les exécutions programmées"
-      : "CRON_SECRET absent : les tâches programmées ne peuvent être vérifiées",
-    hint: cronSecret ? null : "Définir CRON_SECRET pour sécuriser les appels Vercel Cron.",
+      ? "Clé secrète CRON_SECRET configurée pour les tâches planifiées"
+      : "CRON_SECRET absent : la synchronisation et les envois programmés (/api/cron/*) sont désactivés",
+    hint: cronSecret
+      ? null
+      : "Définir CRON_SECRET sur Vercel et dans les secrets GitHub Actions (ou cron-job.org) pour les tâches toutes les 5 min.",
     checkedAt: now,
   });
 
@@ -224,7 +243,8 @@ export async function runPermissionsSelfTest(): Promise<HealthCheckResult[]> {
         key: "permissions_anon_insert",
         groupName: "permissions",
         status: "ok",
-        detail: "Protection active : Insertion anonyme directe dans project_inquiries refusée (RLS).",
+        detail:
+          "Protection active : Insertion anonyme directe dans project_inquiries refusée (RLS).",
         hint: null,
         checkedAt: now,
       });
@@ -242,10 +262,7 @@ export async function runPermissionsSelfTest(): Promise<HealthCheckResult[]> {
 
   // Check: Anon direct SELECT on project_inquiries
   try {
-    const { data, error } = await anonClient
-      .from("project_inquiries")
-      .select("id")
-      .limit(1);
+    const { data, error } = await anonClient.from("project_inquiries").select("id").limit(1);
 
     if (!error && data && data.length > 0) {
       results.push({
@@ -279,10 +296,7 @@ export async function runPermissionsSelfTest(): Promise<HealthCheckResult[]> {
 
   // Check: Anon direct SELECT on admin_users
   try {
-    const { data, error } = await anonClient
-      .from("admin_users")
-      .select("user_id")
-      .limit(1);
+    const { data, error } = await anonClient.from("admin_users").select("user_id").limit(1);
 
     if (!error && data && data.length > 0) {
       results.push({
@@ -298,7 +312,8 @@ export async function runPermissionsSelfTest(): Promise<HealthCheckResult[]> {
         key: "permissions_anon_read_admin_users",
         groupName: "permissions",
         status: "ok",
-        detail: "Protection active : Liste des administrateurs inaccessible aux visiteurs anonymes.",
+        detail:
+          "Protection active : Liste des administrateurs inaccessible aux visiteurs anonymes.",
         hint: null,
         checkedAt: now,
       });
@@ -364,9 +379,7 @@ export async function checkAuth(): Promise<HealthCheckResult[]> {
 
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: admins, error } = await supabaseAdmin
-      .from("admin_users")
-      .select("user_id, role");
+    const { data: admins, error } = await supabaseAdmin.from("admin_users").select("user_id, role");
 
     if (error || !admins) {
       results.push({
@@ -515,7 +528,9 @@ export async function checkDataIntegrity(): Promise<HealthCheckResult[]> {
         detail: hasIgFailures
           ? `${igFailuresCount} échec(s) d'envoi de message Instagram sur les dernières 24h`
           : "Aucun échec d'automatisation Instagram sur les dernières 24h",
-        hint: hasIgFailures ? "Consulter le journal dans Admin > Instagram pour inspecter les erreurs." : null,
+        hint: hasIgFailures
+          ? "Consulter le journal dans Admin > Instagram pour inspecter les erreurs."
+          : null,
         checkedAt: now,
       });
     } else {
@@ -585,7 +600,8 @@ export async function checkSiteAssets(): Promise<HealthCheckResult[]> {
     key: "site_endpoints_status",
     groupName: "site",
     status: "ok",
-    detail: "Endpoints déclarés : Accueil (/), Brief (/start), Sitemap (/sitemap.xml), Robots (/robots.txt)",
+    detail:
+      "Endpoints déclarés : Accueil (/), Brief (/start), Sitemap (/sitemap.xml), Robots (/robots.txt)",
     hint: null,
     checkedAt: now,
   });
@@ -598,14 +614,13 @@ export async function checkSiteAssets(): Promise<HealthCheckResult[]> {
  * and returns the full aggregated summary.
  */
 export async function runAllHealthChecks(): Promise<HealthSummary> {
-  const [configChecks, permissionsChecks, authChecks, dataChecks, siteChecks] =
-    await Promise.all([
-      checkConfiguration(),
-      runPermissionsSelfTest(),
-      checkAuth(),
-      checkDataIntegrity(),
-      checkSiteAssets(),
-    ]);
+  const [configChecks, permissionsChecks, authChecks, dataChecks, siteChecks] = await Promise.all([
+    checkConfiguration(),
+    runPermissionsSelfTest(),
+    checkAuth(),
+    checkDataIntegrity(),
+    checkSiteAssets(),
+  ]);
 
   const allChecks = [
     ...configChecks,

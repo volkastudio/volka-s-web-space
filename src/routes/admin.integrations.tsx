@@ -2,6 +2,7 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity, AlertCircle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MailAccountsManager } from "@/components/admin/mail-accounts-manager";
 import { getAdminSiteSettings, updateAdminSiteSettings } from "@/lib/admin/settings.functions";
 import { isValidClarityId, resolveClarityId } from "@/lib/analytics/clarity";
 import { resolveMetaPixelId } from "@/lib/analytics/meta-pixel";
@@ -36,7 +37,9 @@ function AdminIntegrationsPage() {
         if (!mounted || !remote) return;
         setPixelId(typeof remote["meta_pixel_id"] === "string" ? remote["meta_pixel_id"] : "");
         setEnabled(remote["meta_pixel_enabled"] !== false);
-        setClarityId(typeof remote["clarity_project_id"] === "string" ? remote["clarity_project_id"] : "");
+        setClarityId(
+          typeof remote["clarity_project_id"] === "string" ? remote["clarity_project_id"] : "",
+        );
         setClarityEnabled(remote["clarity_enabled"] !== false);
       } catch (err) {
         if (mounted) {
@@ -67,7 +70,9 @@ function AdminIntegrationsPage() {
       return;
     }
     if (clarityInvalid) {
-      setError("L'identifiant Clarity est composé de lettres et de chiffres, sans espaces (10 caractères en général).");
+      setError(
+        "L'identifiant Clarity est composé de lettres et de chiffres, sans espaces (10 caractères en général).",
+      );
       return;
     }
     setSaving(true);
@@ -105,19 +110,25 @@ function AdminIntegrationsPage() {
           Suivi & Intégrations
         </h1>
         <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground max-w-2xl">
-          Les identifiants publics des outils de mesure. Les clés secrètes (email, base de données)
-          restent dans la configuration du serveur et ne se règlent pas ici.
+          Les identifiants des outils de mesure et la gestion sécurisée des boîtes mail du studio
+          (mots de passe chiffrés côté serveur, jamais renvoyés au navigateur).
         </p>
       </div>
 
       {message && (
-        <div role="status" className="flex items-center gap-3 rounded border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-400">
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-400"
+        >
           <Check className="size-4 shrink-0" />
           <span>{message}</span>
         </div>
       )}
       {error && (
-        <div role="alert" className="flex items-center gap-3 rounded border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive">
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive"
+        >
           <AlertCircle className="size-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -130,8 +141,8 @@ function AdminIntegrationsPage() {
               Meta Pixel (Facebook & Instagram)
             </h2>
             <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-              Mesure les visites et les clics d'achat de vos pages pour vos publicités. Il ne se charge
-              qu'après l'accord du visiteur (bandeau de cookies).
+              Mesure les visites et les clics d'achat de vos pages pour vos publicités. Il ne se
+              charge qu'après l'accord du visiteur (bandeau de cookies).
             </p>
           </div>
 
@@ -152,10 +163,13 @@ function AdminIntegrationsPage() {
               className="w-full min-h-11 rounded-sm border border-border bg-background px-3 text-sm font-mono text-foreground focus:border-gold focus:outline-none disabled:opacity-60"
             />
             {invalid && (
-              <p className="text-[11px] text-destructive">Chiffres uniquement, sans espaces ni lettres.</p>
+              <p className="text-[11px] text-destructive">
+                Chiffres uniquement, sans espaces ni lettres.
+              </p>
             )}
             <p className="text-[11px] text-muted-foreground">
-              Dans Meta : Gestionnaire d'événements → votre source de données → Paramètres → ID du Pixel.
+              Dans Meta : Gestionnaire d'événements → votre source de données → Paramètres → ID du
+              Pixel.
             </p>
           </div>
 
@@ -183,9 +197,9 @@ function AdminIntegrationsPage() {
               Microsoft Clarity (cartes de chaleur et enregistrements)
             </h2>
             <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-              Montre où les visiteurs cliquent et jusqu'où ils défilent, et enregistre des visites anonymisées
-              pour voir où ils bloquent. Gratuit. Il ne se charge qu'après l'accord du visiteur (bandeau de
-              cookies), jamais dans le back office.
+              Montre où les visiteurs cliquent et jusqu'où ils défilent, et enregistre des visites
+              anonymisées pour voir où ils bloquent. Gratuit. Il ne se charge qu'après l'accord du
+              visiteur (bandeau de cookies), jamais dans le back office.
             </p>
           </div>
 
@@ -207,11 +221,13 @@ function AdminIntegrationsPage() {
               className="w-full min-h-11 rounded-sm border border-border bg-background px-3 text-sm font-mono text-foreground focus:border-gold focus:outline-none disabled:opacity-60"
             />
             {clarityInvalid && (
-              <p className="text-[11px] text-destructive">Lettres et chiffres uniquement, sans espaces.</p>
+              <p className="text-[11px] text-destructive">
+                Lettres et chiffres uniquement, sans espaces.
+              </p>
             )}
             <p className="text-[11px] text-muted-foreground">
-              Dans clarity.microsoft.com : votre projet → Settings → Overview → Project ID. Collez seulement
-              l'identifiant, pas le code d'installation.
+              Dans clarity.microsoft.com : votre projet → Settings → Overview → Project ID. Collez
+              seulement l'identifiant, pas le code d'installation.
             </p>
           </div>
 
@@ -227,8 +243,8 @@ function AdminIntegrationsPage() {
 
           {clarityEnvFallback && clarityEnabled && (
             <p className="text-[11px] text-muted-foreground">
-              Champ vide : l'identifiant de la configuration serveur ({clarityEnvFallback}) est utilisé.
-              Décochez « Clarity actif » pour tout couper.
+              Champ vide : l'identifiant de la configuration serveur ({clarityEnvFallback}) est
+              utilisé. Décochez « Clarity actif » pour tout couper.
             </p>
           )}
         </div>
@@ -240,16 +256,17 @@ function AdminIntegrationsPage() {
               Le site envoie les visites de pages, les vues de produit et les clics sur « Acheter ».
             </li>
             <li>
-              L'événement <strong className="text-foreground">Purchase</strong> vient de Chariow : collez
-              le même identifiant dans Chariow, Paramètres → Avancés. Le jeton « Conversions API » se
-              règle dans Paramètres → Marketing.
+              L'événement <strong className="text-foreground">Purchase</strong> vient de Chariow :
+              collez le même identifiant dans Chariow, Paramètres → Avancés. Le jeton « Conversions
+              API » se règle dans Paramètres → Marketing.
             </li>
             <li>
-              Ajoutez une mention des cookies Meta et Microsoft Clarity dans la page Mentions légales.
+              Ajoutez une mention des cookies Meta et Microsoft Clarity dans la page Mentions
+              légales.
             </li>
             <li>
-              Dans Clarity, laissez le masquage des saisies activé (réglage par défaut) pour ne jamais
-              enregistrer ce que les visiteurs tapent, par exemple leur email.
+              Dans Clarity, laissez le masquage des saisies activé (réglage par défaut) pour ne
+              jamais enregistrer ce que les visiteurs tapent, par exemple leur email.
             </li>
           </ul>
         </div>
@@ -261,10 +278,18 @@ function AdminIntegrationsPage() {
           disabled={saving || loading}
           className="shadow-sm"
         >
-          {saving ? <Loader2 className="size-4 mr-1.5 animate-spin" /> : <Check className="size-4 mr-1.5" />}
+          {saving ? (
+            <Loader2 className="size-4 mr-1.5 animate-spin" />
+          ) : (
+            <Check className="size-4 mr-1.5" />
+          )}
           {saving ? "Enregistrement..." : "Enregistrer"}
         </Button>
       </form>
+
+      <div className="max-w-3xl border-t border-border pt-8">
+        <MailAccountsManager compact />
+      </div>
     </div>
   );
 }
