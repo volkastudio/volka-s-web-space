@@ -8,6 +8,7 @@ import {
   Globe,
   Loader2,
   MessageSquare,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -23,6 +24,7 @@ import {
   addAdminProspectActivity,
   addAdminSuppressedDomain,
   commitProspectImport,
+  deleteAdminProspects,
   getAdminProspectDetail,
   listAdminCountryRules,
   listAdminProspectBatches,
@@ -125,9 +127,12 @@ function ProspectsListTab() {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [checked, setChecked] = React.useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = React.useState(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const [res, accs] = await Promise.all([
         listAdminProspects({
@@ -156,6 +161,39 @@ function ProspectsListTab() {
     const t = setTimeout(() => void load(), 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  const toggleChecked = (id: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const allChecked = items.length > 0 && items.every((p) => checked.has(p.id));
+  const toggleAll = () =>
+    setChecked(allChecked ? new Set() : new Set(items.map((p) => p.id)));
+
+  const deleteChecked = async () => {
+    const ids = [...checked];
+    if (ids.length === 0) return;
+    const ok = window.confirm(
+      `Supprimer définitivement ${ids.length} prospect${ids.length > 1 ? "s" : ""} ?\n\nLeur chronologie et leurs envois programmés seront supprimés aussi. Cette action est irréversible.`,
+    );
+    if (!ok) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await deleteAdminProspects({ data: { ids } });
+      if (selectedId && checked.has(selectedId)) setSelectedId(null);
+      setChecked(new Set());
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Suppression impossible.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -245,8 +283,35 @@ function ProspectsListTab() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start">
         <div className="overflow-hidden rounded-sm border border-border bg-card">
-          <div className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
-            {total} prospect{total > 1 ? "s" : ""}
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={allChecked}
+                onChange={toggleAll}
+                disabled={items.length === 0}
+                className="size-4 accent-[var(--gold)]"
+                aria-label="Tout sélectionner"
+              />
+              {checked.size > 0
+                ? `${checked.size} sélectionné${checked.size > 1 ? "s" : ""}`
+                : `${total} prospect${total > 1 ? "s" : ""}`}
+            </label>
+            {checked.size > 0 && (
+              <button
+                type="button"
+                onClick={() => void deleteChecked()}
+                disabled={deleting}
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-destructive/40 px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+              >
+                {deleting ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="size-3.5" />
+                )}
+                Supprimer la sélection
+              </button>
+            )}
           </div>
           {loading ? (
             <p className="flex items-center justify-center gap-2 p-10 text-xs text-muted-foreground">
@@ -263,11 +328,18 @@ function ProspectsListTab() {
                 const meta =
                   PROSPECT_STATUS_META[p.status as ProspectStatus] ?? PROSPECT_STATUS_META.new;
                 return (
-                  <li key={p.id}>
+                  <li key={p.id} className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={checked.has(p.id)}
+                      onChange={() => toggleChecked(p.id)}
+                      className="ml-4 size-4 shrink-0 accent-[var(--gold)]"
+                      aria-label={`Sélectionner ${fullName}`}
+                    />
                     <button
                       type="button"
                       onClick={() => setSelectedId(p.id)}
-                      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 ${
+                      className={`flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/30 ${
                         selectedId === p.id ? "bg-muted/50" : ""
                       }`}
                     >
@@ -305,6 +377,10 @@ function ProspectsListTab() {
               prospectId={selectedId}
               accounts={accounts}
               onUpdated={() => void load()}
+              onDeleted={() => {
+                setSelectedId(null);
+                void load();
+              }}
             />
           ) : (
             <div className="hidden rounded-sm border border-dashed border-border p-10 text-center text-xs text-muted-foreground lg:block">
@@ -480,14 +556,255 @@ function NewProspectForm({
   );
 }
 
+const PRIORITY_LABELS = { hot: "Chaud", warm: "Tiède", cold: "Froid" } as const;
+const LEGAL_BASIS_LABELS = {
+  legitimate_interest: "Intérêt légitime (B2B)",
+  consent: "Consentement",
+  existing_client: "Client existant",
+} as const;
+
+const fieldClass = "h-10 w-full rounded-sm border border-border bg-background px-3 text-xs";
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mb-1 block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+/** Full edit form of an existing prospect (every field the file holds). */
+function EditProspectForm({
+  prospect,
+  accounts,
+  onCancel,
+  onSaved,
+}: {
+  prospect: ProspectRow;
+  accounts: MailAccountSummary[];
+  onCancel: () => void;
+  onSaved: (row: ProspectRow) => void;
+}) {
+  const [email, setEmail] = React.useState(prospect.email);
+  const [firstName, setFirstName] = React.useState(prospect.first_name);
+  const [lastName, setLastName] = React.useState(prospect.last_name);
+  const [company, setCompany] = React.useState(prospect.company);
+  const [jobTitle, setJobTitle] = React.useState(prospect.job_title);
+  const [country, setCountry] = React.useState(prospect.country);
+  const [city, setCity] = React.useState(prospect.city ?? "");
+  const [phone, setPhone] = React.useState(prospect.phone ?? "");
+  const [website, setWebsite] = React.useState(prospect.website ?? "");
+  const [linkedinUrl, setLinkedinUrl] = React.useState(prospect.linkedin_url ?? "");
+  const [instagram, setInstagram] = React.useState(prospect.instagram_handle ?? "");
+  const [language, setLanguage] = React.useState<"fr" | "en">(
+    prospect.language === "en" ? "en" : "fr",
+  );
+  const [sector, setSector] = React.useState(prospect.sector ?? "");
+  const [companySize, setCompanySize] = React.useState(prospect.company_size ?? "");
+  const [source, setSource] = React.useState(prospect.source);
+  const [legalBasis, setLegalBasis] = React.useState(prospect.legal_basis);
+  const [priority, setPriority] = React.useState(prospect.priority);
+  const [tags, setTags] = React.useState((prospect.tags ?? []).join(", "));
+  const [customFirstLine, setCustomFirstLine] = React.useState(prospect.custom_first_line);
+  const [notes, setNotes] = React.useState(prospect.internal_notes ?? "");
+  const [accountId, setAccountId] = React.useState(prospect.preferred_account_id ?? "");
+  const [saving, setSaving] = React.useState(false);
+  const [err, setErr] = React.useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setErr(null);
+    try {
+      const row = await saveAdminProspect({
+        data: {
+          id: prospect.id,
+          email: email.trim(),
+          firstName,
+          lastName,
+          company,
+          jobTitle,
+          country,
+          city: city || null,
+          phone: phone || null,
+          website: website || null,
+          linkedinUrl: linkedinUrl || null,
+          instagramHandle: instagram || null,
+          language,
+          sector: sector || null,
+          companySize: companySize || null,
+          source,
+          legalBasis: legalBasis as keyof typeof LEGAL_BASIS_LABELS,
+          priority: priority as keyof typeof PRIORITY_LABELS,
+          tags: tags
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 20),
+          customFirstLine,
+          internalNotes: notes || null,
+          preferredAccountId: accountId || null,
+        },
+      });
+      onSaved(row);
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "Enregistrement impossible.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-sm border border-gold/40 bg-card p-5">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider">Modifier le prospect</h2>
+        <button type="button" onClick={onCancel} className="text-xs text-muted-foreground">
+          Annuler
+        </button>
+      </div>
+      {err && (
+        <p role="alert" className="text-xs text-destructive">
+          {err}
+        </p>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="sm:col-span-2">
+          <FieldLabel>Email *</FieldLabel>
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Prénom</FieldLabel>
+          <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Nom</FieldLabel>
+          <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Société</FieldLabel>
+          <input type="text" value={company} onChange={(e) => setCompany(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Poste</FieldLabel>
+          <input type="text" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Pays (FR, GB…) *</FieldLabel>
+          <input type="text" required value={country} onChange={(e) => setCountry(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Ville</FieldLabel>
+          <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Téléphone / WhatsApp</FieldLabel>
+          <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Langue des emails</FieldLabel>
+          <select value={language} onChange={(e) => setLanguage(e.target.value === "en" ? "en" : "fr")} className={fieldClass}>
+            <option value="fr">Français</option>
+            <option value="en">Anglais</option>
+          </select>
+        </label>
+        <label>
+          <FieldLabel>Site web</FieldLabel>
+          <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>LinkedIn</FieldLabel>
+          <input type="text" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Instagram</FieldLabel>
+          <input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Secteur</FieldLabel>
+          <input type="text" value={sector} onChange={(e) => setSector(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Taille de la société</FieldLabel>
+          <input type="text" value={companySize} onChange={(e) => setCompanySize(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Source *</FieldLabel>
+          <input type="text" required value={source} onChange={(e) => setSource(e.target.value)} className={fieldClass} />
+        </label>
+        <label>
+          <FieldLabel>Base légale</FieldLabel>
+          <select value={legalBasis} onChange={(e) => setLegalBasis(e.target.value)} className={fieldClass}>
+            {Object.entries(LEGAL_BASIS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <FieldLabel>Priorité</FieldLabel>
+          <select value={priority} onChange={(e) => setPriority(e.target.value)} className={fieldClass}>
+            {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <FieldLabel>Boîte d'envoi dédiée</FieldLabel>
+          <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldClass}>
+            <option value="">Automatique</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.email}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="sm:col-span-2">
+          <FieldLabel>Étiquettes (séparées par des virgules)</FieldLabel>
+          <input type="text" value={tags} onChange={(e) => setTags(e.target.value)} className={fieldClass} />
+        </label>
+        <label className="sm:col-span-2">
+          <FieldLabel>Première phrase personnalisée</FieldLabel>
+          <input type="text" value={customFirstLine} onChange={(e) => setCustomFirstLine(e.target.value)} className={fieldClass} />
+        </label>
+        <label className="sm:col-span-2">
+          <FieldLabel>Notes internes</FieldLabel>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            className="w-full rounded-sm border border-border bg-background px-3 py-2 text-xs"
+          />
+        </label>
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={saving}>
+          Annuler
+        </Button>
+        <Button type="submit" variant="volka" size="sm" disabled={saving}>
+          {saving ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Check className="mr-1 size-3.5" />}
+          Enregistrer
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function ProspectDetailPanel({
   prospectId,
   accounts,
   onUpdated,
+  onDeleted,
 }: {
   prospectId: string;
   accounts: MailAccountSummary[];
   onUpdated: () => void;
+  onDeleted: () => void;
 }) {
   const [prospect, setProspect] = React.useState<ProspectRow | null>(null);
   const [activity, setActivity] = React.useState<ProspectActivityRow[]>([]);
@@ -495,6 +812,8 @@ function ProspectDetailPanel({
   const [logKind, setLogKind] = React.useState<ProspectActivityKind>("note");
   const [logBody, setLogBody] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -521,15 +840,51 @@ function ProspectDetailPanel({
 
   const patchProspect = async (patch: Parameters<typeof saveAdminProspect>[0]["data"]) => {
     setBusy(true);
+    setActionError(null);
     try {
       const updated = await saveAdminProspect({ data: patch });
       setProspect(updated);
       onUpdated();
       await load();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Modification impossible.");
     } finally {
       setBusy(false);
     }
   };
+
+  const removeProspect = async () => {
+    const name = `${prospect.first_name} ${prospect.last_name}`.trim() || prospect.email;
+    const ok = window.confirm(
+      `Supprimer définitivement ${name} ?\n\nSa chronologie et ses envois programmés seront supprimés aussi. Cette action est irréversible.`,
+    );
+    if (!ok) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await deleteAdminProspects({ data: { ids: [prospect.id] } });
+      onDeleted();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Suppression impossible.");
+      setBusy(false);
+    }
+  };
+
+  if (editing) {
+    return (
+      <EditProspectForm
+        prospect={prospect}
+        accounts={accounts}
+        onCancel={() => setEditing(false)}
+        onSaved={(row) => {
+          setProspect(row);
+          setEditing(false);
+          onUpdated();
+          void load();
+        }}
+      />
+    );
+  }
 
   const addLog = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -563,15 +918,38 @@ function ProspectDetailPanel({
           {prospect.company || "Société non renseignée"} ({prospect.country})
         </p>
         <p className="mt-1 text-xs font-mono text-foreground">{prospect.email}</p>
-        {waLink && (
-          <a
-            href={waLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1.5 rounded-sm border border-pine/40 bg-pine/10 px-2.5 py-1 text-xs font-medium text-pine hover:bg-pine/20"
+        <div className="mt-2 flex flex-wrap gap-2">
+          {waLink && (
+            <a
+              href={waLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-pine/40 bg-pine/10 px-2.5 py-1 text-xs font-medium text-pine hover:bg-pine/20"
+            >
+              <MessageSquare className="size-3.5" /> Écrire sur WhatsApp
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:border-gold disabled:opacity-60"
           >
-            <MessageSquare className="size-3.5" /> Écrire sur WhatsApp
-          </a>
+            <Pencil className="size-3.5" /> Modifier
+          </button>
+          <button
+            type="button"
+            onClick={() => void removeProspect()}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+          >
+            <Trash2 className="size-3.5" /> Supprimer
+          </button>
+        </div>
+        {actionError && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {actionError}
+          </p>
         )}
       </div>
 

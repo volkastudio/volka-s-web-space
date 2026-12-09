@@ -165,6 +165,7 @@ export async function upsertProspect(
       .eq("id", input.id)
       .select("*")
       .single();
+    if (error?.code === "23505") throw new Error("Un prospect avec cet email existe déjà.");
     if (error || !data) throw new Error(error?.message || "Mise à jour impossible.");
 
     const events: Array<{ kind: ProspectActivityKind; body: string }> = [];
@@ -227,6 +228,7 @@ export async function upsertProspect(
     .select("*")
     .single();
 
+  if (error?.code === "23505") throw new Error("Un prospect avec cet email existe déjà.");
   if (error || !data) throw new Error(error?.message || "Création impossible.");
 
   await supabaseAdmin.from("prospect_activity").insert({
@@ -237,6 +239,54 @@ export async function upsertProspect(
   });
 
   return data;
+}
+
+/**
+ * Deletes prospects for good. Enrollments, scheduled sends and the timeline go with them (ON DELETE
+ * CASCADE), so nothing can be sent to a deleted prospect afterwards. Mail already synced stays in the
+ * inbox, only unlinked. A prospect who unsubscribed or bounced keeps a suppression entry, so that
+ * deleting it (then re-importing the same address) can never restart the mailing.
+ */
+export async function deleteProspects(
+  ids: string[],
+): Promise<{ deletedCount: number; emails: string[] }> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return { deletedCount: 0, emails: [] };
+
+  const { data: rows, error: readErr } = await supabaseAdmin
+    .from("prospects")
+    .select("id, email, status")
+    .in("id", unique);
+  if (readErr) throw new Error(readErr.message);
+  const found = rows ?? [];
+  if (found.length === 0) return { deletedCount: 0, emails: [] };
+
+  const nowIso = new Date().toISOString();
+  const toKeepSuppressed = found.filter(
+    (p) => p.status === "unsubscribed" || p.status === "bounced",
+  );
+  if (toKeepSuppressed.length > 0) {
+    const { error: suppErr } = await supabaseAdmin.from("email_suppressions").upsert(
+      toKeepSuppressed.map((p) => ({
+        email: p.email.toLowerCase(),
+        reason: (p.status === "bounced" ? "bounce" : "unsubscribe") as "bounce" | "unsubscribe",
+        suppressed_at: nowIso,
+      })),
+      { onConflict: "email" },
+    );
+    // Never delete the only trace of an opt-out if it could not be kept elsewhere.
+    if (suppErr) throw new Error(suppErr.message);
+  }
+
+  const foundIds = found.map((p) => p.id);
+  const { data: deleted, error } = await supabaseAdmin
+    .from("prospects")
+    .delete()
+    .in("id", foundIds)
+    .select("id");
+  if (error) throw new Error(error.message);
+
+  return { deletedCount: deleted?.length ?? 0, emails: found.map((p) => p.email) };
 }
 
 export async function addProspectActivity(input: {

@@ -133,7 +133,7 @@ function AdminOutreachPage() {
           minGapMinutes: 6,
           requireApproval: true,
           includeUnsubscribe: true,
-          postalAddress: "Volka Studio — Cotonou, Bénin · hello@volkastudio.com",
+          postalAddress: "Volka Studio\nCotonou, Accra, Paris, London · hello@volkastudio.com",
         },
       });
       setNewName("");
@@ -1222,11 +1222,11 @@ function CampaignSettingsForm({
           <label className="text-[11px] text-muted-foreground">
             Adresse postale du pied d'email (obligatoire, à remplacer par votre vraie adresse)
           </label>
-          <input
-            type="text"
+          <textarea
+            rows={2}
             value={postalAddress}
             onChange={(e) => setPostalAddress(e.target.value)}
-            className="mt-1 h-9 w-full rounded-sm border border-border bg-background px-3 text-xs"
+            className="mt-1 w-full rounded-sm border border-border bg-background px-3 py-2 text-xs"
           />
         </div>
       </div>

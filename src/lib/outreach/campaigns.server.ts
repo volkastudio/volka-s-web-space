@@ -118,7 +118,7 @@ export function renderStepForProspect(input: {
     ...ctx,
     signature: input.signatureHtml?.trim() || escapeHtml(ctx.signature).replace(/\n/g, "<br>"),
   };
-  const safeAddress = escapeHtml(input.postalAddress);
+  const safeAddress = escapeHtml(input.postalAddress).replace(/\n/g, "<br>");
 
   const subject = renderTemplateText(input.step.subject, ctx).replace(/\s+/g, " ").trim();
   const rawText = appendOutreachUtms(

@@ -122,11 +122,16 @@ export async function getProductBySlug(slug: string): Promise<DigitalProductWith
     }
   })();
 
+  const publicConfig = resolvePageConfig(
+    (product as unknown as Record<string, unknown>)["page_config"],
+  );
+
   return {
     ...product,
     features: (product.features as unknown as string[]) || [],
     faq: (product.faq as unknown as { q: string; a: string }[]) || [],
-    page_config: resolvePageConfig((product as unknown as Record<string, unknown>)["page_config"]),
+    // The file link of a free product is only handed out after the visitor has left an email.
+    page_config: { ...publicConfig, free: { ...publicConfig.free, file_url: "" } },
     regions: regions || [],
   };
 }
@@ -163,7 +168,7 @@ export async function captureProductContact(
   if (!product) return { success: false };
 
   const config = resolvePageConfig((product as unknown as Record<string, unknown>)["page_config"]);
-  if (config.capture.mode === "off") return { success: false };
+  if (config.capture.mode === "off" && !config.free.enabled) return { success: false };
 
   const salt = process.env["SECRET_SALT"] || "";
   const hashedIp = clientIp && salt ? await hashIdentifier(clientIp, salt) : null;
@@ -218,6 +223,110 @@ export async function captureProductContact(
     hashed_ip: hashedIp,
   });
   return { success: !error };
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;");
+}
+
+export type ClaimFreeProductResult =
+  | { success: true; downloadUrl: string; emailed: boolean }
+  | { success: false; error: string };
+
+/**
+ * Public: a visitor asks for a free product. Stores the contact (with the marketing consent they chose),
+ * emails them the link and returns the same link so the page can offer an immediate download.
+ * The email is transactional (they asked for the file); marketing mail still needs the consent box.
+ * A mail failure never hides the download.
+ */
+export async function claimFreeProduct(
+  input: {
+    slug: string;
+    email: string;
+    name?: string | undefined;
+    marketingConsent?: boolean | undefined;
+    sourceTag?: string | undefined;
+  },
+  clientIp?: string,
+): Promise<ClaimFreeProductResult> {
+  const { data: product } = await supabaseAdmin
+    .from("digital_products")
+    .select("*")
+    .eq("slug", input.slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!product) return { success: false, error: "Cette page n'est pas disponible." };
+
+  const config = resolvePageConfig((product as unknown as Record<string, unknown>)["page_config"]);
+  if (!config.free.enabled) {
+    return { success: false, error: "Ce produit n'est pas gratuit." };
+  }
+  const fileUrl = normalizeCheckoutUrl(config.free.file_url);
+  if (!fileUrl) {
+    console.error(`Free product ${input.slug} has no valid file link.`);
+    return {
+      success: false,
+      error: "Le document n'est pas encore disponible. Revenez bientôt.",
+    };
+  }
+
+  const email = input.email.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 200) {
+    return { success: false, error: "Entrez une adresse email valide." };
+  }
+
+  const stored = await captureProductContact(
+    {
+      slug: input.slug,
+      email,
+      name: input.name,
+      marketingConsent: input.marketingConsent,
+      sourceTag: input.sourceTag,
+    },
+    clientIp,
+  );
+  if (!stored.success) {
+    return {
+      success: false,
+      error: "Nous n'avons pas pu enregistrer votre demande. Réessayez dans un instant.",
+    };
+  }
+
+  let emailed = false;
+  try {
+    if (process.env["SMTP_HOST"] && process.env["MAIL_FROM"]) {
+      const { getTransporter } = await import("@/lib/mailer.server");
+      const siteUrl = (process.env["SITE_URL"] || "https://volkastudio.com").replace(/\/$/, "");
+      const firstName = (input.name ?? "").trim().slice(0, 60);
+      const hello = firstName ? `Bonjour ${firstName},` : "Bonjour,";
+      const intro =
+        config.free.email_message.trim() ||
+        `Voici le lien pour télécharger « ${product.title} ».`;
+      const subject = config.free.email_subject.trim() || `Votre document : ${product.title}`;
+      const text = `${hello}\n\n${intro}\n\n${config.free.file_label} :\n${fileUrl}\n\nVolka Studio\n${siteUrl}\n\nVous recevez cet email parce que vous avez demandé ce document sur notre site.${
+        input.marketingConsent ? "" : " Nous ne vous enverrons pas d'autres messages."
+      }\n`;
+      const html = `<!DOCTYPE html><html lang="fr"><body style="margin:0;padding:24px;background:#f6f4ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0e1c12"><div style="max-width:520px;margin:0 auto;background:#ffffff;padding:28px;border-radius:4px"><p style="margin:0 0 14px;font-size:15px">${escapeHtml(hello)}</p><p style="margin:0 0 20px;font-size:15px;line-height:1.6;white-space:pre-line">${escapeHtml(intro)}</p><p style="margin:0 0 24px"><a href="${escapeHtml(fileUrl)}" style="display:inline-block;background:#c8853a;color:#0e1c12;font-weight:bold;text-decoration:none;padding:13px 22px;border-radius:3px;font-size:15px">${escapeHtml(config.free.file_label)}</a></p><p style="margin:0;font-size:12px;line-height:1.5;color:#5b6b60">Si le bouton ne s'ouvre pas, copiez ce lien dans votre navigateur :<br>${escapeHtml(fileUrl)}</p><p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#5b6b60">Vous recevez cet email parce que vous avez demandé ce document sur ${escapeHtml(siteUrl.replace(/^https?:\/\//, ""))}.${
+        input.marketingConsent ? "" : " Nous ne vous enverrons pas d'autres messages."
+      }</p></div></body></html>`;
+      await getTransporter().sendMail({
+        from: process.env["MAIL_FROM"],
+        to: email,
+        subject,
+        text,
+        html,
+      });
+      emailed = true;
+    }
+  } catch (err) {
+    console.error("Free product email failed:", err);
+  }
+
+  return { success: true, downloadUrl: fileUrl, emailed };
 }
 
 /**

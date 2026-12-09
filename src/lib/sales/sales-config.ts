@@ -91,9 +91,31 @@ export interface ProductPageContent {
   details: PageDetail[];
 }
 
+/**
+ * Free product (lead magnet): no payment, the visitor leaves an email and gets the file.
+ * `file_url` is never sent to the public page: the server hands it out after the email is entered.
+ */
+export interface FreeOfferConfig {
+  enabled: boolean;
+  /** Link to the file (PDF, Drive, Dropbox...) or the uploaded file's URL. */
+  file_url: string;
+  /** Label of the download button, e.g. "Télécharger le guide". */
+  file_label: string;
+  /** Subject of the email that carries the link. Empty = "Votre document : <titre>". */
+  email_subject: string;
+  /** Short text above the link in the email. Empty = a default sentence. */
+  email_message: string;
+  /** Title of the confirmation shown after the form. */
+  success_title: string;
+  /** Text under that title. */
+  success_message: string;
+}
+
 export interface SalesPageConfig {
   /** Main button label. */
   cta_label: string;
+  /** Free product settings. */
+  free: FreeOfferConfig;
   /** @deprecated Regions are no longer asked: one Chariow link handles every country. */
   region_question: string;
   /** @deprecated See region_question. */
@@ -145,8 +167,19 @@ export const DEFAULT_PRODUCT_PAGE: ProductPageContent = {
   details: [],
 };
 
+export const DEFAULT_FREE_OFFER: FreeOfferConfig = {
+  enabled: false,
+  file_url: "",
+  file_label: "Télécharger le document",
+  email_subject: "",
+  email_message: "",
+  success_title: "C'est prêt",
+  success_message: "Vous pouvez le télécharger tout de suite. Nous vous l'envoyons aussi par email.",
+};
+
 export const DEFAULT_SALES_PAGE_CONFIG: SalesPageConfig = {
   cta_label: "Acheter maintenant",
+  free: DEFAULT_FREE_OFFER,
   region_question: "Où habitez-vous ?",
   region_hint: "",
   page: DEFAULT_PRODUCT_PAGE,
@@ -288,8 +321,20 @@ export function resolvePageConfig(raw: unknown): SalesPageConfig {
   const mode: CaptureMode =
     cap["mode"] === "optional" || cap["mode"] === "required" ? cap["mode"] : "off";
 
+  const free = asObject(src["free"]);
+  const df = DEFAULT_FREE_OFFER;
+
   return {
     cta_label: text(src["cta_label"], d.cta_label, MAX.short),
+    free: {
+      enabled: free["enabled"] === true,
+      file_url: text(free["file_url"], "", MAX.url, true),
+      file_label: text(free["file_label"], df.file_label, MAX.short),
+      email_subject: text(free["email_subject"], "", MAX.label, true),
+      email_message: text(free["email_message"], "", MAX.body, true),
+      success_title: text(free["success_title"], df.success_title, MAX.short),
+      success_message: text(free["success_message"], df.success_message, MAX.long),
+    },
     region_question: text(src["region_question"], d.region_question, MAX.long),
     region_hint: text(src["region_hint"], d.region_hint, MAX.long, true),
     page: resolveProductPage(src["page"]),

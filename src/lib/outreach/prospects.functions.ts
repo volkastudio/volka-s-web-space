@@ -140,6 +140,24 @@ export const saveAdminProspect = createServerFn({ method: "POST" })
     return row;
   });
 
+export const deleteAdminProspects = createServerFn({ method: "POST" })
+  .middleware([requireOwnerAuth])
+  .validator((data: { ids: string[] }) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const mod = await import("@/lib/outreach/prospects.server");
+    const res = await mod.deleteProspects(data.ids);
+    await logAdminAction({
+      actorId: context.userId,
+      action: "prospect.delete",
+      entity: "prospects",
+      entityId: data.ids.length === 1 ? data.ids[0]! : `${data.ids.length} prospects`,
+      diff: { deletedCount: res.deletedCount, emails: res.emails.slice(0, 20) },
+    });
+    return { deletedCount: res.deletedCount };
+  });
+
 export const addAdminProspectActivity = createServerFn({ method: "POST" })
   .middleware([requireOwnerAuth])
   .validator(
