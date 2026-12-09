@@ -3,7 +3,7 @@ import { ArrowRight, Download, Loader2, ShoppingBag, Sparkles } from "lucide-rea
 import * as React from "react";
 import { z } from "zod";
 
-import { CaptureDialog } from "@/components/product/capture-dialog";
+import { CaptureDialog, type FreeDeliveryResult } from "@/components/product/capture-dialog";
 import { PaymentMethodsBanner } from "@/components/product/payment-methods-banner";
 import { ProductContents } from "@/components/product/product-contents";
 import { ProductCover } from "@/components/product/product-cover";
@@ -20,6 +20,7 @@ import { resolveShownPrice, type FixedPrices } from "@/lib/sales/display-currenc
 import { discountPercent } from "@/lib/sales/format-price";
 import {
   captureContact,
+  claimFreeProduct,
   getPublicProduct,
   getRegionRedirectUrl,
   trackProductCta,
@@ -115,6 +116,29 @@ function PriceBlock({
   );
 }
 
+/** Shown instead of the price on a free product. */
+function FreePrice({
+  tone = "dark",
+  size = "md",
+  className = "",
+}: {
+  tone?: "dark" | "light";
+  size?: "md" | "sm";
+  className?: string;
+}) {
+  return (
+    <div className={`flex items-baseline ${className}`}>
+      <span
+        className={`font-display font-medium leading-none ${
+          size === "md" ? "text-3xl" : "text-2xl"
+        } ${tone === "dark" ? "text-paper" : "text-forest-black"}`}
+      >
+        Gratuit
+      </span>
+    </div>
+  );
+}
+
 /** "+40" -> "+40 téléchargements"; "1" -> "1 téléchargement". */
 function downloadsLabel(raw: string): string {
   const digits = Number(raw.replace(/[^0-9]/g, ""));
@@ -131,11 +155,15 @@ function ProductPage() {
   const page = config.page;
   const capture = config.capture;
   const region = product.regions[0];
+  // Free product (lead magnet): the button opens the form, then the visitor gets the file.
+  const isFree = config.free.enabled;
 
   const consent = useAdsConsent();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
+  const [delivery, setDelivery] = React.useState<FreeDeliveryResult | null>(null);
   const [ctaPosition, setCtaPosition] = React.useState<CtaPosition>("visible");
 
   const ctaRef = React.useRef<HTMLDivElement>(null);
@@ -259,6 +287,11 @@ function ProductPage() {
       tracked.current = true;
       trackProductCta({ data: { slug: product.slug } }).catch(() => {});
     }
+    if (isFree) {
+      setSubmitError(null);
+      setDialogOpen(true);
+      return;
+    }
     trackPixel("InitiateCheckout", pixelParams);
     if (capture.mode !== "off") {
       setDialogOpen(true);
@@ -268,6 +301,41 @@ function ProductPage() {
   };
 
   const onCaptureSubmit = async (values: { email: string; name: string; consent: boolean }) => {
+    if (isFree) {
+      setBusy(true);
+      setSubmitError(null);
+      trackSales("sales_lead");
+      const res = await claimFreeProduct({
+        data: {
+          slug: product.slug,
+          email: values.email,
+          ...(capture.ask_name && values.name ? { name: values.name } : {}),
+          marketingConsent: values.consent,
+          ...(sourceTag ? { sourceTag } : {}),
+        },
+      }).catch(() => null);
+      setBusy(false);
+      if (res && res.success) {
+        trackPixel("Lead", {
+          content_name: product.title,
+          content_ids: [product.slug],
+          content_type: "product",
+        });
+        setDelivery({
+          downloadUrl: res.downloadUrl,
+          emailed: res.emailed,
+          email: values.email,
+          title: config.free.success_title,
+          message: config.free.success_message,
+          fileLabel: config.free.file_label,
+        });
+      } else {
+        setSubmitError(
+          res && !res.success ? res.error : "Une erreur est survenue. Réessayez dans un instant.",
+        );
+      }
+      return;
+    }
     setBusy(true);
     trackSales("sales_lead");
     // Never block a sale: the visitor goes to the checkout whatever the result.
@@ -297,7 +365,7 @@ function ProductPage() {
   const faq = product.faq.filter((item) => item.q && item.a);
   const previews = page.previews;
   const hasContent = features.length > 0 || intro.length > 0 || previews.length > 0;
-  const unavailable = !region;
+  const unavailable = !region && !isFree;
   // The banner replaces the old sentence "Mobile Money, carte bancaire...". A note typed by hand in the
   // editor still shows under the banner; the old default sentence does not.
   const customPaymentNote =
@@ -406,7 +474,8 @@ function ProductPage() {
 
           <div className="relative -mt-9 rounded-t-[2.25rem] bg-forest-black px-6 pb-9 pt-9 text-center sm:px-10 lg:mx-auto lg:mt-0 lg:flex lg:w-full lg:max-w-7xl lg:flex-1 lg:items-end lg:rounded-none lg:bg-transparent lg:px-10 lg:pb-20 lg:pt-40">
             <div className="mx-auto w-full max-w-md lg:mx-0 lg:w-[27rem] lg:max-w-none lg:rounded-[2.25rem] lg:bg-forest-black lg:p-10">
-              {page.price !== null && (
+              {isFree && <FreePrice className="justify-center" />}
+              {!isFree && page.price !== null && (
                 <PriceBlock
                   price={page.price}
                   compare={page.compare_price}
@@ -496,12 +565,13 @@ function ProductPage() {
                       <ProductCover title={product.title} />
                     )}
                   </div>
-                  {pct !== null && (
+                  {!isFree && pct !== null && (
                     <span className="absolute right-4 top-4 rounded-full bg-forest-black px-2.5 py-1 text-xs font-bold text-white">
                       −{pct} %
                     </span>
                   )}
-                  {page.price !== null && (
+                  {isFree && <FreePrice tone="light" className="mt-4 justify-center" />}
+                  {!isFree && page.price !== null && (
                     <PriceBlock
                       price={page.price}
                       compare={page.compare_price}
@@ -521,7 +591,7 @@ function ProductPage() {
                       aria-hidden="true"
                       className="absolute -bottom-6 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full bg-forest-black text-white shadow-lg transition active:scale-95"
                     >
-                      <ShoppingBag className="size-5" />
+                      {isFree ? <Download className="size-5" /> : <ShoppingBag className="size-5" />}
                     </button>
                   )}
                 </div>
@@ -564,7 +634,7 @@ function ProductPage() {
             )}
             {page.guarantee && <p className="text-sm text-foreground/80">{page.guarantee}</p>}
             {/* Payment methods: shown for the visitor's country, moving like a carousel when the row is long */}
-            {!unavailable && <PaymentMethodsBanner className="w-full max-w-3xl" />}
+            {!unavailable && !isFree && <PaymentMethodsBanner className="w-full max-w-3xl" />}
             {customPaymentNote && (
               <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
                 {customPaymentNote}
@@ -659,7 +729,9 @@ function ProductPage() {
               <p className="hidden truncate font-display text-xl font-medium text-forest-black lg:block">
                 {product.title}
               </p>
-              {page.price !== null ? (
+              {isFree ? (
+                <FreePrice tone="light" size="sm" />
+              ) : page.price !== null ? (
                 <PriceBlock
                   price={page.price}
                   compare={page.compare_price}
@@ -689,8 +761,10 @@ function ProductPage() {
 
       <CaptureDialog
         open={dialogOpen}
-        capture={capture}
+        capture={isFree ? { ...capture, mode: "required" as const } : capture}
         busy={busy}
+        submitError={submitError}
+        delivery={delivery}
         onClose={() => {
           if (!busy) setDialogOpen(false);
         }}

@@ -316,6 +316,9 @@ function AdminSalesEditorPage() {
   // Image upload state (cover + second picture)
   const [uploading, setUploading] = React.useState<"cover" | "scene" | "previews" | null>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
+  const [uploadingFile, setUploadingFile] = React.useState(false);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const freeFileInputRef = React.useRef<HTMLInputElement>(null);
   const coverInputRef = React.useRef<HTMLInputElement>(null);
   const sceneInputRef = React.useRef<HTMLInputElement>(null);
   const previewInputRef = React.useRef<HTMLInputElement>(null);
@@ -338,6 +341,78 @@ function AdminSalesEditorPage() {
       ...f,
       page_config: { ...f.page_config, capture: { ...f.page_config.capture, ...patch } },
     }));
+  const updateFree = (patch: Partial<SalesPageConfig["free"]>) =>
+    setForm((f) => ({
+      ...f,
+      page_config: { ...f.page_config, free: { ...f.page_config.free, ...patch } },
+    }));
+
+  // Switching a page to "free" also fixes the texts that only make sense for a paid product, but only
+  // where they still hold the default wording (anything already customised is left alone).
+  const toggleFree = (enabled: boolean) =>
+    setForm((f) => {
+      const c = f.page_config;
+      if (!enabled) return { ...f, page_config: { ...c, free: { ...c.free, enabled: false } } };
+      const trustIsDefault =
+        c.page.trust.length === 2 &&
+        c.page.trust[0]?.label === "Paiement sécurisé" &&
+        c.page.trust[1]?.label === "Accès immédiat";
+      return {
+        ...f,
+        page_config: {
+          ...c,
+          cta_label: c.cta_label === "Acheter maintenant" ? "Recevoir gratuitement" : c.cta_label,
+          free: { ...c.free, enabled: true },
+          page: {
+            ...c.page,
+            badge: c.page.badge === "Produit digital" ? "Document gratuit" : c.page.badge,
+            price: null,
+            compare_price: null,
+            payment_note: "",
+            trust: trustIsDefault
+              ? [
+                  { icon: "download", label: "Téléchargement immédiat" },
+                  { icon: "check", label: "Gratuit, sans paiement" },
+                ]
+              : c.page.trust,
+          },
+          capture: {
+            ...c.capture,
+            title:
+              c.capture.title === "Où devons-nous vous écrire ?"
+                ? "Où envoyons-nous le document ?"
+                : c.capture.title,
+            button_label:
+              c.capture.button_label === "Continuer" ? "Recevoir le document" : c.capture.button_label,
+            ask_name: true,
+            consent_label:
+              c.capture.consent_label ||
+              "Oui, je veux recevoir les conseils et nouveautés de Volka Studio par email.",
+          },
+        },
+      };
+    });
+
+  const uploadFreeFile = async (file: File) => {
+    setFileError(null);
+    setUploadingFile(true);
+    try {
+      const { signedUrl, path } = await signUpload({
+        data: { filename: file.name, contentType: file.type },
+      });
+      const res = await fetch(signedUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+      });
+      if (!res.ok) throw new Error(`Envoi refusé (${res.status}). Collez plutôt un lien.`);
+      updateFree({ file_url: getMediaPublicUrl(path) });
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : "Erreur lors de l'envoi du fichier.");
+    } finally {
+      setUploadingFile(false);
+    }
+  };
 
   // ── Payment link (single Chariow link) ──
   const primaryRegion = form.regions[0] ?? DEFAULT_REGION;
@@ -501,7 +576,12 @@ function AdminSalesEditorPage() {
       .filter((r) => r.checkout_url.trim())
       .map((r, i) => ({ ...r, sort_order: i }));
 
-    if (form.status === "published" && regions.length === 0) {
+    if (config.free.enabled) {
+      if (form.status === "published" && !config.free.file_url.trim()) {
+        setError("Ajoutez le fichier ou son lien avant de publier ce produit gratuit.");
+        return;
+      }
+    } else if (form.status === "published" && regions.length === 0) {
       setError("Ajoutez le lien de paiement Chariow avant de publier la page.");
       return;
     }
@@ -1333,6 +1413,124 @@ function AdminSalesEditorPage() {
         </div>
       </Section>
 
+      {/* ── Produit gratuit ── */}
+      <Section
+        title="Produit gratuit"
+        hint="Pour offrir un document en échange d'un email : le visiteur remplit le formulaire, puis télécharge le fichier et le reçoit aussi par email."
+      >
+        <label className="flex items-center gap-2 text-sm text-forest-black cursor-pointer">
+          <input
+            type="checkbox"
+            checked={config.free.enabled}
+            onChange={(e) => toggleFree(e.target.checked)}
+            className="rounded border-pine/30"
+          />
+          Ce produit est gratuit (aucun paiement)
+        </label>
+
+        {config.free.enabled && (
+          <div className="space-y-4">
+            <Field
+              label="Fichier à offrir"
+              hint="Envoyez le fichier (PDF, etc.) ou collez un lien Google Drive, Dropbox ou autre (partage public). Le lien n'apparaît jamais sur la page : il n'est donné qu'après l'email."
+            >
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  value={config.free.file_url}
+                  onChange={(e) => updateFree({ file_url: e.target.value })}
+                  placeholder="https://…"
+                  className={fieldClass}
+                />
+                <input
+                  ref={freeFileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void uploadFreeFile(file);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={uploadingFile}
+                  onClick={() => freeFileInputRef.current?.click()}
+                  className="h-9 border-pine/20 shrink-0"
+                >
+                  {uploadingFile ? (
+                    <Loader2 className="size-3.5 animate-spin mr-1.5" />
+                  ) : (
+                    <Upload className="size-3.5 mr-1.5" />
+                  )}
+                  Envoyer un fichier
+                </Button>
+              </div>
+              {fileError && <p className="text-[11px] text-terracotta">{fileError}</p>}
+              {config.free.file_url && (
+                <a
+                  href={config.free.file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] text-pine underline"
+                >
+                  Tester le lien
+                </a>
+              )}
+            </Field>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Texte du bouton de téléchargement">
+                <Input
+                  value={config.free.file_label}
+                  onChange={(e) => updateFree({ file_label: e.target.value })}
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Objet de l'email" hint="Vide = « Votre document : titre ».">
+                <Input
+                  value={config.free.email_subject}
+                  onChange={(e) => updateFree({ email_subject: e.target.value })}
+                  className={fieldClass}
+                />
+              </Field>
+              <Field
+                label="Message de l'email (facultatif)"
+                hint="Affiché au-dessus du bouton. Vide = une phrase simple."
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  rows={3}
+                  value={config.free.email_message}
+                  onChange={(e) => updateFree({ email_message: e.target.value })}
+                  className="bg-soft-paper border-pine/20 text-sm"
+                />
+              </Field>
+              <Field label="Titre de la confirmation">
+                <Input
+                  value={config.free.success_title}
+                  onChange={(e) => updateFree({ success_title: e.target.value })}
+                  className={fieldClass}
+                />
+              </Field>
+              <Field label="Texte de la confirmation">
+                <Input
+                  value={config.free.success_message}
+                  onChange={(e) => updateFree({ success_message: e.target.value })}
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+            <p className="text-[11px] text-forest-black/50">
+              Les textes du formulaire (titre, bouton, case « recevoir vos emails ») se règlent dans la
+              section « Étape email » ci-dessous. Le formulaire est toujours affiché sur un produit
+              gratuit.
+            </p>
+          </div>
+        )}
+      </Section>
+
       {/* ── 6. Étape email ── */}
       <Section
         title="Étape email avant le paiement"
@@ -1421,7 +1619,7 @@ function AdminSalesEditorPage() {
       </Section>
 
       {/* ── Contacts collectés ── */}
-      {(form.id && config.capture.mode !== "off") || contacts.length > 0 ? (
+      {(form.id && (config.capture.mode !== "off" || config.free.enabled)) || contacts.length > 0 ? (
         <Section
           title={`Contacts collectés (${contacts.length})`}
           hint="Visiteurs intéressés qui ont laissé leur email. Ce ne sont pas des acheteurs."

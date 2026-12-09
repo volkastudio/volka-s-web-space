@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { motion, useReducedMotion } from "motion/react";
-import { Mail, MessageCircle, Phone, Sparkles } from "lucide-react";
+import { Mail, MessageCircle, Phone } from "lucide-react";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
@@ -128,7 +128,7 @@ type WebsiteStatus = "" | "yes" | "revamp" | "no";
 type PreferredChannel = "email" | "whatsapp" | "phone";
 
 function StartProject() {
-  const { t, locale, formatOfferPrice } = useI18n();
+  const { t, locale } = useI18n();
   const search = useSearch({ from: "/start" });
   const send = useServerFn(submitInquiry);
   const mountedAt = useRef(Date.now());
@@ -172,7 +172,9 @@ function StartProject() {
   const [problemDescription, setProblemDescription] = useState(presetProblem);
   const [vision, setVision] = useState("");
 
-  const [selectedOffer, setSelectedOffer] = useState<string>(presetOffer);
+  // The plan is no longer asked: the budget question covers it. A plan picked on the offers page is
+  // kept; otherwise the brief is sent as "Not sure yet" (the inquiry needs a value).
+  const selectedOffer = presetOffer || "Not sure yet";
   const [budgetRange, setBudgetRange] = useState("");
   const [timeline, setTimeline] = useState("");
 
@@ -199,27 +201,6 @@ function StartProject() {
     { value: "no", label: tr("Non", "No") },
   ];
 
-  const offerOptions: ChoiceOption[] = [
-    ...offers.map((o) => {
-      const loc = o.translations[locale] || o.translations.fr;
-      return {
-        value: o.id,
-        label: loc.name,
-        description: loc.tagline,
-        badge: formatOfferPrice(o),
-        icon: <Sparkles className="size-4" />,
-      };
-    }),
-    {
-      value: "Not sure yet",
-      label: tr("Je ne sais pas encore", "Not sure yet"),
-      description: tr(
-        "J'aimerais être orienté(e) en fonction de ma situation et des priorités.",
-        "I'd like guidance on the best starting point.",
-      ),
-    },
-  ];
-
   const channelOptions: ChoiceOption[] = [
     { value: "email", label: "Email", icon: <Mail className="size-5" /> },
     { value: "whatsapp", label: "WhatsApp", icon: <MessageCircle className="size-5" /> },
@@ -227,9 +208,9 @@ function StartProject() {
   ];
 
   const channelLabel = channelOptions.find((c) => c.value === preferredChannel)?.label ?? "";
-  const offerLabel =
-    offers.find((o) => o.id === selectedOffer)?.translations[locale].name ??
-    (selectedOffer === "Not sure yet" ? tr("Je ne sais pas encore", "Not sure yet") : selectedOffer);
+  const presetOfferLabel = presetOffer
+    ? (offers.find((o) => o.id === presetOffer)?.translations[locale].name ?? presetOffer)
+    : "";
 
   const questions: FlowQuestion[] = [
     // ── Group 0: the business ──
@@ -405,28 +386,6 @@ function StartProject() {
     },
 
     // ── Group 2: framework ──
-    ...(presetOffer
-      ? []
-      : [
-          {
-            id: "offer",
-            group: 2,
-            title: tr(
-              "Quel type d'accompagnement vous semble le plus adapté ?",
-              "Which kind of support fits best?",
-            ),
-            autoAdvance: true,
-            validate: () => pickOne(selectedOffer),
-            children: (
-              <ChoiceList
-                label={tr("Accompagnement", "Engagement type")}
-                options={offerOptions}
-                value={selectedOffer}
-                onChange={setSelectedOffer}
-              />
-            ),
-          } satisfies FlowQuestion,
-        ]),
     {
       id: "budget",
       group: 2,
@@ -681,7 +640,13 @@ function StartProject() {
   if (status === "sent") {
     const summary: { label: string; value: string; detail?: string }[] = [
       { label: tr("Entreprise", "Business"), value: company || name, detail: location },
-      { label: tr("Accompagnement envisagé", "Engagement"), value: offerLabel, detail: budgetRange },
+      presetOfferLabel
+        ? {
+            label: tr("Accompagnement envisagé", "Engagement"),
+            value: presetOfferLabel,
+            detail: budgetRange,
+          }
+        : { label: tr("Budget envisagé", "Budget"), value: budgetRange },
       {
         label: tr("Réponse par", "We'll reply by"),
         value: channelLabel,

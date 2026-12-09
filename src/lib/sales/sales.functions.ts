@@ -134,6 +134,53 @@ export const captureContact = createServerFn({ method: "POST" })
   });
 
 /**
+ * Public: a visitor asks for a free product (lead magnet). Stores the contact, emails the link and
+ * returns it so the page can offer an immediate download. Never throws.
+ */
+export const claimFreeProduct = createServerFn({ method: "POST" })
+  .validator((data: {
+    slug: string;
+    email: string;
+    name?: string | undefined;
+    marketingConsent?: boolean | undefined;
+    sourceTag?: string | undefined;
+  }) =>
+    z
+      .object({
+        slug: z.string().min(1).max(120),
+        email: z.string().min(3).max(200),
+        name: z.string().max(120).optional(),
+        marketingConsent: z.boolean().optional(),
+        sourceTag: z.string().max(120).optional(),
+      })
+      .parse(data)
+  )
+  .handler(
+    async ({
+      data,
+    }): Promise<
+      | { success: true; downloadUrl: string; emailed: boolean }
+      | { success: false; error: string }
+    > => {
+      let clientIp: string | undefined;
+      try {
+        const { getRequest } = await import("@tanstack/react-start/server");
+        const req = getRequest();
+        if (req) clientIp = getClientIp(req.headers);
+      } catch {
+        // no server context available
+      }
+      try {
+        const { claimFreeProduct: claim } = await import("./sales.server");
+        return await claim(data, clientIp);
+      } catch (err) {
+        console.error("claimFreeProduct failed:", err);
+        return { success: false, error: "Une erreur est survenue. Réessayez dans un instant." };
+      }
+    },
+  );
+
+/**
  * Admin: contacts collected on a sales page.
  */
 export const getAdminProductContacts = createServerFn({ method: "GET" })
