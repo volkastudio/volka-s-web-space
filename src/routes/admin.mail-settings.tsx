@@ -68,7 +68,7 @@ function AdminMailSettingsPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex h-10 items-center gap-2 rounded-sm px-4 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+              className={`inline-flex h-10 items-center gap-2 rounded-sm px-4 text-sm font-medium transition-colors ${
                 tab === item.id
                   ? "bg-primary text-primary-foreground"
                   : "border border-border bg-card text-muted-foreground hover:text-foreground"
@@ -107,6 +107,7 @@ function SignaturesTab() {
     isDefault: boolean;
   } | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -114,6 +115,8 @@ function SignaturesTab() {
       const [sigs, accs] = await Promise.all([listAdminMailSignatures(), listAdminMailAccounts()]);
       setSignatures(sigs);
       setAccounts(accs);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chargement impossible.");
     } finally {
       setLoading(false);
     }
@@ -127,6 +130,7 @@ function SignaturesTab() {
     e.preventDefault();
     if (!editing) return;
     setSaving(true);
+    setError(null);
     try {
       await saveAdminMailSignature({
         data: {
@@ -140,6 +144,8 @@ function SignaturesTab() {
       });
       setEditing(null);
       await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
@@ -149,8 +155,8 @@ function SignaturesTab() {
     <div className="max-w-4xl space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          Une signature liée à une boîte est automatiquement ajoutée lors de vos réponses depuis
-          cette adresse.
+          La signature d'une boîte s'ajoute à vos réponses depuis cette adresse et remplace{" "}
+          <code>{"{{signature}}"}</code> dans les séquences de prospection.
         </p>
         <Button
           type="button"
@@ -170,6 +176,15 @@ function SignaturesTab() {
           <Plus className="size-3.5 mr-1" /> Nouvelle signature
         </Button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          {error}
+        </div>
+      )}
 
       {editing && (
         <form
@@ -225,6 +240,17 @@ function SignaturesTab() {
               className="mt-1 w-full rounded-sm border border-border bg-background p-3 text-xs font-mono"
             />
           </div>
+          <div>
+            <p className="text-[11px] font-medium text-muted-foreground">Aperçu (version HTML)</p>
+            <iframe
+              title="Aperçu signature"
+              sandbox=""
+              srcDoc={`<!doctype html><html><body style="margin:0;padding:12px;background:#fff;color:#111;font:14px/1.55 system-ui,sans-serif;">${
+                editing.htmlBody.trim() || `<pre style="font:inherit;white-space:pre-wrap;margin:0">${escapeText(editing.textBody)}</pre>`
+              }</body></html>`}
+              className="mt-1 h-24 w-full rounded border border-border bg-white"
+            />
+          </div>
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input
               type="checkbox"
@@ -232,7 +258,7 @@ function SignaturesTab() {
               onChange={(e) => setEditing({ ...editing, isDefault: e.target.checked })}
               className="size-4 accent-gold"
             />
-            Signature par défaut pour ce compte
+            Signature par défaut pour cette boîte
           </label>
           <div className="flex justify-end gap-2">
             <button
@@ -302,9 +328,15 @@ function SignaturesTab() {
                 </button>
                 <button
                   type="button"
+                  aria-label={`Supprimer la signature ${sig.name}`}
                   onClick={async () => {
-                    await deleteAdminMailSignature({ data: { id: sig.id } });
-                    await load();
+                    if (!window.confirm(`Supprimer la signature « ${sig.name} » ?`)) return;
+                    try {
+                      await deleteAdminMailSignature({ data: { id: sig.id } });
+                      await load();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Suppression impossible.");
+                    }
                   }}
                   className="h-9 rounded-sm border border-border px-2.5 text-xs text-destructive hover:bg-destructive/10"
                 >
@@ -321,7 +353,24 @@ function SignaturesTab() {
 
 // ─── Templates Tab (HTML + Text + Mobile/Desktop Preview + Test Send) ────────
 
+function escapeText(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const TEMPLATE_VARIABLES = [
+  "prénom",
+  "nom",
+  "société",
+  "poste",
+  "ville",
+  "première_phrase",
+  "lien_site",
+  "lien_audit",
+  "signature",
+] as const;
+
 const SAMPLE_PREVIEW_CTX = {
+  signature: "Durock\nVolka Studio",
   first_name: "Camille",
   last_name: "Laurent",
   company: "Atelier Exemple",
@@ -353,6 +402,9 @@ function TemplatesTab() {
   const [sendingTest, setSendingTest] = React.useState(false);
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [lastField, setLastField] = React.useState<"subject" | "textBody" | "htmlBody">(
+    "textBody",
+  );
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -361,6 +413,8 @@ function TemplatesTab() {
       setTemplates(tpls);
       setAccounts(accs);
       if (!testAccountId && accs[0]) setTestAccountId(accs[0].id);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Chargement impossible.");
     } finally {
       setLoading(false);
     }
@@ -374,14 +428,23 @@ function TemplatesTab() {
     e.preventDefault();
     if (!editing) return;
     setSaving(true);
+    setFeedback(null);
     try {
       await saveAdminMailTemplate({ data: editing });
       setEditing(null);
       setFeedback("Modèle enregistré.");
       await load();
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
+  };
+
+  const insertVariable = (name: string) => {
+    if (!editing) return;
+    const token = `{{${name}}}`;
+    setEditing({ ...editing, [lastField]: `${editing[lastField]}${token}` });
   };
 
   const handleSendTest = async () => {
@@ -409,17 +472,15 @@ function TemplatesTab() {
   const renderedPreviewHtml = editing
     ? editing.htmlBody.trim()
       ? renderTemplateText(editing.htmlBody, SAMPLE_PREVIEW_CTX)
-      : `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;font-size:14px;line-height:1.55;">${renderTemplateText(editing.textBody, SAMPLE_PREVIEW_CTX)}</pre>`
+      : `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;font-size:14px;line-height:1.55;">${escapeText(renderTemplateText(editing.textBody, SAMPLE_PREVIEW_CTX))}</pre>`
     : "";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          Variables : <code>{"{{prénom}}"}</code>, <code>{"{{nom}}"}</code>,{" "}
-          <code>{"{{société}}"}</code>, <code>{"{{poste}}"}</code>, <code>{"{{ville}}"}</code>,{" "}
-          <code>{"{{première_phrase}}"}</code>, <code>{"{{lien_site}}"}</code>,{" "}
-          <code>{"{{lien_audit}}"}</code>.
+        <p className="text-xs text-muted-foreground max-w-xl">
+          Modèles réutilisables pour vos réponses et vos séquences. Cliquez sur une variable pendant
+          l'édition pour l'insérer dans le champ actif.
         </p>
         <Button
           type="button"
@@ -432,7 +493,7 @@ function TemplatesTab() {
               language: "fr",
               subject: "{{société}} — question rapide",
               textBody:
-                "Bonjour {{prénom}},\n\n{{première_phrase}}\n\nDécouvrez notre approche : {{lien_site}}\n\nBien à vous,\nVolka Studio",
+                "Bonjour {{prénom}},\n\n{{première_phrase}}\n\nDécouvrez notre approche : {{lien_site}}\n\nBien à vous,\n{{signature}}",
               htmlBody: "",
             })
           }
@@ -486,12 +547,40 @@ function TemplatesTab() {
               </div>
             </div>
 
+            <div className="flex flex-wrap gap-1.5">
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                Langue
+                <select
+                  value={editing.language}
+                  onChange={(e) =>
+                    setEditing({ ...editing, language: e.target.value as "fr" | "en" })
+                  }
+                  className="h-7 rounded-sm border border-border bg-background px-1.5 text-xs"
+                >
+                  <option value="fr">Français</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <span className="mx-1 self-center text-[11px] text-muted-foreground">Variables :</span>
+              {TEMPLATE_VARIABLES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => insertVariable(v)}
+                  className="h-7 rounded-sm border border-border px-2 font-mono text-[11px] hover:border-gold"
+                >
+                  {`{{${v}}}`}
+                </button>
+              ))}
+            </div>
+
             <div>
               <label className="text-[11px] font-medium text-muted-foreground">Objet *</label>
               <input
                 type="text"
                 required
                 value={editing.subject}
+                onFocus={() => setLastField("subject")}
                 onChange={(e) => setEditing({ ...editing, subject: e.target.value })}
                 className="mt-1 h-10 w-full rounded-sm border border-border bg-background px-3 text-sm"
               />
@@ -504,6 +593,7 @@ function TemplatesTab() {
               <textarea
                 rows={7}
                 value={editing.textBody}
+                onFocus={() => setLastField("textBody")}
                 onChange={(e) => setEditing({ ...editing, textBody: e.target.value })}
                 className="mt-1 w-full rounded-sm border border-border bg-background p-3 text-xs font-mono"
               />
@@ -516,6 +606,7 @@ function TemplatesTab() {
               <textarea
                 rows={6}
                 value={editing.htmlBody}
+                onFocus={() => setLastField("htmlBody")}
                 onChange={(e) => setEditing({ ...editing, htmlBody: e.target.value })}
                 placeholder="<p>Bonjour {{prénom}},</p>..."
                 className="mt-1 w-full rounded-sm border border-border bg-background p-3 text-xs font-mono"
@@ -666,9 +757,15 @@ function TemplatesTab() {
                 </button>
                 <button
                   type="button"
+                  aria-label={`Supprimer le modèle ${tpl.name}`}
                   onClick={async () => {
-                    await deleteAdminMailTemplate({ data: { id: tpl.id } });
-                    await load();
+                    if (!window.confirm(`Supprimer le modèle « ${tpl.name} » ?`)) return;
+                    try {
+                      await deleteAdminMailTemplate({ data: { id: tpl.id } });
+                      await load();
+                    } catch (err) {
+                      setFeedback(err instanceof Error ? err.message : "Suppression impossible.");
+                    }
                   }}
                   className="h-9 rounded-sm border border-border px-2.5 text-xs text-destructive hover:bg-destructive/10"
                 >

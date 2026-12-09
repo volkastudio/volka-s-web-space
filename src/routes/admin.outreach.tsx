@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { listAdminMailAccounts } from "@/lib/admin/mail.functions";
+import { listAdminMailAccounts, listAdminMailTemplates } from "@/lib/admin/mail.functions";
 import type { MailAccountSummary } from "@/lib/admin/mail-accounts.server";
 import {
   approveOutreachBatch,
@@ -53,6 +53,24 @@ type CampaignListItem = Awaited<ReturnType<typeof listAdminCampaigns>>[number];
 type CampaignDetail = Awaited<ReturnType<typeof getAdminCampaignDetail>>;
 type MailboxStat = Awaited<ReturnType<typeof getAdminOutreachMailboxStats>>[number];
 
+const CAMPAIGN_STATUS_LABEL: Record<string, string> = {
+  draft: "Brouillon",
+  active: "Active",
+  paused: "En pause",
+  completed: "Terminée",
+  archived: "Archivée",
+};
+
+const MAILBOX_STATUS_LABEL: Record<string, string> = {
+  active: "Active",
+  paused: "En pause",
+  error: "Erreur",
+};
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
 function AdminOutreachPage() {
   const [campaigns, setCampaigns] = React.useState<CampaignListItem[]>([]);
   const [accounts, setAccounts] = React.useState<MailAccountSummary[]>([]);
@@ -65,6 +83,13 @@ function AdminOutreachPage() {
   const [runningQueue, setRunningQueue] = React.useState(false);
   const [feedback, setFeedback] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [busyTaskId, setBusyTaskId] = React.useState<string | null>(null);
+
+  // Identité stable : le workspace en dépend dans ses effets de chargement.
+  const handleWorkspaceError = React.useCallback((message: string) => {
+    setError(message);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -79,13 +104,13 @@ function AdminOutreachPage() {
       setAccounts(accs);
       setMailboxStats(stats);
       setManualTasks(tasks);
-      if (!selectedId && camps[0]) setSelectedId(camps[0].id);
+      setSelectedId((prev) => prev ?? camps[0]?.id ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chargement impossible.");
     } finally {
       setLoading(false);
     }
-  }, [selectedId]);
+  }, []);
 
   React.useEffect(() => {
     void load();
@@ -100,12 +125,12 @@ function AdminOutreachPage() {
         data: {
           name: newName.trim(),
           accountIds: accounts.filter((a) => a.status === "active").map((a) => a.id),
-          dailyCap: 30,
+          dailyCap: 20,
           sendDays: [1, 2, 3, 4, 5],
           sendWindowStart: "08:30",
           sendWindowEnd: "17:30",
           timezone: "Europe/Paris",
-          minGapMinutes: 4,
+          minGapMinutes: 6,
           requireApproval: true,
           includeUnsubscribe: true,
           postalAddress: "Volka Studio — Cotonou, Bénin · hello@volkastudio.com",
@@ -150,7 +175,7 @@ function AdminOutreachPage() {
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground max-w-2xl">
             Envois ciblés à faible volume, relances stoppées automatiquement sur réponse, tâches
-            manuelles WhatsApp et attribution UTM.
+            manuelles WhatsApp et suivi des visites par campagne.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -158,7 +183,7 @@ function AdminOutreachPage() {
             type="button"
             onClick={() => void handleRunQueue()}
             disabled={runningQueue}
-            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border bg-card px-4 text-xs font-medium uppercase tracking-[0.12em] hover:border-gold hover:text-gold disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-2 rounded-sm border border-border bg-card px-4 text-sm font-medium hover:border-gold hover:text-gold disabled:opacity-50"
           >
             {runningQueue ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -188,7 +213,14 @@ function AdminOutreachPage() {
           className="flex items-center gap-2 rounded border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
         >
           <AlertCircle className="size-4 shrink-0" />
-          <span>{error}</span>
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="text-xs underline underline-offset-2"
+          >
+            Fermer
+          </button>
         </div>
       )}
 
@@ -261,13 +293,28 @@ function AdminOutreachPage() {
                     )}
                     <button
                       type="button"
+                      disabled={busyTaskId === t.sendId}
                       onClick={async () => {
-                        await completeAdminManualTask({ data: { sendId: t.sendId } });
-                        await load();
+                        if (busyTaskId) return;
+                        setBusyTaskId(t.sendId);
+                        setError(null);
+                        try {
+                          await completeAdminManualTask({ data: { sendId: t.sendId } });
+                          await load();
+                        } catch (err) {
+                          setError(errorMessage(err, "Impossible de valider la tâche."));
+                        } finally {
+                          setBusyTaskId(null);
+                        }
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-sm bg-primary px-3 text-xs font-medium text-primary-foreground"
+                      className="inline-flex h-8 items-center gap-1 rounded-sm bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
                     >
-                      <Check className="size-3.5" /> Marquer fait
+                      {busyTaskId === t.sendId ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Check className="size-3.5" />
+                      )}{" "}
+                      Marquer fait
                     </button>
                   </div>
                 </li>
@@ -305,7 +352,9 @@ function AdminOutreachPage() {
                     >
                       {m.bounceRate}% rebonds
                     </p>
-                    <p className="text-[10px] uppercase text-muted-foreground">{m.status}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {MAILBOX_STATUS_LABEL[m.status] ?? m.status}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -337,8 +386,8 @@ function AdminOutreachPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium">{c.name}</span>
-                      <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase">
-                        {c.status}
+                      <span className="rounded-sm border border-border px-2 py-0.5 text-[11px]">
+                        {CAMPAIGN_STATUS_LABEL[c.status] ?? c.status}
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-muted-foreground">
@@ -358,6 +407,7 @@ function AdminOutreachPage() {
               key={selectedId}
               campaignId={selectedId}
               onChanged={() => void load()}
+              onError={handleWorkspaceError}
             />
           ) : (
             <div className="rounded-sm border border-dashed border-border p-10 text-center text-xs text-muted-foreground">
@@ -376,13 +426,15 @@ function AdminOutreachPage() {
 function CampaignWorkspace({
   campaignId,
   onChanged,
+  onError,
 }: {
   campaignId: string;
   onChanged: () => void;
+  onError: (message: string) => void;
 }) {
   const [detail, setDetail] = React.useState<CampaignDetail | null>(null);
   const [prospects, setProspects] = React.useState<ProspectRow[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [prospectFilter, setProspectFilter] = React.useState("");
   const [subTab, setSubTab] = React.useState<
     "sequence" | "enroll" | "approvals" | "stats" | "settings"
   >("sequence");
@@ -394,7 +446,6 @@ function CampaignWorkspace({
   const [msg, setMsg] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
-    setLoading(true);
     try {
       const [d, p] = await Promise.all([
         getAdminCampaignDetail({ data: { id: campaignId } }),
@@ -402,16 +453,29 @@ function CampaignWorkspace({
       ]);
       setDetail(d);
       setProspects(p.items);
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      onError(errorMessage(err, "Chargement de la campagne impossible."));
     }
-  }, [campaignId]);
+  }, [campaignId, onError]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
 
-  if (loading || !detail) {
+  /** Lance une action, affiche l'erreur serveur telle quelle (garde-fous d'activation, etc.). */
+  const run = async (action: () => Promise<void>, fallback: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await action();
+    } catch (err) {
+      onError(errorMessage(err, fallback));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!detail) {
     return (
       <div className="rounded-sm border border-border bg-card p-8 text-xs text-muted-foreground">
         Chargement…
@@ -424,6 +488,12 @@ function CampaignWorkspace({
   const sentCount = sends.filter((s) => s.status === "sent" || s.status === "bounced").length;
   const repliedCount = enrollments.filter((e) => e.status === "replied").length;
   const bouncedCount = enrollments.filter((e) => e.status === "bounced").length;
+  const needle = prospectFilter.trim().toLowerCase();
+  const visibleProspects = needle
+    ? prospects.filter((p) =>
+        `${p.first_name} ${p.last_name} ${p.company} ${p.email}`.toLowerCase().includes(needle),
+      )
+    : prospects;
 
   return (
     <div className="rounded-sm border border-border bg-card p-5 space-y-5">
@@ -431,8 +501,8 @@ function CampaignWorkspace({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="font-display text-2xl font-light">{campaign.name}</h2>
-            <span className="rounded-full border border-border px-2.5 py-0.5 text-[10px] font-semibold uppercase">
-              {campaign.status}
+            <span className="rounded-sm border border-border px-2.5 py-0.5 text-xs font-medium">
+              {CAMPAIGN_STATUS_LABEL[campaign.status] ?? campaign.status}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -447,26 +517,37 @@ function CampaignWorkspace({
               type="button"
               variant="volka"
               size="sm"
-              onClick={async () => {
-                await setAdminCampaignStatus({
-                  data: { campaignId: campaign.id, status: "active" },
-                });
-                await load();
-                onChanged();
-              }}
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await setAdminCampaignStatus({
+                    data: { campaignId: campaign.id, status: "active" },
+                  });
+                  setMsg(
+                    campaign.require_approval
+                      ? "Campagne activée. Les envois partent après votre approbation (onglet Approbation)."
+                      : "Campagne activée.",
+                  );
+                  await load();
+                  onChanged();
+                }, "Activation impossible.")
+              }
             >
               <Play className="size-3.5 mr-1" /> Activer
             </Button>
           ) : (
             <button
               type="button"
-              onClick={async () => {
-                await setAdminCampaignStatus({
-                  data: { campaignId: campaign.id, status: "paused" },
-                });
-                await load();
-                onChanged();
-              }}
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await setAdminCampaignStatus({
+                    data: { campaignId: campaign.id, status: "paused" },
+                  });
+                  await load();
+                  onChanged();
+                }, "Mise en pause impossible.")
+              }
               className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-xs font-medium hover:border-gold"
             >
               <Pause className="size-3.5" /> Mettre en pause
@@ -508,6 +589,7 @@ function CampaignWorkspace({
         <SequenceEditor
           campaignId={campaign.id}
           initialSteps={steps}
+          onError={onError}
           onSaved={async () => {
             setMsg("Séquence enregistrée.");
             await load();
@@ -526,36 +608,46 @@ function CampaignWorkspace({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setSelectedProspectIds(prospects.map((p) => p.id))}
+                onClick={() => setSelectedProspectIds(visibleProspects.map((p) => p.id))}
                 className="h-8 rounded-sm border border-border px-2.5 text-xs"
               >
-                Tout sélectionner ({prospects.length})
+                Tout sélectionner ({visibleProspects.length})
               </button>
               <Button
                 type="button"
                 variant="volka"
                 size="sm"
                 disabled={busy || selectedProspectIds.length === 0}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
+                onClick={() =>
+                  void run(async () => {
                     const res = await previewCampaignEnroll({
                       data: { campaignId: campaign.id, prospectIds: selectedProspectIds },
                     });
                     setPreviewData(res);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
+                  }, "Vérification impossible.")
+                }
               >
-                <Eye className="size-3.5 mr-1" /> Vérifier & Prévisualiser (
+                <Eye className="size-3.5 mr-1" /> Vérifier et prévisualiser (
                 {selectedProspectIds.length})
               </Button>
             </div>
           </div>
 
+          <input
+            type="search"
+            value={prospectFilter}
+            onChange={(e) => setProspectFilter(e.target.value)}
+            placeholder="Filtrer par nom, société ou email"
+            className="h-9 w-full rounded-sm border border-border bg-background px-3 text-xs"
+          />
+
           <div className="max-h-56 overflow-y-auto rounded-sm border border-border divide-y divide-border">
-            {prospects.map((p) => {
+            {visibleProspects.length === 0 && (
+              <p className="p-4 text-center text-xs text-muted-foreground">
+                Aucun prospect ne correspond.
+              </p>
+            )}
+            {visibleProspects.map((p) => {
               const checked = selectedProspectIds.includes(p.id);
               return (
                 <label
@@ -640,9 +732,8 @@ function CampaignWorkspace({
                   variant="volka"
                   size="sm"
                   disabled={busy || previewData.previews.every((p) => !p.eligible)}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
+                  onClick={() =>
+                    void run(async () => {
                       const res = await enrollCampaignProspects({
                         data: { campaignId: campaign.id, prospectIds: selectedProspectIds },
                       });
@@ -651,10 +742,8 @@ function CampaignWorkspace({
                       setSelectedProspectIds([]);
                       await load();
                       onChanged();
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                    }, "Inscription impossible.")
+                  }
                 >
                   Inscrire dans la campagne
                 </Button>
@@ -675,14 +764,17 @@ function CampaignWorkspace({
                 type="button"
                 variant="volka"
                 size="sm"
-                onClick={async () => {
-                  const res = await approveOutreachBatch({ data: { campaignId: campaign.id } });
-                  setMsg(`${res.approvedCount} envoi(s) approuvé(s) et placé(s) en file.`);
-                  await load();
-                  onChanged();
-                }}
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const res = await approveOutreachBatch({ data: { campaignId: campaign.id } });
+                    setMsg(`${res.approvedCount} envoi(s) approuvé(s) et placé(s) en file.`);
+                    await load();
+                    onChanged();
+                  }, "Approbation impossible.")
+                }
               >
-                <Check className="size-3.5 mr-1" /> Approuver tout le lot ({pendingApproval.length})
+                <Check className="size-3.5 mr-1" /> Approuver les {pendingApproval.length} envois
               </Button>
             )}
           </div>
@@ -761,6 +853,7 @@ function CampaignWorkspace({
         <CampaignSettingsForm
           campaign={campaign}
           accounts={accounts}
+          onError={onError}
           onSaved={async () => {
             setMsg("Paramètres mis à jour.");
             await load();
@@ -785,11 +878,22 @@ function SequenceEditor({
   campaignId,
   initialSteps,
   onSaved,
+  onError,
 }: {
   campaignId: string;
   initialSteps: CampaignDetail["steps"];
   onSaved: () => void;
+  onError: (message: string) => void;
 }) {
+  const [templates, setTemplates] = React.useState<
+    Awaited<ReturnType<typeof listAdminMailTemplates>>
+  >([]);
+  React.useEffect(() => {
+    listAdminMailTemplates()
+      .then((rows) => setTemplates(rows.filter((t) => t.category !== "reply")))
+      .catch(() => setTemplates([]));
+  }, []);
+
   const [steps, setSteps] = React.useState(
     initialSteps.map((s) => ({
       id: s.id,
@@ -850,7 +954,11 @@ function SequenceEditor({
               {steps.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label={`Supprimer l'étape ${idx + 1}`}
+                  onClick={() => {
+                    if (!window.confirm(`Supprimer l'étape ${idx + 1} ?`)) return;
+                    setSteps((prev) => prev.filter((_, i) => i !== idx));
+                  }}
                   className="text-destructive"
                 >
                   <Trash2 className="size-3.5" />
@@ -858,6 +966,37 @@ function SequenceEditor({
               )}
             </div>
           </div>
+
+          {st.stepType === "email" && templates.length > 0 && (
+            <select
+              value=""
+              onChange={(e) => {
+                const tpl = templates.find((t) => t.id === e.target.value);
+                if (!tpl) return;
+                setSteps((prev) =>
+                  prev.map((x, i) =>
+                    i === idx
+                      ? {
+                          ...x,
+                          subject: tpl.subject,
+                          bodyText: tpl.text_body,
+                          bodyHtml: tpl.html_body,
+                        }
+                      : x,
+                  ),
+                );
+              }}
+              className="h-8 w-full rounded-sm border border-border bg-background px-2 text-xs sm:w-auto"
+              aria-label="Partir d'un modèle"
+            >
+              <option value="">Partir d'un modèle…</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {st.stepType === "email" && (
             <input
@@ -881,7 +1020,7 @@ function SequenceEditor({
                 prev.map((x, i) => (i === idx ? { ...x, bodyText: e.target.value } : x)),
               )
             }
-            placeholder="Message texte simple… Variables : {{prénom}}, {{société}}, {{première_phrase}}, {{lien_site}}"
+            placeholder="Message texte simple. Variables : {{prénom}}, {{société}}, {{première_phrase}}, {{lien_site}}, {{signature}}"
             className="w-full rounded-sm border border-border bg-background p-3 font-mono text-xs"
           />
         </div>
@@ -900,7 +1039,7 @@ function SequenceEditor({
                 stepType: "email",
                 subject: "Relance {{société}}",
                 bodyText:
-                  "Bonjour {{prénom}},\n\nAvez-vous eu l'occasion de lire mon précédent message ?\n\nVolka Studio",
+                  "Bonjour {{prénom}},\n\nAvez-vous eu l'occasion de lire mon précédent message ?\n\n{{signature}}",
                 bodyHtml: "",
               },
             ])
@@ -916,6 +1055,13 @@ function SequenceEditor({
           size="sm"
           disabled={saving}
           onClick={async () => {
+            const emptyEmail = steps.findIndex(
+              (s) => s.stepType === "email" && (!s.subject.trim() || !s.bodyText.trim()),
+            );
+            if (emptyEmail >= 0) {
+              onError(`L'étape ${emptyEmail + 1} doit avoir un objet et un message.`);
+              return;
+            }
             setSaving(true);
             try {
               await saveAdminCampaignSteps({
@@ -933,6 +1079,8 @@ function SequenceEditor({
                 },
               });
               onSaved();
+            } catch (err) {
+              onError(errorMessage(err, "Enregistrement de la séquence impossible."));
             } finally {
               setSaving(false);
             }
@@ -954,10 +1102,12 @@ function CampaignSettingsForm({
   campaign,
   accounts,
   onSaved,
+  onError,
 }: {
   campaign: CampaignDetail["campaign"];
   accounts: MailAccountSummary[];
   onSaved: () => void;
+  onError: (message: string) => void;
 }) {
   const [name, setName] = React.useState(campaign.name);
   const [utmCampaign, setUtmCampaign] = React.useState(campaign.utm_campaign);
@@ -974,6 +1124,10 @@ function CampaignSettingsForm({
     <form
       onSubmit={async (e) => {
         e.preventDefault();
+        if (accountIds.length === 0) {
+          onError("Choisissez au moins une boîte d'envoi.");
+          return;
+        }
         setSaving(true);
         try {
           await saveAdminCampaign({
@@ -994,6 +1148,8 @@ function CampaignSettingsForm({
             },
           });
           onSaved();
+        } catch (err) {
+          onError(errorMessage(err, "Enregistrement impossible."));
         } finally {
           setSaving(false);
         }
@@ -1064,7 +1220,7 @@ function CampaignSettingsForm({
         </div>
         <div>
           <label className="text-[11px] text-muted-foreground">
-            Identité & Adresse postale (pied d'email)
+            Adresse postale du pied d'email (obligatoire, à remplacer par votre vraie adresse)
           </label>
           <input
             type="text"
@@ -1103,7 +1259,7 @@ function CampaignSettingsForm({
           onChange={(e) => setRequireApproval(e.target.checked)}
           className="size-4 accent-gold"
         />
-        Exiger une approbation manuelle en 1 clic avant l'envoi de chaque lot
+        Exiger mon approbation avant l'envoi de chaque lot (imposé pour vos 3 premières campagnes)
       </label>
 
       <Button type="submit" variant="volka" size="sm" disabled={saving}>

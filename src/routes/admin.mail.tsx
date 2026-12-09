@@ -27,6 +27,7 @@ import {
   addMailThreadNote,
   createProspectFromMail,
   getMailMessage,
+  listAdminMailTemplates,
   listMailInbox,
   replyToMail,
   setMailSeen,
@@ -38,7 +39,11 @@ import {
   type ThreadNoteItem,
 } from "@/lib/admin/mail.functions";
 import type { MailAccountSummary } from "@/lib/admin/mail-accounts.server";
-import { PROSPECT_STATUS_META, type ProspectStatus } from "@/lib/outreach/rules";
+import {
+  PROSPECT_STATUS_META,
+  renderTemplateText,
+  type ProspectStatus,
+} from "@/lib/outreach/rules";
 
 type SearchParams = {
   uid?: number;
@@ -105,6 +110,24 @@ function formatListDate(iso: string | null): string {
 
 const displayName = (a: { name: string; address: string }) =>
   a.name || a.address || "Expéditeur inconnu";
+
+/** Devine le pays d'après l'extension de l'adresse ; à défaut, France (modifiable ensuite dans Prospects). */
+function guessCountryFromEmail(email: string): string {
+  const tld = email.trim().toLowerCase().split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    fr: "FR",
+    be: "BE",
+    ch: "CH",
+    de: "DE",
+    uk: "GB",
+    bj: "BJ",
+    sn: "SN",
+    ci: "CI",
+    tg: "TG",
+    ca: "CA",
+  };
+  return map[tld] ?? "FR";
+}
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
@@ -313,7 +336,7 @@ function AdminMailPage() {
                         setFolderFilter(tab.value);
                         setPage(1);
                       }}
-                      className={`h-9 rounded-sm px-3 text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
+                      className={`h-9 rounded-sm px-3 text-xs font-medium transition-colors ${
                         folderFilter === tab.value
                           ? "bg-primary text-primary-foreground"
                           : "border border-border text-muted-foreground hover:text-foreground"
@@ -328,7 +351,7 @@ function AdminMailPage() {
                       setUnreadOnly((v) => !v);
                       setPage(1);
                     }}
-                    className={`h-9 rounded-sm px-3 text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
+                    className={`h-9 rounded-sm px-3 text-xs font-medium transition-colors ${
                       unreadOnly
                         ? "bg-gold text-primary"
                         : "border border-border text-muted-foreground hover:text-foreground"
@@ -342,7 +365,7 @@ function AdminMailPage() {
                       setGroupedByThread((v) => !v);
                       setPage(1);
                     }}
-                    className={`h-9 rounded-sm px-3 text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
+                    className={`h-9 rounded-sm px-3 text-xs font-medium transition-colors ${
                       groupedByThread
                         ? "bg-pine text-paper"
                         : "border border-border text-muted-foreground hover:text-foreground"
@@ -559,6 +582,7 @@ function MessageView({
   const [savingNote, setSavingNote] = React.useState(false);
   const [linkedProspect, setLinkedProspect] = React.useState<LinkedProspect | null>(null);
   const [creatingProspect, setCreatingProspect] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -593,7 +617,7 @@ function MessageView({
     <Link
       to="/admin/mail"
       search={{}}
-      className="inline-flex h-11 items-center gap-2 rounded-sm border border-border bg-card px-4 text-xs font-medium uppercase tracking-[0.14em] text-foreground hover:border-gold hover:text-gold lg:hidden"
+      className="inline-flex h-11 items-center gap-2 rounded-sm border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-gold hover:text-gold lg:hidden"
     >
       <ArrowLeft className="size-4" /> Boîte de réception
     </Link>
@@ -645,12 +669,13 @@ function MessageView({
 
   const handleCreateProspect = async () => {
     setCreatingProspect(true);
+    setActionError(null);
     try {
       const row = await createProspectFromMail({
         data: {
           email: message.contact.address,
           name: message.contact.name,
-          country: "FR",
+          country: guessCountryFromEmail(message.contact.address),
           accountId: message.accountId,
         },
       });
@@ -664,6 +689,8 @@ function MessageView({
         status: row.status,
         phone: row.phone,
       });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Impossible d'ajouter ce contact.");
     } finally {
       setCreatingProspect(false);
     }
@@ -714,7 +741,7 @@ function MessageView({
           <button
             type="button"
             onClick={() => setReplying(true)}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-medium uppercase tracking-[0.14em] text-primary-foreground hover:opacity-90"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             <Reply className="size-4 text-gold" /> Répondre
           </button>
@@ -726,7 +753,7 @@ function MessageView({
               });
               if (res.ok) onSeenChange(uid, false, message.accountId);
             }}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border bg-card px-5 text-xs font-medium uppercase tracking-[0.14em] text-foreground hover:border-gold hover:text-gold"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border bg-card px-5 text-sm font-medium text-foreground hover:border-gold hover:text-gold"
           >
             <Mail className="size-4" /> Marquer non lu
           </button>
@@ -735,7 +762,7 @@ function MessageView({
               type="button"
               onClick={() => void handleCreateProspect()}
               disabled={creatingProspect}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border bg-card px-4 text-xs font-medium uppercase tracking-[0.12em] text-foreground hover:border-gold hover:text-gold disabled:opacity-50"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-gold hover:text-gold disabled:opacity-50"
             >
               {creatingProspect ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -746,6 +773,11 @@ function MessageView({
             </button>
           )}
         </div>
+        {actionError && (
+          <p role="alert" className="mt-3 flex items-start gap-2 text-xs text-destructive">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" /> {actionError}
+          </p>
+        )}
       </header>
 
       <BriefAndProspectPanel
@@ -764,7 +796,7 @@ function MessageView({
             <button
               type="button"
               onClick={() => setAllowImages(true)}
-              className="h-10 shrink-0 rounded-sm border border-border bg-card px-4 font-medium uppercase tracking-[0.14em] text-foreground hover:border-gold hover:text-gold"
+              className="h-10 shrink-0 rounded-sm border border-border bg-card px-4 text-sm font-medium text-foreground hover:border-gold hover:text-gold"
             >
               Afficher les images
             </button>
@@ -948,7 +980,7 @@ function BriefAndProspectPanel({
           <Link
             to="/admin/inquiries/$id"
             params={{ id: brief.id }}
-            className="mt-3 inline-flex h-10 items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-gold hover:underline"
+            className="mt-3 inline-flex h-10 items-center gap-1.5 text-sm font-medium text-gold-ink hover:underline"
           >
             Ouvrir le brief complet <ArrowUpRight className="size-3.5" />
           </Link>
@@ -1029,6 +1061,34 @@ function ReplyBox({
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
+  const [templates, setTemplates] = React.useState<
+    Awaited<ReturnType<typeof listAdminMailTemplates>>
+  >([]);
+
+  React.useEffect(() => {
+    listAdminMailTemplates()
+      .then((rows) => setTemplates(rows.filter((t) => t.category !== "outreach")))
+      .catch(() => setTemplates([]));
+  }, []);
+
+  /** Insère un modèle avec les variables remplies pour ce contact (le texte reste modifiable). */
+  const applyTemplate = (templateId: string) => {
+    const tpl = templates.find((t) => t.id === templateId);
+    if (!tpl) return;
+    const fullName = message.contact.name.trim();
+    const [first = "", ...rest] = fullName.split(/\s+/);
+    const ctx = {
+      first_name: first,
+      last_name: rest.join(" "),
+      sender_name: accounts.find((a) => a.id === fromAccountId)?.displayName ?? "Volka Studio",
+      // La signature du compte est ajoutée à l'envoi (case ci-dessous) : on évite le doublon.
+      signature: "",
+    };
+    setBody(renderTemplateText(tpl.text_body, ctx).replace(/\n{3,}/g, "\n\n").trimEnd());
+    if (tpl.subject.trim()) {
+      setSubject(renderTemplateText(tpl.subject, ctx).trim());
+    }
+  };
 
   const send = async () => {
     if (!body.trim()) return;
@@ -1112,6 +1172,21 @@ function ReplyBox({
         aria-label="Objet"
         className="h-11 w-full rounded-sm border border-border bg-background px-3 text-sm focus:border-gold focus:outline-none"
       />
+      {templates.length > 0 && (
+        <select
+          value=""
+          onChange={(e) => applyTemplate(e.target.value)}
+          aria-label="Insérer un modèle"
+          className="h-10 w-full rounded-sm border border-border bg-background px-3 text-xs sm:w-auto"
+        >
+          <option value="">Insérer un modèle…</option>
+          {templates.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      )}
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
@@ -1143,7 +1218,7 @@ function ReplyBox({
           type="button"
           onClick={onClose}
           disabled={sending}
-          className="h-11 rounded-sm border border-border bg-card px-5 text-xs font-medium uppercase tracking-[0.14em] text-foreground hover:border-gold disabled:opacity-50"
+          className="h-11 rounded-sm border border-border bg-card px-5 text-sm font-medium text-foreground hover:border-gold disabled:opacity-50"
         >
           Annuler
         </button>
@@ -1151,7 +1226,7 @@ function ReplyBox({
           type="button"
           onClick={() => void send()}
           disabled={sending || !body.trim() || !subject.trim()}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-xs font-medium uppercase tracking-[0.14em] text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {sending ? (
             <Loader2 className="size-4 animate-spin" />

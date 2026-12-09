@@ -173,4 +173,16 @@ describe("Outreach & Multi-Mailbox Security Hardening", () => {
     expect(settingsRoute).toContain('sandbox=""');
     expect(settingsRoute).not.toContain("allow-scripts");
   });
+
+  it("points the one-click List-Unsubscribe header (RFC 8058) at the POST API, not at the HTML page", () => {
+    const sender = fs.readFileSync(path.resolve(__dirname, "./sender.server.ts"), "utf-8");
+    expect(sender).toContain("/api/unsubscribe?email=");
+    expect(sender).not.toMatch(/List-Unsubscribe":\s*`<\$\{unsubUrl\}>`/);
+  });
+
+  it("never resends an outreach email that may already have left (no auto-retry from 'sending')", () => {
+    const sender = fs.readFileSync(path.resolve(__dirname, "./sender.server.ts"), "utf-8");
+    expect(sender).toContain("delivered = true");
+    expect(sender).toContain("Envoi interrompu");
+  });
 });

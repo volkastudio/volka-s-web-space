@@ -16,6 +16,7 @@ import {
   effectiveDailyLimit,
   evaluateProspectEligibility,
   extractBouncedRecipientEmail,
+  isSoftBounce,
   normalizeCountryCode,
   renderTemplateText,
   shouldAutoPauseForBounces,
@@ -87,7 +88,7 @@ describe("Cron endpoint auth", () => {
 });
 
 describe("Warmup caps, bounce thresholds, and compliance rules", () => {
-  it("applies progressive warmup limits (10 -> 20 -> configured cap)", () => {
+  it("applies progressive warmup limits (5 -> 10 -> configured cap)", () => {
     const now = Date.UTC(2026, 11, 15, 12, 0, 0);
     const day0 = new Date(now - 2 * 86_400_000).toISOString();
     const day9 = new Date(now - 9 * 86_400_000).toISOString();
@@ -95,10 +96,10 @@ describe("Warmup caps, bounce thresholds, and compliance rules", () => {
 
     expect(
       effectiveDailyLimit({ daily_limit: 35, warmup_enabled: true, warmup_started_at: day0 }, now),
-    ).toBe(10);
+    ).toBe(5);
     expect(
       effectiveDailyLimit({ daily_limit: 35, warmup_enabled: true, warmup_started_at: day9 }, now),
-    ).toBe(20);
+    ).toBe(10);
     expect(
       effectiveDailyLimit({ daily_limit: 35, warmup_enabled: true, warmup_started_at: day20 }, now),
     ).toBe(35);
@@ -189,6 +190,20 @@ describe("Warmup caps, bounce thresholds, and compliance rules", () => {
         emailStatus: "unverified",
       }).eligible,
     ).toBe(false);
+
+    // Un prospect qui a répondu ou dont le dossier est clos ne doit plus recevoir de prospection.
+    for (const status of ["replied", "qualified", "proposal", "won", "lost"]) {
+      expect(
+        evaluateProspectEligibility({
+          ...base,
+          email: "founder@studio.fr",
+          country: "FR",
+          legalBasis: "legitimate_interest",
+          status,
+          emailStatus: "unverified",
+        }).eligible,
+      ).toBe(false);
+    }
   });
 });
 
@@ -209,6 +224,12 @@ describe("Templates, UTMs, WhatsApp links, headers, and CSV parsing", () => {
     expect(withUtm).toContain("utm_campaign=q1-archi");
     expect(withUtm).toContain("/sales/unsubscribe?email=a@b.fr&token=xyz");
     expect(withUtm).not.toContain("unsubscribe?email=a@b.fr&token=xyz&utm_source");
+  });
+
+  it("renders the {{signature}} variable", () => {
+    expect(renderTemplateText("Cordialement,\n{{signature}}", { signature: "Durock\nVolka" })).toBe(
+      "Cordialement,\nDurock\nVolka",
+    );
   });
 
   it("builds wa.me links with prefilled message", () => {
@@ -248,6 +269,17 @@ describe("Templates, UTMs, WhatsApp links, headers, and CSV parsing", () => {
       new Set(["hello@volkastudio.com"]),
     );
     expect(extracted).toBe("prospect.inconnu@exemple.fr");
+
+    // Sans en-tête explicite, on ne devine plus une adresse au hasard dans le corps du message.
+    const body = "Votre message à jean@autre.fr n'a pas pu être remis.";
+    expect(extractBouncedRecipientEmail(body, new Set())).toBeNull();
+    expect(extractBouncedRecipientEmail(body, new Set(), new Set(["jean@autre.fr"]))).toBe(
+      "jean@autre.fr",
+    );
+
+    // Rebond temporaire (4.x.x, boîte pleine) vs définitif (5.x.x)
+    expect(isSoftBounce("Status: 4.2.2\nmailbox full")).toBe(true);
+    expect(isSoftBounce("Status: 5.1.1\nuser unknown")).toBe(false);
     expect(normalizeCountryCode("Royaume-Uni")).toBe("GB");
     expect(
       computeThreadKey({

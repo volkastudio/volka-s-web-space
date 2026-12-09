@@ -158,7 +158,7 @@ export async function ensureDefaultMailAccount(): Promise<void> {
     imap_secure: process.env["IMAP_SECURE"] !== "false",
     username: envUser,
     uses_env_fallback: true,
-    daily_limit: 30,
+    daily_limit: 20,
     warmup_enabled: false,
     status: "active",
     is_default: true,
@@ -309,7 +309,16 @@ export async function upsertMailAccount(input: {
   }
 
   if (input.id) {
+    // Activer l'échauffement sans date de départ le bloquerait à 5 envois/jour pour toujours :
+    // on fixe la date de départ la première fois qu'il est activé.
+    const { data: existing } = await supabaseAdmin
+      .from("mail_accounts")
+      .select("warmup_started_at")
+      .eq("id", input.id)
+      .maybeSingle();
+
     const patch: Database["public"]["Tables"]["mail_accounts"]["Update"] = {
+      ...(input.warmupEnabled && !existing?.warmup_started_at ? { warmup_started_at: nowIso } : {}),
       email: normalizedEmail,
       display_name: input.displayName.trim(),
       smtp_host: input.smtpHost.trim().toLowerCase(),
@@ -487,7 +496,8 @@ export async function testMailAccountConnection(accountId: string): Promise<{
     .from("mail_accounts")
     .update({
       last_error: ok ? null : combinedError,
-      status: ok ? "active" : "error",
+      // Une pause (manuelle ou automatique pour rebonds) n'est jamais levée par un simple test.
+      status: account.status === "paused" ? "paused" : ok ? "active" : "error",
       dns_status: dnsStatus as unknown as Json,
       updated_at: new Date().toISOString(),
     })

@@ -36,32 +36,21 @@ function SalesUnsubscribePage() {
   const [confirmed, setConfirmed] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
 
-  // Only auto-unsubscribe via POST when a signed HMAC token is present in the link.
-  React.useEffect(() => {
-    if (!initialEmail || !initialToken) return;
-    let mounted = true;
-    setLoading(true);
-    submitUnsubscribe({ data: { email: initialEmail, token: initialToken } })
-      .then(() => {
-        if (mounted) setConfirmed(true);
-      })
-      .catch(() => {
-        // Invalid/expired token falls back to manual confirmation form
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [initialEmail, initialToken]);
-
+  // Le désabonnement n'est plus automatique à l'ouverture de la page : les antivirus et aperçus de
+  // messagerie ouvrent les liens et désabonneraient des gens sans qu'ils l'aient demandé. Le lien
+  // « un clic » de Gmail/Outlook passe, lui, par l'API (en-tête List-Unsubscribe).
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailInput) return;
     setLoading(true);
     try {
-      await submitUnsubscribe({ data: { email: emailInput } });
+      const sameAsLink = emailInput.trim().toLowerCase() === initialEmail.trim().toLowerCase();
+      await submitUnsubscribe({
+        data: {
+          email: emailInput,
+          ...(sameAsLink && initialToken ? { token: initialToken } : {}),
+        },
+      });
       setConfirmed(true);
     } catch {
       setConfirmed(true);
@@ -84,11 +73,12 @@ function SalesUnsubscribePage() {
               Désabonnement confirmé
             </h1>
             <p className="text-sm text-paper/80 font-sans leading-relaxed">
-              Votre adresse email a été retirée avec effet immédiat de toutes nos séquences de suivi.
+              Votre adresse a été retirée avec effet immédiat de toutes nos listes d'envoi. Vous ne
+              recevrez plus de message de notre part.
             </p>
             <div className="p-3.5 rounded-lg bg-forest-black/50 border border-mint/15 text-xs text-mint/80 flex items-center justify-center gap-2">
               <ShieldCheck className="size-4 shrink-0 text-mint" />
-              <span>Garantie de non-sollicitation Volka Studio (Règle D24)</span>
+              <span>Vous ne serez plus sollicité(e) par Volka Studio</span>
             </div>
             <div className="pt-4">
               <Link
@@ -106,7 +96,8 @@ function SalesUnsubscribePage() {
                 Gestion de vos préférences
               </h1>
               <p className="text-xs text-paper/70 font-sans leading-relaxed">
-                Indiquez votre adresse email pour stopper définitivement les emails de suivi post-achat.
+                Confirmez votre adresse pour ne plus recevoir d'emails de Volka Studio (prospection
+                comme suivi après achat).
               </p>
             </div>
 
@@ -124,7 +115,7 @@ function SalesUnsubscribePage() {
                 disabled={loading}
                 className="w-full bg-mint text-forest-black hover:bg-mint/90 font-semibold text-xs h-9"
               >
-                {loading ? <Loader2 className="size-3.5 animate-spin" /> : "Confirmer mon désabonnement"}
+                {loading ? <Loader2 className="size-3.5 animate-spin" /> : "Me désabonner"}
               </Button>
             </form>
           </div>
