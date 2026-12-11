@@ -1,10 +1,11 @@
 import * as React from "react";
-import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { AdminAuthProvider, useAdminAuth } from "@/lib/admin/admin-auth-context";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminTopBar } from "@/components/admin/admin-topbar";
 import { listAdminInquiries } from "@/lib/admin/inquiries.functions";
 import { getMailUnreadCount } from "@/lib/admin/mail.functions";
+import { permissionsForPath, ROLE_META } from "@/lib/admin/permissions";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -25,7 +26,9 @@ function AdminLayoutContainer() {
 }
 
 function AdminLayoutInner() {
-  const { user, role, isAdmin, isLoading } = useAdminAuth();
+  const { user, role, isAdmin, isLoading, can, canAny } = useAdminAuth();
+  const canSeeInquiries = can("inquiries.manage");
+  const canUseMail = can("mail.use");
   const location = useLocation();
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = React.useState<number>(0);
@@ -41,7 +44,7 @@ function AdminLayoutInner() {
 
   // Fetch unread inquiries count periodically when authenticated
   React.useEffect(() => {
-    if (!isAdmin || isLoginPage) return;
+    if (!isAdmin || isLoginPage || !canSeeInquiries) return;
 
     let mounted = true;
     const fetchUnread = async () => {
@@ -61,12 +64,12 @@ function AdminLayoutInner() {
       mounted = false;
       clearInterval(interval);
     };
-  }, [isAdmin, isLoginPage]);
+  }, [isAdmin, isLoginPage, canSeeInquiries]);
 
   // Unread mail count: refreshed every 2 minutes, and right away when a message is read or answered.
-  // Skipped for the editor role (no access) and when the mailbox is not connected.
+  // Skipped for roles without mail access and when the mailbox is not connected.
   React.useEffect(() => {
-    if (!isAdmin || isLoginPage || role === "editor") return;
+    if (!isAdmin || isLoginPage || !canUseMail) return;
 
     let mounted = true;
     let enabled = true;
@@ -91,7 +94,7 @@ function AdminLayoutInner() {
       clearInterval(interval);
       window.removeEventListener("volka:mail-changed", onChange);
     };
-  }, [isAdmin, isLoginPage, role]);
+  }, [isAdmin, isLoginPage, canUseMail]);
 
   // Redirect to login when not authenticated/admin — must be in an effect, not render body
   React.useEffect(() => {
@@ -129,6 +132,11 @@ function AdminLayoutInner() {
     return null;
   }
 
+  // Central page guard: a role that cannot open this page sees a clear message. The server
+  // functions refuse the data anyway; this only avoids a page full of errors.
+  const required = permissionsForPath(location.pathname);
+  const pageAllowed = !required || canAny(required);
+
   return (
     <div className="admin-root flex min-h-dvh flex-col bg-background text-foreground lg:flex-row">
       <AdminSidebar
@@ -147,7 +155,25 @@ function AdminLayoutInner() {
           onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
         />
         <main className="min-w-0 flex-1">
-          <Outlet />
+          {pageAllowed ? (
+            <Outlet />
+          ) : (
+            <div className="mx-auto max-w-xl p-6 sm:p-10">
+              <div className="border border-border bg-card p-6">
+                <h1 className="font-display text-2xl text-foreground">Accès refusé</h1>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Votre rôle{role ? ` (${ROLE_META[role].label})` : ""} n'a pas accès à cette page.
+                  Demandez au propriétaire du studio de modifier votre rôle si besoin.
+                </p>
+                <Link
+                  to="/admin"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-sm border border-border px-4 text-sm font-medium hover:bg-muted"
+                >
+                  Retour au tableau de bord
+                </Link>
+              </div>
+            </div>
+          )}
         </main>
       </div>
     </div>

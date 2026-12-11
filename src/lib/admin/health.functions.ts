@@ -1,7 +1,7 @@
 // Server functions for the Health & Security back-office page and admin authentication (Phase 5c).
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireOwnerAuth } from "@/integrations/supabase/admin-middleware";
+import { requireSecurityAuth } from "@/integrations/supabase/admin-middleware";
 import { getClientIp, hashIp } from "../inquiry-guards";
 import type { HealthSummary } from "./health.server";
 
@@ -95,11 +95,11 @@ export const adminSignIn = createServerFn({ method: "POST" })
     // 3. Check if user possesses administrative privileges in admin_users
     const { data: adminRecord, error: adminCheckError } = await supabaseAdmin
       .from("admin_users")
-      .select("user_id, role")
+      .select("user_id, role, active")
       .eq("user_id", authData.user.id)
       .maybeSingle();
 
-    if (adminCheckError || !adminRecord) {
+    if (adminCheckError || !adminRecord || adminRecord.active !== true) {
       await recordLoginAttempt({ emailHash, ipHash, success: false });
       await logSecurityEvent({
         type: "admin_forbidden",
@@ -107,13 +107,19 @@ export const adminSignIn = createServerFn({ method: "POST" })
         actorId: authData.user.id,
         ipHash,
         path: "/admin/login",
-        details: { email: authData.user.email, reason: "Authenticated user not in admin_users" },
+        details: {
+          email: authData.user.email,
+          reason: adminRecord
+            ? "Administrator account is deactivated"
+            : "Authenticated user not in admin_users",
+        },
       });
 
       return {
         ok: false as const,
-        error:
-          "Accès refusé. Ce compte ne dispose pas des privilèges administrateur pour le studio.",
+        error: adminRecord
+          ? "Ce compte administrateur est désactivé. Contactez le propriétaire du studio."
+          : "Accès refusé. Ce compte ne dispose pas des privilèges administrateur pour le studio.",
       };
     }
 
@@ -146,7 +152,7 @@ export const adminSignIn = createServerFn({ method: "POST" })
  * Retrieves the full health and security status (Owner-only).
  */
 export const getHealthDashboardData = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireSecurityAuth])
   .handler(async () => {
     const [{ runAllHealthChecks }, { supabaseAdmin }] = await Promise.all([
       import("./health.server"),
@@ -173,7 +179,7 @@ export const getHealthDashboardData = createServerFn({ method: "GET" })
  * Triggers a live execution of all health checks on demand (Owner-only).
  */
 export const triggerHealthChecks = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireSecurityAuth])
   .handler(async () => {
     const { runAllHealthChecks } = await import("./health.server");
     const summary = await runAllHealthChecks();
@@ -190,7 +196,7 @@ const eventsFilterSchema = z.object({
 });
 
 export const getSecurityEvents = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireSecurityAuth])
   .validator((data: unknown) => eventsFilterSchema.parse(data))
   .handler(async (ctx) => {
     const { severity, type, limit } = ctx.data;

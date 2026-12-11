@@ -146,17 +146,26 @@ export type Database = {
       admin_users: {
         Row: {
           user_id: string
-          role: 'owner' | 'sales' | 'editor'
+          role: 'owner' | 'admin' | 'sales' | 'editor' | 'viewer'
+          active: boolean
+          display_name: string | null
+          invited_by: string | null
           created_at: string
         }
         Insert: {
           user_id: string
-          role?: 'owner' | 'sales' | 'editor'
+          role?: 'owner' | 'admin' | 'sales' | 'editor' | 'viewer'
+          active?: boolean
+          display_name?: string | null
+          invited_by?: string | null
           created_at?: string
         }
         Update: {
           user_id?: string
-          role?: 'owner' | 'sales' | 'editor'
+          role?: 'owner' | 'admin' | 'sales' | 'editor' | 'viewer'
+          active?: boolean
+          display_name?: string | null
+          invited_by?: string | null
           created_at?: string
         }
         Relationships: []

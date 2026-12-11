@@ -15,6 +15,7 @@ import { Route as LegalRouteImport } from './routes/legal'
 import { Route as StartRouteImport } from './routes/start'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAccountRouteImport } from './routes/admin.account'
 import { Route as AdminAppearanceRouteImport } from './routes/admin.appearance'
 import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminInsightsRouteImport } from './routes/admin.insights'
@@ -27,6 +28,7 @@ import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminOutreachRouteImport } from './routes/admin.outreach'
 import { Route as AdminProspectsRouteImport } from './routes/admin.prospects'
 import { Route as AdminSocialsRouteImport } from './routes/admin.socials'
+import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as ApprocheSlugRouteImport } from './routes/approche.$slug'
 import { Route as AuditIndexRouteImport } from './routes/audit.index'
 import { Route as AuditConfirmationRouteImport } from './routes/audit.confirmation'
@@ -83,6 +85,11 @@ const StudioRoute = StudioRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAccountRoute = AdminAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminAppearanceRoute = AdminAppearanceRouteImport.update({
@@ -143,6 +150,11 @@ const AdminProspectsRoute = AdminProspectsRouteImport.update({
 const AdminSocialsRoute = AdminSocialsRouteImport.update({
   id: '/socials',
   path: '/socials',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminTeamRoute = AdminTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const ApprocheSlugRoute = ApprocheSlugRouteImport.update({
@@ -287,6 +299,7 @@ export interface FileRoutesByFullPath {
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
@@ -299,6 +312,7 @@ export interface FileRoutesByFullPath {
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
@@ -333,6 +347,7 @@ export interface FileRoutesByTo {
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
@@ -345,6 +360,7 @@ export interface FileRoutesByTo {
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
@@ -381,6 +397,7 @@ export interface FileRoutesById {
   '/legal': typeof LegalRoute
   '/start': typeof StartRoute
   '/studio': typeof StudioRoute
+  '/admin/account': typeof AdminAccountRoute
   '/admin/appearance': typeof AdminAppearanceRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/insights': typeof AdminInsightsRoute
@@ -393,6 +410,7 @@ export interface FileRoutesById {
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
   '/admin/socials': typeof AdminSocialsRoute
+  '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
   '/audit/confirmation': typeof AuditConfirmationRoute
   '/audit/demande': typeof AuditDemandeRoute
@@ -430,6 +448,7 @@ export interface FileRouteTypes {
     | '/legal'
     | '/start'
     | '/studio'
+    | '/admin/account'
     | '/admin/appearance'
     | '/admin/health'
     | '/admin/insights'
@@ -442,6 +461,7 @@ export interface FileRouteTypes {
     | '/admin/outreach'
     | '/admin/prospects'
     | '/admin/socials'
+    | '/admin/team'
     | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
@@ -476,6 +496,7 @@ export interface FileRouteTypes {
     | '/legal'
     | '/start'
     | '/studio'
+    | '/admin/account'
     | '/admin/appearance'
     | '/admin/health'
     | '/admin/insights'
@@ -488,6 +509,7 @@ export interface FileRouteTypes {
     | '/admin/outreach'
     | '/admin/prospects'
     | '/admin/socials'
+    | '/admin/team'
     | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
@@ -523,6 +545,7 @@ export interface FileRouteTypes {
     | '/legal'
     | '/start'
     | '/studio'
+    | '/admin/account'
     | '/admin/appearance'
     | '/admin/health'
     | '/admin/insights'
@@ -535,6 +558,7 @@ export interface FileRouteTypes {
     | '/admin/outreach'
     | '/admin/prospects'
     | '/admin/socials'
+    | '/admin/team'
     | '/approche/$slug'
     | '/audit/confirmation'
     | '/audit/demande'
@@ -631,6 +655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/account': {
+      id: '/admin/account'
+      path: '/account'
+      fullPath: '/admin/account'
+      preLoaderRoute: typeof AdminAccountRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/appearance': {
       id: '/admin/appearance'
       path: '/appearance'
@@ -713,6 +744,13 @@ declare module '@tanstack/react-router' {
       path: '/socials'
       fullPath: '/admin/socials'
       preLoaderRoute: typeof AdminSocialsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/team': {
+      id: '/admin/team'
+      path: '/team'
+      fullPath: '/admin/team'
+      preLoaderRoute: typeof AdminTeamRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/approche/$slug': {
@@ -908,6 +946,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
+  AdminAccountRoute: typeof AdminAccountRoute
   AdminAppearanceRoute: typeof AdminAppearanceRoute
   AdminHealthRoute: typeof AdminHealthRoute
   AdminInsightsRoute: typeof AdminInsightsRoute
@@ -920,6 +959,7 @@ interface AdminRouteRouteChildren {
   AdminOutreachRoute: typeof AdminOutreachRoute
   AdminProspectsRoute: typeof AdminProspectsRoute
   AdminSocialsRoute: typeof AdminSocialsRoute
+  AdminTeamRoute: typeof AdminTeamRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminAuditsWorkbenchRoute: typeof AdminAuditsWorkbenchRoute
   AdminCasesIdRoute: typeof AdminCasesIdRoute
@@ -937,6 +977,7 @@ interface AdminRouteRouteChildren {
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAccountRoute: AdminAccountRoute,
   AdminAppearanceRoute: AdminAppearanceRoute,
   AdminHealthRoute: AdminHealthRoute,
   AdminInsightsRoute: AdminInsightsRoute,
@@ -949,6 +990,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminOutreachRoute: AdminOutreachRoute,
   AdminProspectsRoute: AdminProspectsRoute,
   AdminSocialsRoute: AdminSocialsRoute,
+  AdminTeamRoute: AdminTeamRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminAuditsWorkbenchRoute: AdminAuditsWorkbenchRoute,
   AdminCasesIdRoute: AdminCasesIdRoute,

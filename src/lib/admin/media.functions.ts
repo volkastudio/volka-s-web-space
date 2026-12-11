@@ -1,6 +1,6 @@
 // Server-only logic for the Médiathèque admin (/admin/media)
 import { createServerFn } from "@tanstack/react-start";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireMediaAuth } from "@/integrations/supabase/admin-middleware";
 import { z } from "zod";
 import { getMediaUrl } from "@/lib/case-study-schema";
 
@@ -34,7 +34,7 @@ function labelsTable(client: unknown): LooseLabelsTable {
 }
 
 export const listMediaFiles = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireMediaAuth])
   .handler(async (): Promise<MediaFileItem[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const supabaseUrl = (
@@ -189,7 +189,7 @@ export const listMediaFiles = createServerFn({ method: "GET" })
  * path and URL, so nothing that uses it can break.
  */
 export const renameMediaFile = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireMediaAuth])
   .validator((data: { path: string; label: string }) =>
     z.object({ path: z.string().min(1).max(500), label: z.string().max(200) }).parse(data),
   )
@@ -225,7 +225,7 @@ export const renameMediaFile = createServerFn({ method: "POST" })
   });
 
 export const deleteMediaFile = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireMediaAuth])
   .validator((data: { path: string }) =>
     z.object({ path: z.string().min(1) }).parse(data)
   )

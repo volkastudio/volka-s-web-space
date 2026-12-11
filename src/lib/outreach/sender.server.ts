@@ -23,6 +23,38 @@ export interface SendRunnerResult {
   failed: number;
   buyerEmailsSent: number;
   errors: string[];
+  /** Explications lisibles : pourquoi rien (ou peu) n'est parti lors de ce passage. */
+  notes: string[];
+}
+
+const DAY_LABELS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+
+function describeWindow(c: {
+  send_days: number[];
+  send_window_start: string;
+  send_window_end: string;
+  timezone: string;
+}): string {
+  const days = [...c.send_days]
+    .sort((a, b) => a - b)
+    .map((d) => DAY_LABELS[d - 1] ?? String(d))
+    .join(", ");
+  return `${days} de ${c.send_window_start} à ${c.send_window_end} (${c.timezone})`;
+}
+
+function formatInZone(date: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat("fr-FR", {
+      timeZone: timeZone || "Europe/Paris",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
 }
 
 /** Lien de désinscription en un clic (RFC 8058) : POST direct sur l'API, sans passer par une page. */
@@ -82,7 +114,12 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
     failed: 0,
     buyerEmailsSent: 0,
     errors: [],
+    notes: [],
   };
+  // Raisons des envois ignorés, regroupées pour rester lisibles.
+  const skipReasons = new Map<string, number>();
+  const bumpSkip = (reason: string) => skipReasons.set(reason, (skipReasons.get(reason) ?? 0) + 1);
+  let minGapWaitMinutes: number | null = null;
 
   // 1. Load active campaigns
   const { data: activeCampaigns } = await supabaseAdmin
@@ -90,10 +127,16 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
     .select("*")
     .eq("status", "active");
 
+  if (!activeCampaigns || activeCampaigns.length === 0) {
+    result.notes.push(
+      "Aucune campagne active : passez la campagne en « Active » pour que les envois partent.",
+    );
+  }
+
   if (activeCampaigns && activeCampaigns.length > 0) {
     const eligibleCampaignIds = activeCampaigns
-      .filter((c) =>
-        isWithinSendWindow(
+      .filter((c) => {
+        const open = isWithinSendWindow(
           {
             sendDays: c.send_days,
             windowStart: c.send_window_start,
@@ -101,8 +144,14 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
             timezone: c.timezone,
           },
           now,
-        ),
-      )
+        );
+        if (!open) {
+          result.notes.push(
+            `« ${c.name} » : hors fenêtre d'envoi (${describeWindow(c)}). Il est ${formatInZone(now, c.timezone)} là-bas.`,
+          );
+        }
+        return open;
+      })
       .map((c) => c.id);
 
     if (eligibleCampaignIds.length > 0) {
@@ -189,6 +238,38 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
         }
       }
 
+      if (!dueSends || dueSends.length === 0) {
+        const [{ data: nextRows }, { count: waitingApproval }] = await Promise.all([
+          supabaseAdmin
+            .from("outreach_sends")
+            .select("scheduled_at, campaign_id")
+            .in("campaign_id", eligibleCampaignIds)
+            .eq("status", "scheduled")
+            .eq("step_type", "email")
+            .order("scheduled_at", { ascending: true })
+            .limit(1),
+          supabaseAdmin
+            .from("outreach_sends")
+            .select("id", { count: "exact", head: true })
+            .in("campaign_id", eligibleCampaignIds)
+            .eq("status", "pending_approval"),
+        ]);
+        const next = nextRows?.[0];
+        if (next) {
+          const nextCampaign = activeCampaigns.find((c) => c.id === next.campaign_id);
+          result.notes.push(
+            `Aucun envoi à faire pour l'instant. Prochain envoi prévu : ${formatInZone(new Date(next.scheduled_at), nextCampaign?.timezone ?? "Europe/Paris")}.`,
+          );
+        } else {
+          result.notes.push("Aucun envoi planifié dans les campagnes actives.");
+        }
+        if ((waitingApproval ?? 0) > 0) {
+          result.notes.push(
+            `${waitingApproval} envoi(s) attendent encore votre approbation (onglet Approbation).`,
+          );
+        }
+      }
+
       for (const send of dueSends ?? []) {
         if (result.sent >= maxPerRun) break;
         result.processed++;
@@ -196,24 +277,41 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
         const acc = send.account_id ? accountMap.get(send.account_id) : undefined;
         if (!campaign || !acc || acc.status !== "active" || !acc.hasPassword) {
           result.skipped++;
+          bumpSkip(
+            !acc
+              ? "boîte d'envoi introuvable ou non assignée"
+              : acc.status !== "active"
+                ? `boîte ${acc.email} en pause ou en erreur`
+                : `boîte ${acc.email} sans mot de passe enregistré`,
+          );
           continue;
         }
 
         const accToday = sentTodayByAccount.get(acc.id) ?? 0;
         if (accToday >= acc.effectiveDailyLimit) {
           result.skipped++;
+          bumpSkip(
+            `${acc.email} a atteint sa limite du jour (${accToday}/${acc.effectiveDailyLimit}${acc.warmupEnabled ? ", montée en charge" : ""}) : reprise demain`,
+          );
           continue;
         }
 
         const campToday = campaignSentToday.get(campaign.id) ?? 0;
         if (campToday >= campaign.daily_cap) {
           result.skipped++;
+          bumpSkip(`« ${campaign.name} » a atteint son plafond du jour (${campToday}/${campaign.daily_cap})`);
           continue;
         }
 
         const lastMs = lastSentByAccount.get(acc.id) ?? 0;
-        if (lastMs > 0 && Date.now() - lastMs < campaign.min_gap_minutes * 60_000) {
+        // Tolérance d'une minute : le planificateur passe toutes les 5 min, sans elle un délai de
+        // 6 min fait attendre deux passages (10 min) entre chaque envoi.
+        const gapMs = Math.max(0, campaign.min_gap_minutes * 60_000 - 60_000);
+        if (lastMs > 0 && Date.now() - lastMs < gapMs) {
           result.skipped++;
+          const waitMin = Math.max(1, Math.ceil((gapMs - (Date.now() - lastMs)) / 60_000));
+          minGapWaitMinutes = minGapWaitMinutes === null ? waitMin : Math.min(minGapWaitMinutes, waitMin);
+          bumpSkip(`délai de ${campaign.min_gap_minutes} min entre deux envois d'une même boîte`);
           continue;
         }
 
@@ -430,6 +528,15 @@ export async function processDueOutreachSends(maxPerRun = 12): Promise<SendRunne
         }
       }
     }
+  }
+
+  for (const [reason, count] of skipReasons) {
+    result.notes.push(`${count} envoi(s) en attente : ${reason}.`);
+  }
+  if (minGapWaitMinutes !== null) {
+    result.notes.push(
+      `Prochain envoi possible dans environ ${minGapWaitMinutes} min (un seul envoi par boîte et par passage).`,
+    );
   }
 
   // 2. Also execute due buyer follow-up emails (email_sends)

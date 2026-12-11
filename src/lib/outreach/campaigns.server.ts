@@ -151,7 +151,10 @@ export function renderStepForProspect(input: {
 // ─── Campaign CRUD & Stats ──────────────────────────────────────────────────
 
 export interface CampaignStatsSummary {
+  /** Prospects réellement inscrits (hors exclus). */
   enrolled: number;
+  /** Prospects refusés à l'inscription (pays, désinscrit, déjà inscrit…). */
+  excluded: number;
   active: number;
   sent: number;
   replied: number;
@@ -220,7 +223,8 @@ export async function listOutreachCampaigns(): Promise<
       ...c,
       stepsCount,
       stats: {
-        enrolled: cEnroll.length,
+        enrolled: cEnroll.filter((e) => e.status !== "excluded").length,
+        excluded: cEnroll.filter((e) => e.status === "excluded").length,
         active: cEnroll.filter((e) => e.status === "active" || e.status === "pending").length,
         sent: cSends.filter((s) => s.status === "sent" || s.status === "bounced").length,
         replied: cEnroll.filter((e) => e.status === "replied").length,
@@ -760,7 +764,13 @@ export async function enrollProspectsInCampaign(input: {
   campaignId: string;
   prospectIds: string[];
   actorId: string;
-}): Promise<{ enrolledCount: number; excludedCount: number }> {
+}): Promise<{
+  enrolledCount: number;
+  excludedCount: number;
+  excludedReasons: Array<{ reason: string; count: number }>;
+  firstSendAt: string | null;
+  lastSendAt: string | null;
+}> {
   const { previews } = await evaluateProspectsForCampaign(input.campaignId, input.prospectIds);
   const [{ data: campaign }, { data: steps }, { data: prospects }] = await Promise.all([
     supabaseAdmin.from("outreach_campaigns").select("*").eq("id", input.campaignId).single(),
@@ -783,6 +793,9 @@ export async function enrollProspectsInCampaign(input: {
 
   let enrolledCount = 0;
   let excludedCount = 0;
+  const reasonCounts = new Map<string, number>();
+  let firstSendMs: number | null = null;
+  let lastSendMs: number | null = null;
   const nowMs = Date.now();
   // La pause minimale s'applique par boîte : on échelonne donc les envois boîte par boîte.
   const slotByAccount = new Map<string, number>();
@@ -790,6 +803,8 @@ export async function enrollProspectsInCampaign(input: {
   for (const item of previews) {
     if (!item.eligible) {
       excludedCount++;
+      const reasonLabel = item.excludeReason ?? "Exclu";
+      reasonCounts.set(reasonLabel, (reasonCounts.get(reasonLabel) ?? 0) + 1);
       await supabaseAdmin.from("outreach_enrollments").upsert(
         {
           campaign_id: campaign.id,
@@ -872,9 +887,20 @@ export async function enrollProspectsInCampaign(input: {
     );
 
     enrolledCount++;
+    const scheduledMs = new Date(scheduledIso).getTime();
+    firstSendMs = firstSendMs === null ? scheduledMs : Math.min(firstSendMs, scheduledMs);
+    lastSendMs = lastSendMs === null ? scheduledMs : Math.max(lastSendMs, scheduledMs);
   }
 
-  return { enrolledCount, excludedCount };
+  return {
+    enrolledCount,
+    excludedCount,
+    excludedReasons: [...reasonCounts.entries()]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count),
+    firstSendAt: firstSendMs === null ? null : new Date(firstSendMs).toISOString(),
+    lastSendAt: lastSendMs === null ? null : new Date(lastSendMs).toISOString(),
+  };
 }
 
 // ─── One-Click Batch Approval ───────────────────────────────────────────────

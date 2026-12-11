@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   logAdminAction,
-  requireAdminAuth,
-  requireOwnerAuth,
+  requireAnalyticsAuth,
+  requireIntegrationsAuth,
 } from "@/integrations/supabase/admin-middleware";
 import {
   asStatus,
@@ -80,7 +80,7 @@ async function ensureRecentRollups(
  * Returns traffic overview with comparisons to the previous period (Phase 12a).
  */
 export const getAnalyticsOverview = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAnalyticsAuth])
   .validator((input: unknown) => {
     const parsed = z
       .object({ days: z.number().int().optional() })
@@ -380,7 +380,7 @@ export const getAnalyticsOverview = createServerFn({ method: "GET" })
  * Returns performance metrics for all articles and case studies (Phase 12a).
  */
 export const getAnalyticsContent = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAnalyticsAuth])
   .validator((input: unknown) =>
     z
       .object({
@@ -532,7 +532,7 @@ function buildFunnelSteps(items: Array<{ key: string; label: string; count: numb
  * - Lead sources are the channel recorded on each brief when it was sent.
  */
 export const getAnalyticsFunnel = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAnalyticsAuth])
   .validator((input: unknown) =>
     z
       .object({
@@ -750,7 +750,7 @@ export const getAnalyticsFunnel = createServerFn({ method: "GET" })
  * Triggers database rollup of analytics and purges events older than 30 days (D18).
  */
 export const runAnalyticsMaintenanceAction = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

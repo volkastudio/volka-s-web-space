@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireSalesToolsAuth } from "@/integrations/supabase/admin-middleware";
 import type { DigitalProductWithRegions } from "./sales.server";
 
 const productRegionSchema = z.object({
@@ -184,7 +184,7 @@ export const claimFreeProduct = createServerFn({ method: "POST" })
  * Admin: contacts collected on a sales page.
  */
 export const getAdminProductContacts = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { productId: string }) =>
     z.object({ productId: z.string().uuid() }).parse(data)
   )
@@ -216,7 +216,7 @@ export const getRegionRedirectUrl = createServerFn({ method: "POST" })
  * Admin: List all products.
  */
 export const getAdminProducts = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .handler(async () => {
     const { listAdminProducts } = await import("./sales.server");
     return await listAdminProducts();
@@ -226,7 +226,7 @@ export const getAdminProducts = createServerFn({ method: "GET" })
  * Admin: Get single product with full regions.
  */
 export const getAdminProduct = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )
@@ -239,7 +239,7 @@ export const getAdminProduct = createServerFn({ method: "GET" })
  * Admin: Save/update product with its regions.
  */
 export const saveProduct = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: unknown) => saveProductSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { saveAdminProduct } = await import("./sales.server");
@@ -272,7 +272,7 @@ export const saveProduct = createServerFn({ method: "POST" })
  * Admin: create (or refresh) the fully filled example page.
  */
 export const createDemoProductPage = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .handler(async ({ context }) => {
     const { createDemoProduct } = await import("./sales.server");
     const res = await createDemoProduct();
@@ -290,7 +290,7 @@ export const createDemoProductPage = createServerFn({ method: "POST" })
  * Admin: create or update product pages from the lines of a CSV file (parsed in the browser).
  */
 export const importProductsCsv = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -318,7 +318,7 @@ export const importProductsCsv = createServerFn({ method: "POST" })
  * Admin: Clone product.
  */
 export const duplicateProduct = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )
@@ -339,7 +339,7 @@ export const duplicateProduct = createServerFn({ method: "POST" })
  * Admin: List buyers.
  */
 export const getAdminBuyers = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: {
     search?: string | undefined;
     consent?: string | undefined;
@@ -372,7 +372,7 @@ export const getAdminBuyers = createServerFn({ method: "GET" })
  * Admin: Add buyer manually.
  */
 export const addAdminBuyer = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: unknown) => buyerInputSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { createAdminBuyer } = await import("./sales.server");
@@ -404,7 +404,7 @@ export const addAdminBuyer = createServerFn({ method: "POST" })
  * Admin: Import CSV batch.
  */
 export const importBuyersCsv = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: unknown) =>
     z.object({ rows: z.array(buyerImportRowSchema).max(2000) }).parse(data)
   )
@@ -437,7 +437,7 @@ export const importBuyersCsv = createServerFn({ method: "POST" })
  * Admin: Get email sequences and stats.
  */
 export const getAdminSequences = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .handler(async () => {
     const { getAdminEmailSequences } = await import("./sales.server");
     return await getAdminEmailSequences();
@@ -447,7 +447,7 @@ export const getAdminSequences = createServerFn({ method: "GET" })
  * Admin: Toggle sequence active state.
  */
 export const toggleSequence = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { sequenceId: string; active: boolean }) =>
     z.object({ sequenceId: z.string().uuid(), active: z.boolean() }).parse(data)
   )
@@ -468,7 +468,7 @@ export const toggleSequence = createServerFn({ method: "POST" })
  * Admin: Update sequence step.
  */
 export const updateStep = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator(
     (data: {
       stepId: string;
@@ -506,7 +506,7 @@ export const updateStep = createServerFn({ method: "POST" })
  * Admin: Send a test email for a sequence step.
  */
 export const sendTestSequence = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { stepId: string; recipientEmail: string }) =>
     z.object({ stepId: z.string().uuid(), recipientEmail: z.string().email() }).parse(data)
   )
@@ -519,7 +519,7 @@ export const sendTestSequence = createServerFn({ method: "POST" })
  * Admin: Delete a digital product and its associated regions.
  */
 export const deleteProduct = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireSalesToolsAuth])
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )

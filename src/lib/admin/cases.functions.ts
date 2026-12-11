@@ -1,10 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import {
+  logAdminAction,
+  requireContentAuth,
+  requireDashboardAuth,
+  requireUploadAuth,
+} from "@/integrations/supabase/admin-middleware";
 import { caseStudySchema, type CaseStudyInput, type CaseStudyRecord } from "@/lib/case-study-schema";
 
 export const getAdminCasesStats = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireDashboardAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -22,7 +27,7 @@ export const getAdminCasesStats = createServerFn({ method: "GET" })
   });
 
 export const listAdminCases = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data?: { limit?: number }) =>
     z.object({ limit: z.number().int().min(1).max(100).optional() }).optional().parse(data ?? {}),
   )
@@ -50,7 +55,7 @@ export const listAdminCases = createServerFn({ method: "GET" })
   });
 
 export const getAdminCase = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().min(1) }).parse(data))
   .handler(async ({ data: input }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -80,7 +85,7 @@ export const getAdminCase = createServerFn({ method: "GET" })
   });
 
 export const saveCase = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: unknown) => caseStudySchema.parse(data))
   .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -187,7 +192,7 @@ export const saveCase = createServerFn({ method: "POST" })
   });
 
 export const deleteCase = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -213,7 +218,7 @@ export const deleteCase = createServerFn({ method: "POST" })
   });
 
 export const reorderCases = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { items: Array<{ id: string; sort_order: number }> }) =>
     z
       .object({
@@ -252,7 +257,7 @@ export const reorderCases = createServerFn({ method: "POST" })
   });
 
 export const setCaseStatus = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string; status: "draft" | "published" }) =>
     z
       .object({
@@ -295,7 +300,7 @@ export const setCaseStatus = createServerFn({ method: "POST" })
   });
 
 export const signUpload = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireUploadAuth])
   .validator((data: { filename: string; contentType?: string }) =>
     z
       .object({
@@ -330,7 +335,7 @@ export const signUpload = createServerFn({ method: "POST" })
   });
 
 export const setFeatured = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string; featured: boolean }) =>
     z
       .object({

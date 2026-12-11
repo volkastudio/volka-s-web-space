@@ -1,16 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireOwnerAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireOutreachAuth } from "@/integrations/supabase/admin-middleware";
 
 export const listAdminCampaigns = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async () => {
     const mod = await import("@/lib/outreach/campaigns.server");
     return mod.listOutreachCampaigns();
   });
 
 export const getAdminCampaignDetail = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
     const mod = await import("@/lib/outreach/campaigns.server");
@@ -18,7 +18,7 @@ export const getAdminCampaignDetail = createServerFn({ method: "GET" })
   });
 
 export const saveAdminCampaign = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: {
       id?: string;
@@ -67,7 +67,7 @@ export const saveAdminCampaign = createServerFn({ method: "POST" })
   });
 
 export const saveAdminCampaignSteps = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: {
       campaignId: string;
@@ -114,7 +114,7 @@ export const saveAdminCampaignSteps = createServerFn({ method: "POST" })
   });
 
 export const setAdminCampaignStatus = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: {
       campaignId: string;
@@ -141,7 +141,7 @@ export const setAdminCampaignStatus = createServerFn({ method: "POST" })
   });
 
 export const previewCampaignEnroll = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { campaignId: string; prospectIds: string[] }) =>
     z
       .object({
@@ -156,7 +156,7 @@ export const previewCampaignEnroll = createServerFn({ method: "POST" })
   });
 
 export const enrollCampaignProspects = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { campaignId: string; prospectIds: string[] }) =>
     z
       .object({
@@ -183,7 +183,7 @@ export const enrollCampaignProspects = createServerFn({ method: "POST" })
   });
 
 export const approveOutreachBatch = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { campaignId: string; sendIds?: string[] }) =>
     z
       .object({
@@ -206,7 +206,7 @@ export const approveOutreachBatch = createServerFn({ method: "POST" })
   });
 
 export const listAdminManualTasks = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data?: { campaignId?: string }) =>
     z.object({ campaignId: z.string().uuid().optional() }).parse(data ?? {}),
   )
@@ -216,7 +216,7 @@ export const listAdminManualTasks = createServerFn({ method: "GET" })
   });
 
 export const completeAdminManualTask = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { sendId: string; note?: string }) =>
     z.object({ sendId: z.string().uuid(), note: z.string().max(2000).optional() }).parse(data),
   )
@@ -237,7 +237,7 @@ export const completeAdminManualTask = createServerFn({ method: "POST" })
   });
 
 export const runOutreachQueueNow = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async ({ context }) => {
     const mod = await import("@/lib/outreach/sender.server");
     const res = await mod.processDueOutreachSends(15);
@@ -251,7 +251,7 @@ export const runOutreachQueueNow = createServerFn({ method: "POST" })
   });
 
 export const getAdminOutreachMailboxStats = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async () => {
     const mod = await import("@/lib/outreach/campaigns.server");
     return mod.getOutreachMailboxStats();

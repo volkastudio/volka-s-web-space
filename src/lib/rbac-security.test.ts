@@ -20,7 +20,7 @@ describe("Single-Admin RBAC & Security Hardening", () => {
     expect(topbarSrc).not.toContain('role ?? "owner"');
   });
 
-  it("enforces requireOwnerAuth on Instagram, site settings, audit settings, and analytics maintenance", () => {
+  it("enforces permission middleware on Instagram, site settings, audit settings, and analytics maintenance", () => {
     const igSrc = fs.readFileSync(
       path.resolve(__dirname, "./instagram/instagram.functions.ts"),
       "utf-8",
@@ -39,11 +39,55 @@ describe("Single-Admin RBAC & Security Hardening", () => {
     );
 
     expect(igSrc).not.toContain("requireAdminAuth");
-    expect(igSrc).toContain("requireOwnerAuth");
+    expect(igSrc).toContain("requireIntegrationsAuth");
     expect(settingsSrc).not.toContain("requireAdminAuth");
-    expect(settingsSrc).toContain("requireOwnerAuth");
-    expect(auditSrc).toContain("requireOwnerAuth");
-    expect(analyticsSrc).toContain("requireOwnerAuth");
+    expect(settingsSrc).toContain("requireSiteAuth");
+    expect(auditSrc).toContain("requireSiteAuth");
+    expect(auditSrc).toContain("requireAuditsAuth");
+    expect(analyticsSrc).toContain("requireIntegrationsAuth");
+    expect(analyticsSrc).toContain("requireAnalyticsAuth");
+  });
+
+  it("never leaves an admin server function open to any admin role (no bare requireAdminAuth)", () => {
+    const files = [
+      "./admin/cases.functions.ts",
+      "./admin/inquiries.functions.ts",
+      "./admin/media.functions.ts",
+      "./admin/posts.functions.ts",
+      "./admin/settings.functions.ts",
+      "./admin/health.functions.ts",
+      "./admin/mail.functions.ts",
+      "./admin/team.functions.ts",
+      "./analytics/analytics.functions.ts",
+      "./audit/audit.functions.ts",
+      "./audit/audit-report.functions.ts",
+      "./instagram/instagram.functions.ts",
+      "./outreach/prospects.functions.ts",
+      "./outreach/campaigns.functions.ts",
+      "./sales/sales.functions.ts",
+      "./sales/product-analytics.functions.ts",
+    ];
+    for (const file of files) {
+      const src = fs.readFileSync(path.resolve(__dirname, file), "utf-8");
+      expect(src, file).not.toMatch(/\.middleware\(\[\s*requireAdminAuth\s*\]\)/);
+      expect(src, file).not.toContain("requireSalesAuth");
+    }
+  });
+
+  it("reserves team management to the owner and keeps the last active owner protected", () => {
+    const teamFn = fs.readFileSync(path.resolve(__dirname, "./admin/team.functions.ts"), "utf-8");
+    const teamServer = fs.readFileSync(path.resolve(__dirname, "./admin/team.server.ts"), "utf-8");
+    const migration = fs.readFileSync(
+      path.resolve(__dirname, "../../supabase/migrations/20261210130000_multi_admin_roles.sql"),
+      "utf-8",
+    );
+
+    expect(teamFn).toContain("requireTeamAuth");
+    expect(teamServer).toContain("assertNotLastOwner");
+    expect(teamServer).toContain("assertNotSelf");
+    expect(teamServer).toContain("logAdminAction");
+    expect(migration).toContain("guard_last_owner");
+    expect(migration).toMatch(/REVOKE\s+INSERT,\s*UPDATE,\s*DELETE\s+ON\s+public\.admin_users\s+FROM\s+anon,\s*authenticated/i);
   });
 
   it("includes RLS hardening migration locking admin tables to owner and revoking ig_connection & log writes", () => {

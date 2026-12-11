@@ -1,7 +1,7 @@
 // TanStack Start server functions for audit reports (Phase 11.1)
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireAuditsAuth } from "@/integrations/supabase/admin-middleware";
 import type {
   AuditScorecardItem,
   AuditFinding,
@@ -46,7 +46,7 @@ export const getPublicAuditReport = createServerFn({ method: "GET" })
  * Admin: Create/send a new report for an audit.
  */
 export const createAdminAuditReport = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator(
     (data: {
       auditRequestId: string;
@@ -100,7 +100,7 @@ export const createAdminAuditReport = createServerFn({ method: "POST" })
  * Admin: Revoke a report link.
  */
 export const revokeAdminAuditReport = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator((data: { reportId: string }) =>
     z.object({ reportId: z.string().uuid() }).parse(data)
   )
@@ -120,7 +120,7 @@ export const revokeAdminAuditReport = createServerFn({ method: "POST" })
  * Admin: Get all report versions for an audit.
  */
 export const getAdminAuditReports = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator((data: { auditRequestId: string }) =>
     z.object({ auditRequestId: z.string().uuid() }).parse(data)
   )
@@ -133,7 +133,7 @@ export const getAdminAuditReports = createServerFn({ method: "GET" })
  * Admin: List findings from library.
  */
 export const getAdminFindingsLibrary = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator((data?: { track?: string }) =>
     z.object({ track: z.string().max(40).optional() }).parse(data ?? {})
   )

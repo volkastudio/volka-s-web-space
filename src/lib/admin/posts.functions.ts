@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireContentAuth } from "@/integrations/supabase/admin-middleware";
 import { postSchema, type PostInput, type PostRecord } from "@/lib/post-schema";
 import { initialPosts } from "@/data/posts";
 
 export const listAdminPosts = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -24,7 +24,7 @@ export const listAdminPosts = createServerFn({ method: "GET" })
   });
 
 export const getAdminPost = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string }) => z.object({ id: z.string() }).parse(data))
   .handler(async ({ data: input }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -53,7 +53,7 @@ export const getAdminPost = createServerFn({ method: "GET" })
   });
 
 export const savePost = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: unknown) => postSchema.parse(data))
   .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -133,7 +133,7 @@ export const savePost = createServerFn({ method: "POST" })
   });
 
 export const deletePost = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -154,7 +154,7 @@ export const deletePost = createServerFn({ method: "POST" })
   });
 
 export const setPostStatus = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireContentAuth])
   .validator((data: { id: string; status: "draft" | "published" }) =>
     z
       .object({

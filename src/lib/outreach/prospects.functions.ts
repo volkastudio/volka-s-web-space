@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireOwnerAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireOutreachAuth } from "@/integrations/supabase/admin-middleware";
 import {
   PROSPECT_ACTIVITY_KINDS,
   PROSPECT_LEGAL_BASES,
@@ -33,7 +33,7 @@ const parsedRowSchema = z.object({
 });
 
 export const listAdminProspects = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data?: {
       status?: string;
@@ -62,7 +62,7 @@ export const listAdminProspects = createServerFn({ method: "GET" })
   });
 
 export const getAdminProspectDetail = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data }) => {
     const mod = await import("@/lib/outreach/prospects.server");
@@ -70,7 +70,7 @@ export const getAdminProspectDetail = createServerFn({ method: "GET" })
   });
 
 export const saveAdminProspect = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: {
       id?: string;
@@ -141,7 +141,7 @@ export const saveAdminProspect = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminProspects = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { ids: string[] }) =>
     z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(data),
   )
@@ -159,7 +159,7 @@ export const deleteAdminProspects = createServerFn({ method: "POST" })
   });
 
 export const addAdminProspectActivity = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: { prospectId: string; kind: (typeof PROSPECT_ACTIVITY_KINDS)[number]; body: string }) =>
       z
@@ -181,7 +181,7 @@ export const addAdminProspectActivity = createServerFn({ method: "POST" })
   });
 
 export const previewProspectImport = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { rows: ParsedProspectRow[] }) =>
     z.object({ rows: z.array(parsedRowSchema).max(1000) }).parse(data),
   )
@@ -191,7 +191,7 @@ export const previewProspectImport = createServerFn({ method: "POST" })
   });
 
 export const commitProspectImport = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { filename: string; rows: ParsedProspectRow[] }) =>
     z
       .object({
@@ -222,14 +222,14 @@ export const commitProspectImport = createServerFn({ method: "POST" })
   });
 
 export const listAdminProspectBatches = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async () => {
     const mod = await import("@/lib/outreach/prospects.server");
     return mod.listProspectImportBatches();
   });
 
 export const undoProspectImport = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { batchId: string }) => z.object({ batchId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const mod = await import("@/lib/outreach/prospects.server");
@@ -245,14 +245,14 @@ export const undoProspectImport = createServerFn({ method: "POST" })
   });
 
 export const listAdminCountryRules = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async () => {
     const mod = await import("@/lib/outreach/prospects.server");
     return mod.listCountryRules();
   });
 
 export const saveAdminCountryRule = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator(
     (data: {
       countryCode: string;
@@ -283,14 +283,14 @@ export const saveAdminCountryRule = createServerFn({ method: "POST" })
   });
 
 export const listAdminSuppressedDomains = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .handler(async () => {
     const mod = await import("@/lib/outreach/prospects.server");
     return mod.listSuppressedDomains();
   });
 
 export const addAdminSuppressedDomain = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { domain: string; reason?: string }) =>
     z
       .object({ domain: z.string().min(3).max(200), reason: z.string().max(200).optional() })
@@ -309,7 +309,7 @@ export const addAdminSuppressedDomain = createServerFn({ method: "POST" })
   });
 
 export const removeAdminSuppressedDomain = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { domain: string }) =>
     z.object({ domain: z.string().min(3).max(200) }).parse(data),
   )
@@ -326,7 +326,7 @@ export const removeAdminSuppressedDomain = createServerFn({ method: "POST" })
   });
 
 export const getProspectDashboardTodos = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { endOfToday: string }) => z.object({ endOfToday: z.string() }).parse(data))
   .handler(async ({ data }) => {
     const mod = await import("@/lib/outreach/prospects.server");

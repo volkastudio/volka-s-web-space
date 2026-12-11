@@ -152,11 +152,11 @@ function AdminOutreachPage() {
     setError(null);
     try {
       const res = await runOutreachQueueNow();
-      setFeedback(
-        `File exécutée : ${res.sent} email(s) envoyé(s), ${res.skipped} ignoré(s), ${res.failed} échec(s)${
-          res.buyerEmailsSent > 0 ? `, ${res.buyerEmailsSent} suivi(s) acheteur` : ""
-        }.`,
-      );
+      const summary = `File exécutée : ${res.sent} email(s) envoyé(s), ${res.skipped} en attente, ${res.failed} échec(s)${
+        res.buyerEmailsSent > 0 ? `, ${res.buyerEmailsSent} suivi(s) acheteur` : ""
+      }.`;
+      const details = [...res.notes, ...res.errors.map((e) => `Erreur : ${e}`)];
+      setFeedback(details.length > 0 ? `${summary}\n${details.join("\n")}` : summary);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Exécution impossible.");
@@ -204,7 +204,7 @@ function AdminOutreachPage() {
           className="flex items-center gap-2 rounded border border-gold/30 bg-gold/10 p-3 text-xs"
         >
           <Check className="size-4 text-gold shrink-0" />
-          <span>{feedback}</span>
+          <span className="whitespace-pre-line">{feedback}</span>
         </div>
       )}
       {error && (
@@ -391,8 +391,9 @@ function AdminOutreachPage() {
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                      {c.stats.enrolled} inscrits · {c.stats.sent} envoyés · {c.stats.replied} rép.
-                      · {c.stats.utmVisits} visites
+                      {c.stats.enrolled} inscrits
+                      {c.stats.excluded > 0 ? ` (+${c.stats.excluded} exclus)` : ""} ·{" "}
+                      {c.stats.sent} envoyés · {c.stats.replied} rép. · {c.stats.utmVisits} visites
                     </p>
                   </button>
                 </li>
@@ -486,6 +487,16 @@ function CampaignWorkspace({
   const { campaign, steps, enrollments, sends, accounts, attribution } = detail;
   const pendingApproval = sends.filter((s) => s.status === "pending_approval");
   const sentCount = sends.filter((s) => s.status === "sent" || s.status === "bounced").length;
+  const excludedEnrollments = enrollments.filter((e) => e.status === "excluded");
+  const activeEnrollmentCount = enrollments.length - excludedEnrollments.length;
+  const excludedByReason = new Map<string, number>();
+  for (const e of excludedEnrollments) {
+    const key = e.exclude_reason || "Exclu";
+    excludedByReason.set(key, (excludedByReason.get(key) ?? 0) + 1);
+  }
+  const scheduledCount = sends.filter(
+    (s) => s.status === "scheduled" && s.step_type === "email",
+  ).length;
   const repliedCount = enrollments.filter((e) => e.status === "replied").length;
   const bouncedCount = enrollments.filter((e) => e.status === "bounced").length;
   const needle = prospectFilter.trim().toLowerCase();
@@ -506,8 +517,10 @@ function CampaignWorkspace({
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            UTM : <code>utm_campaign={campaign.utm_campaign}</code> · {enrollments.length}{" "}
-            inscrit(s) · {sentCount} envoyé(s)
+            UTM : <code>utm_campaign={campaign.utm_campaign}</code> · {activeEnrollmentCount}{" "}
+            inscrit(s)
+            {excludedEnrollments.length > 0 ? ` · ${excludedEnrollments.length} exclu(s)` : ""} ·{" "}
+            {sentCount} envoyé(s) · {scheduledCount} planifié(s)
           </p>
         </div>
 
@@ -641,6 +654,26 @@ function CampaignWorkspace({
             className="h-9 w-full rounded-sm border border-border bg-background px-3 text-xs"
           />
 
+          {excludedByReason.size > 0 && (
+            <div className="rounded-sm border border-terracotta/30 bg-terracotta/5 p-3 text-xs space-y-1">
+              <p className="font-medium">
+                {excludedEnrollments.length} prospect(s) exclu(s) de cette campagne :
+              </p>
+              <ul className="list-disc pl-4 text-muted-foreground">
+                {[...excludedByReason.entries()]
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([reason, count]) => (
+                    <li key={reason}>
+                      {count} × {reason}
+                    </li>
+                  ))}
+              </ul>
+              <p className="text-muted-foreground">
+                Corrigez la fiche du prospect (pays, statut) puis inscrivez-le à nouveau.
+              </p>
+            </div>
+          )}
+
           <div className="max-h-56 overflow-y-auto rounded-sm border border-border divide-y divide-border">
             {visibleProspects.length === 0 && (
               <p className="p-4 text-center text-xs text-muted-foreground">
@@ -737,7 +770,19 @@ function CampaignWorkspace({
                       const res = await enrollCampaignProspects({
                         data: { campaignId: campaign.id, prospectIds: selectedProspectIds },
                       });
-                      setMsg(`${res.enrolledCount} inscrit(s), ${res.excludedCount} exclu(s).`);
+                      const reasons = res.excludedReasons
+                        .slice(0, 4)
+                        .map((r) => `${r.count} × ${r.reason}`)
+                        .join(" ; ");
+                      setMsg(
+                        `${res.enrolledCount} inscrit(s), ${res.excludedCount} exclu(s)${
+                          reasons ? ` (${reasons})` : ""
+                        }.${
+                          res.enrolledCount > 0 && campaign.require_approval
+                            ? " Étape suivante : onglet Approbation."
+                            : ""
+                        }`,
+                      );
                       setPreviewData(null);
                       setSelectedProspectIds([]);
                       await load();
@@ -757,7 +802,9 @@ function CampaignWorkspace({
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
-              Validation manuelle en un clic avant l'envoi effectif du lot.
+              Validation manuelle en un clic avant l'envoi effectif du lot. Approuver ne fait que
+              planifier : l'envoi se fait ensuite au rythme réglé, uniquement si la campagne est
+              active.
             </p>
             {pendingApproval.length > 0 && (
               <Button
@@ -767,8 +814,27 @@ function CampaignWorkspace({
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
+                    const times = pendingApproval.map((s) => new Date(s.scheduled_at).getTime());
+                    const first = new Date(Math.min(...times));
+                    const last = new Date(Math.max(...times));
+                    const fmt = (d: Date) =>
+                      d.toLocaleString("fr-FR", {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      });
                     const res = await approveOutreachBatch({ data: { campaignId: campaign.id } });
-                    setMsg(`${res.approvedCount} envoi(s) approuvé(s) et placé(s) en file.`);
+                    setMsg(
+                      `${res.approvedCount} envoi(s) approuvé(s) et placé(s) en file. ` +
+                        `Premier envoi dès ${fmt(first)}, dernier vers ${fmt(last)} : un envoi toutes les ${campaign.min_gap_minutes} min par boîte, ` +
+                        `dans la fenêtre ${campaign.send_window_start}–${campaign.send_window_end} (${campaign.timezone}), ` +
+                        `dans la limite du jour de chaque boîte. ` +
+                        (campaign.status === "active"
+                          ? "Les envois partent seuls toutes les 5 min si le planificateur est configuré ; sinon utilisez « Exécuter la file »."
+                          : "La campagne n'est pas encore active : cliquez sur « Activer »."),
+                    );
                     await load();
                     onChanged();
                   }, "Approbation impossible.")

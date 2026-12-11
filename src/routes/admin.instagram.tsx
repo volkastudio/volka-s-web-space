@@ -77,7 +77,8 @@ export const Route = createFileRoute("/admin/instagram")({
 type TabType = "automations" | "simulator" | "events" | "contacts" | "settings";
 
 function AdminInstagramPage() {
-  const { role } = useAdminAuth();
+  const { role, can } = useAdminAuth();
+  const allowed = can("integrations.manage");
 
   // Tabs
   const [activeTab, setActiveTab] = React.useState<TabType>("automations");
@@ -126,7 +127,7 @@ function AdminInstagramPage() {
 
   // Load initial Instagram configuration client-side once owner role is verified
   React.useEffect(() => {
-    if (role !== "owner") {
+    if (!allowed) {
       if (role) setInitialLoading(false);
       return;
     }
@@ -161,7 +162,7 @@ function AdminInstagramPage() {
     return () => {
       mounted = false;
     };
-  }, [role]);
+  }, [role, allowed]);
 
   // Auto dismiss toast
   React.useEffect(() => {
@@ -196,10 +197,10 @@ function AdminInstagramPage() {
   }, [eventFilterStatus, eventSearch]);
 
   React.useEffect(() => {
-    if (role === "owner" && activeTab === "events") {
+    if (allowed && activeTab === "events") {
       refreshEvents();
     }
-  }, [role, activeTab, refreshEvents]);
+  }, [allowed, activeTab, refreshEvents]);
 
   // Load contacts when switching to contacts tab
   const refreshContacts = React.useCallback(async () => {
@@ -213,24 +214,24 @@ function AdminInstagramPage() {
   }, []);
 
   React.useEffect(() => {
-    if (role === "owner" && activeTab === "contacts") {
+    if (allowed && activeTab === "contacts") {
       refreshContacts();
     }
-  }, [role, activeTab, refreshContacts]);
+  }, [allowed, activeTab, refreshContacts]);
 
-  // Restrict to owner role per D12 and plan specification
-  if (role && role !== "owner") {
+  // Restricted to the roles holding the « integrations.manage » permission
+  if (role && !allowed) {
     return (
       <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
         <div className="inline-flex size-12 items-center justify-center rounded-full bg-terracotta/10 text-terracotta">
           <Shield className="size-6" />
         </div>
         <h1 className="font-display text-2xl font-light text-forest-black">
-          Accès Réservé au Propriétaire
+          Accès réservé
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Le module d'automatisation Instagram et la gestion des jetons Meta sont
-          exclusivement réservés au compte Propriétaire du studio.
+          Le module d'automatisation Instagram et la gestion des jetons Meta sont réservés aux
+          rôles Propriétaire et Administrateur.
         </p>
       </div>
     );

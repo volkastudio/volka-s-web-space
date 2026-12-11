@@ -51,7 +51,7 @@ describe("Outreach & Multi-Mailbox Security Hardening", () => {
     expect(sql).toMatch(/UNIQUE\s*\(\s*enrollment_id\s*,\s*step_id\s*\)/i);
   });
 
-  it("enforces requireOwnerAuth and logAdminAction on all outreach, prospect, and mailbox credential RPCs", () => {
+  it("enforces permission middleware and logAdminAction on all outreach, prospect, and mailbox credential RPCs", () => {
     const prospectsFn = fs.readFileSync(
       path.resolve(__dirname, "./prospects.functions.ts"),
       "utf-8",
@@ -62,17 +62,20 @@ describe("Outreach & Multi-Mailbox Security Hardening", () => {
     );
     const mailFn = fs.readFileSync(path.resolve(__dirname, "../admin/mail.functions.ts"), "utf-8");
 
-    expect(prospectsFn).toContain("requireOwnerAuth");
+    expect(prospectsFn).toContain("requireOutreachAuth");
     expect(prospectsFn).not.toContain("requireAdminAuth");
     expect(prospectsFn).not.toContain("requireSupabaseAuth");
     expect(prospectsFn).toContain("logAdminAction");
 
-    expect(campaignsFn).toContain("requireOwnerAuth");
+    expect(campaignsFn).toContain("requireOutreachAuth");
     expect(campaignsFn).not.toContain("requireAdminAuth");
     expect(campaignsFn).not.toContain("requireSupabaseAuth");
     expect(campaignsFn).toContain("logAdminAction");
 
-    expect(mailFn).toContain("requireOwnerAuth");
+    // Mailbox credentials (passwords, accounts) need the dedicated mail.settings permission.
+    expect(mailFn).toContain("requireMailSettingsAuth");
+    expect(mailFn).toContain("requireMailAuth");
+    expect(mailFn).not.toContain("requireAdminAuth");
     expect(mailFn).not.toContain("requireSupabaseAuth");
     expect(mailFn).toContain("logAdminAction");
   });

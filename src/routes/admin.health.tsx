@@ -103,7 +103,7 @@ const FLAGGED_PROBLEMS = [
     title: "Rôles administrateurs & journal d'audit",
     phase: "Phase 5b",
     status: "resolved",
-    note: "Rôles 'owner', 'sales', 'editor' vérifiés côté serveur avec journalisation admin_audit_log.",
+    note: "Rôles et permissions (owner, admin, sales, editor, viewer) vérifiés côté serveur avec journalisation admin_audit_log.",
   },
   {
     id: "F8",
@@ -143,7 +143,8 @@ const FLAGGED_PROBLEMS = [
 ] as const;
 
 function AdminHealthPage() {
-  const { role } = useAdminAuth();
+  const { role, can } = useAdminAuth();
+  const allowed = can("security.view");
 
   const [health, setHealth] = React.useState<HealthSummary | null>(null);
   const [events, setEvents] = React.useState<SecurityEventItem[]>([]);
@@ -159,7 +160,7 @@ function AdminHealthPage() {
 
   // Load health data client-side once owner role is verified (browser session lives in localStorage)
   React.useEffect(() => {
-    if (role !== "owner") {
+    if (!allowed) {
       if (role) setLoading(false);
       return;
     }
@@ -183,7 +184,7 @@ function AdminHealthPage() {
     return () => {
       mounted = false;
     };
-  }, [role]);
+  }, [role, allowed]);
 
   // Auto-dismiss toast
   React.useEffect(() => {
@@ -193,19 +194,19 @@ function AdminHealthPage() {
   }, [toastMessage]);
 
   // Restrict view if not owner (D19)
-  if (role && role !== "owner") {
+  if (role && !allowed) {
     return (
       <div className="p-8 max-w-2xl mx-auto text-center space-y-4">
         <div className="inline-flex size-12 items-center justify-center rounded-full bg-terracotta/10 text-terracotta">
           <Lock className="size-6" />
         </div>
         <h1 className="font-display text-2xl font-light text-forest-black">
-          Accès Réservé au Propriétaire
+          Accès réservé
         </h1>
         <p className="text-sm text-muted-foreground leading-relaxed">
           Le tableau de bord Santé & Sécurité expose l'état d'intégrité de l'infrastructure
-          et le flux d'événements sensibles. Conformément à la règle D19, cet écran est
-          strictement réservé aux comptes détenteurs du rôle Propriétaire (owner).
+          et le flux d'événements sensibles. Il est réservé aux rôles Propriétaire et
+          Administrateur.
         </p>
       </div>
     );

@@ -2,12 +2,11 @@ import * as React from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight, Globe, Menu, X, Inbox, Mail } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
+import { ROLE_META } from "@/lib/admin/permissions";
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: "Propriétaire",
-  sales: "Commercial",
-  editor: "Rédacteur",
-};
+const ROLE_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(ROLE_META).map(([key, meta]) => [key, meta.label]),
+);
 
 export interface AdminTopBarProps {
   onToggleMobileNav?: () => void;

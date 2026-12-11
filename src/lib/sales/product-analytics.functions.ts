@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { requirePermission } from "@/integrations/supabase/admin-middleware";
 import type { ProductAnalytics } from "./product-analytics.types";
 
 /**
@@ -8,7 +8,7 @@ import type { ProductAnalytics } from "./product-analytics.types";
  * Raw events are kept 30 days, so the period is 1 to 30 days.
  */
 export const getProductAnalytics = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requirePermission("analytics.view", "sales.manage")])
   .validator((data: { days: number; slug?: string | undefined }) =>
     z
       .object({

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { logAdminAction, requireAdminAuth } from "@/integrations/supabase/admin-middleware";
+import { logAdminAction, requireInquiriesAuth } from "@/integrations/supabase/admin-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import {
   ALL_STATUSES,
@@ -24,7 +24,7 @@ type ActivityRow = Database["public"]["Tables"]["inquiry_activity"]["Row"];
 const statusEnum = z.enum(ALL_STATUSES);
 
 export const listAdminInquiries = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator(
     (data?: {
       /** A status, "all", or "open" (every stage that is still in play). */
@@ -105,7 +105,7 @@ export const listAdminInquiries = createServerFn({ method: "GET" })
   });
 
 export const getAdminInquiry = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -139,7 +139,7 @@ const sameInstant = (a: string | null, b: string | null) =>
   (a === null && b === null) || (a !== null && b !== null && new Date(a).getTime() === new Date(b).getTime());
 
 export const updateInquiry = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: InquiryPatch & { id: string }) =>
     z
       .object({
@@ -270,7 +270,7 @@ export const updateInquiry = createServerFn({ method: "POST" })
   });
 
 export const listInquiryActivity = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -296,7 +296,7 @@ export const listInquiryActivity = createServerFn({ method: "GET" })
  * brief nobody has answered yet, moves it to "Échange en cours".
  */
 export const addInquiryActivity = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { id: string; kind: LogKind; body?: string }) =>
     z
       .object({
@@ -388,7 +388,7 @@ export const addInquiryActivity = createServerFn({ method: "POST" })
 
 /** Numbers for the dashboard and the prospects page header. */
 export const getCrmOverview = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { endOfToday: string }) =>
     z.object({ endOfToday: z.string().datetime({ offset: true }) }).parse(data),
   )
@@ -430,7 +430,7 @@ function formatInquiryPayload(inquiry: InquiryRow) {
 
 /** Resends ONLY the internal studio notification (Finding F3) */
 export const resendInquiryNotification = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input, context }) => {
     const [{ supabaseAdmin }, { sendInternalNotification }] = await Promise.all([
@@ -476,7 +476,7 @@ export const resendInquiryNotification = createServerFn({ method: "POST" })
 
 /** Resends ONLY the prospect auto-reply confirmation email (Finding F3) */
 export const resendInquiryAutoReply = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireInquiriesAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data: input, context }) => {
     const [{ supabaseAdmin }, { sendAutoReply }] = await Promise.all([

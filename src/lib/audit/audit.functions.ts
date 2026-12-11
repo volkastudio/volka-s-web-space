@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   logAdminAction,
-  requireAdminAuth,
-  requireOwnerAuth,
+  requireAuditsAuth,
+  requireSiteAuth,
 } from "@/integrations/supabase/admin-middleware";
 import type { AuditCapacityStatus, AuditStatus } from "./audit.server";
 
@@ -72,7 +72,7 @@ export const verifyAuditTokenAction = createServerFn({ method: "POST" })
  * Admin: list audit requests with filters.
  */
 export const getAdminAudits = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator((data: { status?: string; track?: string; limit?: number; offset?: number }) =>
     z
       .object({
@@ -92,7 +92,7 @@ export const getAdminAudits = createServerFn({ method: "GET" })
  * Admin: update audit status / notes.
  */
 export const updateAdminAudit = createServerFn({ method: "POST" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator(
     (data: {
       id: string;
@@ -131,7 +131,7 @@ export const updateAdminAudit = createServerFn({ method: "POST" })
  * Owner: update capacity and delivery settings for /audit offer.
  */
 export const saveAdminAuditSettings = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireSiteAuth])
   .validator(
     (data: {
       capacity_per_month?: number;
@@ -167,7 +167,7 @@ export const saveAdminAuditSettings = createServerFn({ method: "POST" })
  * Admin: fetch single audit request by ID for the workbench.
  */
 export const getAdminAudit = createServerFn({ method: "GET" })
-  .middleware([requireAdminAuth])
+  .middleware([requireAuditsAuth])
   .validator((data: { id: string }) =>
     z.object({ id: z.string().uuid() }).parse(data)
   )

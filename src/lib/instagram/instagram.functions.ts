@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireOwnerAuth, logAdminAction } from "@/integrations/supabase/admin-middleware";
+import { requireIntegrationsAuth, logAdminAction } from "@/integrations/supabase/admin-middleware";
 import { simulateMatch } from "./matcher";
 import type {
   IgConnectionPublic,
@@ -15,7 +15,7 @@ import type {
  * 1. Get Instagram Connection Status (Safe for client, never exposes access_token).
  */
 export const getIgConnectionStatus = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .handler(async (): Promise<IgConnectionPublic | null> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: conn } = await supabaseAdmin
@@ -58,7 +58,7 @@ export const getIgConnectionStatus = createServerFn({ method: "GET" })
  * 2. Save Instagram Connection Settings (Owner / Admin).
  */
 export const saveIgConnection = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -137,7 +137,7 @@ export const saveIgConnection = createServerFn({ method: "POST" })
  * 3. Toggle Global Instagram Automation Pause.
  */
 export const toggleIgPause = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z.object({ paused: z.boolean() }).parse(data),
   )
@@ -169,7 +169,7 @@ export const toggleIgPause = createServerFn({ method: "POST" })
  * 4. Test Meta Instagram API Connection Live.
  */
 export const testIgConnection = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .handler(async () => {
     const [{ supabaseAdmin }, { testMetaConnection }] = await Promise.all([
       import("@/integrations/supabase/client.server"),
@@ -195,7 +195,7 @@ export const testIgConnection = createServerFn({ method: "POST" })
  * 5. List Automations with Targets, Products, and Execution Stats.
  */
 export const listIgAutomations = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .handler(async (): Promise<IgAutomationWithTargets[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: automations, error } = await supabaseAdmin
@@ -245,7 +245,7 @@ export const listIgAutomations = createServerFn({ method: "GET" })
  * 6. Save (Create or Update) an Automation Rule.
  */
 export const saveIgAutomation = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -370,7 +370,7 @@ export const saveIgAutomation = createServerFn({ method: "POST" })
  * 7. Delete an Automation Rule.
  */
 export const deleteIgAutomation = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z.object({ id: z.string().uuid() }).parse(data),
   )
@@ -392,7 +392,7 @@ export const deleteIgAutomation = createServerFn({ method: "POST" })
  * 8. Reorder Automation Rules.
  */
 export const reorderIgAutomations = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -423,7 +423,7 @@ export const reorderIgAutomations = createServerFn({ method: "POST" })
  * 9. List Events Log (Paginated & Filterable).
  */
 export const listIgEvents = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -472,7 +472,7 @@ export const listIgEvents = createServerFn({ method: "GET" })
  * 10. Retry a Failed Event.
  */
 export const retryIgEvent = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z.object({ id: z.string().uuid() }).parse(data),
   )
@@ -494,7 +494,7 @@ export const retryIgEvent = createServerFn({ method: "POST" })
  * 11. List Instagram Contacts (Followers / Interactors).
  */
 export const listIgContacts = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -527,7 +527,7 @@ export const listIgContacts = createServerFn({ method: "GET" })
  * 12. Toggle Contact Block Status (STOP / Unblock).
  */
 export const toggleIgContactBlock = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -557,7 +557,7 @@ export const toggleIgContactBlock = createServerFn({ method: "POST" })
  * 13. Simulate Comment Matching (Zero API Calls to Meta).
  */
 export const simulateIgComment = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z
       .object({
@@ -594,7 +594,7 @@ export const simulateIgComment = createServerFn({ method: "POST" })
  * 14. Fetch Live Media / Stories from Meta for the Target Picker.
  */
 export const fetchIgMediaForPicker = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .validator((data: unknown) =>
     z.object({ type: z.enum(["posts", "stories"]).default("posts") }).parse(data),
   )
@@ -636,7 +636,7 @@ export const fetchIgMediaForPicker = createServerFn({ method: "GET" })
  * 15. Export Events to CSV.
  */
 export const exportIgEventsCsv = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireIntegrationsAuth])
   .handler(async (): Promise<{ csv: string; filename: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: events } = await supabaseAdmin

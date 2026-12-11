@@ -3,8 +3,10 @@ import { z } from "zod";
 
 import {
   logAdminAction,
-  requireOwnerAuth,
-  requireSalesAuth,
+  requireMailAuth,
+  requireMailForCampaignsAuth,
+  requireMailSettingsAuth,
+  requireOutreachAuth,
 } from "@/integrations/supabase/admin-middleware";
 import type { MailDetail, MailListItem } from "@/lib/admin/mail.server";
 import type { MailAccountSummary } from "@/lib/admin/mail-accounts.server";
@@ -117,7 +119,7 @@ async function findProspectsByEmail(emails: string[]): Promise<Map<string, Linke
 // ─── Unified Inbox List ─────────────────────────────────────────────────────
 
 export const listMailInbox = createServerFn({ method: "GET" })
-  .middleware([requireSalesAuth])
+  .middleware([requireMailAuth])
   .validator(
     (data?: {
       accountId?: string;
@@ -324,7 +326,7 @@ export const listMailInbox = createServerFn({ method: "GET" })
   });
 
 export const syncMailInboxNow = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailAuth])
   .validator((data?: { accountId?: string }) =>
     z.object({ accountId: z.string().uuid().optional() }).parse(data ?? {}),
   )
@@ -334,7 +336,7 @@ export const syncMailInboxNow = createServerFn({ method: "POST" })
   });
 
 export const getMailUnreadCount = createServerFn({ method: "GET" })
-  .middleware([requireSalesAuth])
+  .middleware([requireMailAuth])
   .handler(async (): Promise<{ configured: boolean; unread: number }> => {
     const mail = await import("@/lib/admin/mail.server");
     if (!(await mail.isMailboxConfigured())) return { configured: false, unread: 0 };
@@ -367,7 +369,7 @@ export type MailMessageResult =
   | { ok: false; error: string };
 
 export const getMailMessage = createServerFn({ method: "GET" })
-  .middleware([requireSalesAuth])
+  .middleware([requireMailAuth])
   .validator((data: { uid: number; accountId?: string | null; folder?: string }) =>
     z
       .object({
@@ -460,7 +462,7 @@ export const getMailMessage = createServerFn({ method: "GET" })
   });
 
 export const setMailSeen = createServerFn({ method: "POST" })
-  .middleware([requireSalesAuth])
+  .middleware([requireMailAuth])
   .validator((data: { uid: number; seen: boolean; accountId?: string | null; folder?: string }) =>
     z
       .object({
@@ -494,7 +496,7 @@ export const setMailSeen = createServerFn({ method: "POST" })
   });
 
 export const addMailThreadNote = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailAuth])
   .validator((data: { threadKey: string; contactEmail?: string; body: string }) =>
     z
       .object({
@@ -523,7 +525,7 @@ export const addMailThreadNote = createServerFn({ method: "POST" })
 // ─── Reply (with account selection & signature) ─────────────────────────────
 
 export const replyToMail = createServerFn({ method: "POST" })
-  .middleware([requireSalesAuth])
+  .middleware([requireMailAuth])
   .validator(
     (data: {
       accountId?: string | null;
@@ -633,7 +635,7 @@ export const replyToMail = createServerFn({ method: "POST" })
   );
 
 export const createProspectFromMail = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireOutreachAuth])
   .validator((data: { email: string; name?: string; country: string; accountId?: string | null }) =>
     z
       .object({
@@ -673,14 +675,14 @@ export const createProspectFromMail = createServerFn({ method: "POST" })
 // ─── Mail Accounts & Passwords (Owner only — Integrations & Mail Settings) ─
 
 export const listAdminMailAccounts = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailForCampaignsAuth])
   .handler(async () => {
     const accMod = await import("@/lib/admin/mail-accounts.server");
     return accMod.listMailAccountSummaries();
   });
 
 export const saveAdminMailAccount = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator(
     (data: {
       id?: string;
@@ -746,7 +748,7 @@ export const saveAdminMailAccount = createServerFn({ method: "POST" })
   });
 
 export const updateAdminMailPassword = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator((data: { accountId: string; password: string }) =>
     z
       .object({
@@ -769,7 +771,7 @@ export const updateAdminMailPassword = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminMailAccount = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator((data: { accountId: string }) =>
     z.object({ accountId: z.string().uuid() }).parse(data),
   )
@@ -786,7 +788,7 @@ export const deleteAdminMailAccount = createServerFn({ method: "POST" })
   });
 
 export const testAdminMailConnection = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator((data: { accountId: string }) =>
     z.object({ accountId: z.string().uuid() }).parse(data),
   )
@@ -798,14 +800,14 @@ export const testAdminMailConnection = createServerFn({ method: "POST" })
 // ─── Signatures & Templates ─────────────────────────────────────────────────
 
 export const listAdminMailSignatures = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailForCampaignsAuth])
   .handler(async () => {
     const accMod = await import("@/lib/admin/mail-accounts.server");
     return accMod.listMailSignatures();
   });
 
 export const saveAdminMailSignature = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator(
     (data: {
       id?: string;
@@ -840,7 +842,7 @@ export const saveAdminMailSignature = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminMailSignature = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const accMod = await import("@/lib/admin/mail-accounts.server");
@@ -855,14 +857,14 @@ export const deleteAdminMailSignature = createServerFn({ method: "POST" })
   });
 
 export const listAdminMailTemplates = createServerFn({ method: "GET" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailForCampaignsAuth])
   .handler(async () => {
     const accMod = await import("@/lib/admin/mail-accounts.server");
     return accMod.listMailTemplates();
   });
 
 export const saveAdminMailTemplate = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator(
     (data: {
       id?: string;
@@ -899,7 +901,7 @@ export const saveAdminMailTemplate = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminMailTemplate = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const accMod = await import("@/lib/admin/mail-accounts.server");
@@ -914,7 +916,7 @@ export const deleteAdminMailTemplate = createServerFn({ method: "POST" })
   });
 
 export const sendTestMailTemplate = createServerFn({ method: "POST" })
-  .middleware([requireOwnerAuth])
+  .middleware([requireMailSettingsAuth])
   .validator(
     (data: {
       accountId?: string | null;

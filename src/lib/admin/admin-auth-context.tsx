@@ -1,13 +1,24 @@
 import * as React from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  isAdminRole,
+  roleHasAnyPermission,
+  roleHasPermission,
+  type AdminPermission,
+  type AdminRole,
+} from "@/lib/admin/permissions";
 
-export type AdminRole = "owner" | "sales" | "editor";
+export type { AdminRole, AdminPermission } from "@/lib/admin/permissions";
 
 interface AdminAuthContextValue {
   user: User | null;
   isAdmin: boolean;
   role: AdminRole | null;
+  /** True when the role grants the permission. This only hides screens: the server decides. */
+  can: (permission: AdminPermission) => boolean;
+  /** True when the role grants at least one of the permissions. */
+  canAny: (permissions: readonly AdminPermission[]) => boolean;
   isLoading: boolean;
   error: string | null;
   signOut: () => Promise<void>;
@@ -35,7 +46,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { data, error: dbError } = await supabase
         .from("admin_users")
-        .select("user_id, role")
+        .select("user_id, role, active")
         .eq("user_id", currentUser.id)
         .maybeSingle();
 
@@ -45,8 +56,10 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
           dbError.message.includes("database error querying schema") ||
           dbError.message.includes("relation") ||
           dbError.message.includes("does not exist") ||
+          dbError.message.includes("column") ||
           dbError.code === "PGRST204" ||
-          dbError.code === "42P01";
+          dbError.code === "42P01" ||
+          dbError.code === "42703";
 
         const friendlyMsg = isSchemaError
           ? "Database schema not found. Please run the Supabase migrations on your remote project (supabase db push) and ensure the admin_users table exists."
@@ -61,11 +74,15 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const validRoles: ReadonlySet<string> = new Set<AdminRole>(["owner", "sales", "editor"]);
-      if (data && data.role && validRoles.has(data.role)) {
+      if (data && data.active === false) {
+        setUser(currentUser);
+        setIsAdmin(false);
+        setRole(null);
+        setError("Ce compte administrateur est désactivé. Contactez le propriétaire du studio.");
+      } else if (data && isAdminRole(data.role)) {
         setUser(currentUser);
         setIsAdmin(true);
-        setRole(data.role as AdminRole);
+        setRole(data.role);
         setError(null);
       } else {
         setUser(currentUser);
@@ -122,17 +139,28 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     setRole(null);
   }, []);
 
+  const can = React.useCallback(
+    (permission: AdminPermission) => roleHasPermission(role, permission),
+    [role],
+  );
+  const canAny = React.useCallback(
+    (permissions: readonly AdminPermission[]) => roleHasAnyPermission(role, permissions),
+    [role],
+  );
+
   const value = React.useMemo(
     () => ({
       user,
       isAdmin,
       role,
+      can,
+      canAny,
       isLoading,
       error,
       signOut,
       refresh,
     }),
-    [user, isAdmin, role, isLoading, error, signOut, refresh],
+    [user, isAdmin, role, can, canAny, isLoading, error, signOut, refresh],
   );
 
   return (

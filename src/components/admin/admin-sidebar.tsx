@@ -19,8 +19,11 @@ import {
   Mail,
   Activity,
   ChevronDown,
+  UserCog,
+  UserRound,
 } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
+import { ROLE_META, type AdminPermission } from "@/lib/admin/permissions";
 
 interface NavChild {
   label: string;
@@ -29,6 +32,8 @@ interface NavChild {
   exact?: boolean | undefined;
   /** Other path prefixes that should also light this entry (e.g. the editor under "Pages produit"). */
   also?: string[] | undefined;
+  /** The entry shows when the role holds at least one of these permissions. No list = every admin. */
+  permissions?: readonly AdminPermission[] | undefined;
 }
 
 interface NavItem {
@@ -37,6 +42,8 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   exact: boolean;
   badge?: number | undefined;
+  /** The entry shows when the role holds at least one of these permissions. No list = every admin. */
+  permissions?: readonly AdminPermission[] | undefined;
   /** Entries with sub-pages open like an accordion when clicked. */
   children?: NavChild[] | undefined;
 }
@@ -56,10 +63,10 @@ export function AdminSidebar({
   mobileOpen = false,
   onMobileOpenChange,
 }: AdminSidebarProps) {
-  const { user, role, signOut } = useAdminAuth();
+  const { user, role, canAny, signOut } = useAdminAuth();
   const location = useLocation();
 
-  const navItems: NavItem[] = [
+  const allNavItems: NavItem[] = [
     {
       label: "Tableau de bord",
       to: "/admin",
@@ -71,18 +78,21 @@ export function AdminSidebar({
       to: "/admin/insights",
       icon: BarChart3,
       exact: false,
+      permissions: ["analytics.view"],
     },
     {
       label: "Études de cas",
       to: "/admin/cases",
       icon: Briefcase,
       exact: false,
+      permissions: ["content.manage"],
     },
     {
       label: "Journal",
       to: "/admin/posts",
       icon: BookOpen,
       exact: false,
+      permissions: ["content.manage"],
     },
     {
       label: "Briefs",
@@ -90,45 +100,66 @@ export function AdminSidebar({
       icon: Inbox,
       badge: unreadInquiriesCount > 0 ? unreadInquiriesCount : undefined,
       exact: false,
+      permissions: ["inquiries.manage"],
     },
-    ...(role !== "editor"
-      ? [
-          {
-            label: "Prospection",
-            to: "/admin/outreach",
-            icon: Mail,
-            badge: unreadMailCount > 0 ? unreadMailCount : undefined,
-            exact: false,
-            children: [
-              { label: "Messagerie", to: "/admin/mail" },
-              { label: "Fichier prospects", to: "/admin/prospects" },
-              { label: "Campagnes", to: "/admin/outreach", exact: true },
-              { label: "Réglages mail", to: "/admin/mail-settings" },
-            ],
-          },
-        ]
-      : []),
+    {
+      label: "Prospection",
+      to: "/admin/outreach",
+      icon: Mail,
+      badge: unreadMailCount > 0 ? unreadMailCount : undefined,
+      exact: false,
+      children: [
+        { label: "Messagerie", to: "/admin/mail", permissions: ["mail.use"] },
+        {
+          label: "Fichier prospects",
+          to: "/admin/prospects",
+          permissions: ["outreach.manage"],
+        },
+        {
+          label: "Campagnes",
+          to: "/admin/outreach",
+          exact: true,
+          permissions: ["outreach.manage"],
+        },
+        {
+          label: "Réglages mail",
+          to: "/admin/mail-settings",
+          permissions: ["mail.settings"],
+        },
+      ],
+    },
     {
       label: "Audits",
       to: "/admin/audits",
       icon: FileSearch,
       exact: false,
+      permissions: ["audits.manage"],
     },
     {
       label: "Outils",
       to: "/admin/sales",
       icon: ShoppingBag,
       exact: false,
+      permissions: ["sales.manage", "analytics.view"],
       children: [
         {
           label: "Pages produit",
           to: "/admin/sales/",
           exact: true,
           also: ["/admin/sales/editor"],
+          permissions: ["sales.manage"],
         },
-        { label: "Statistiques", to: "/admin/sales/analytics" },
-        { label: "Acheteurs", to: "/admin/sales/buyers" },
-        { label: "Séquences email", to: "/admin/sales/sequences" },
+        {
+          label: "Statistiques",
+          to: "/admin/sales/analytics",
+          permissions: ["sales.manage", "analytics.view"],
+        },
+        { label: "Acheteurs", to: "/admin/sales/buyers", permissions: ["sales.manage"] },
+        {
+          label: "Séquences email",
+          to: "/admin/sales/sequences",
+          permissions: ["sales.manage"],
+        },
       ],
     },
     {
@@ -136,42 +167,61 @@ export function AdminSidebar({
       to: "/admin/media",
       icon: Image,
       exact: false,
+      permissions: ["media.manage"],
     },
     {
       label: "Apparence",
       to: "/admin/appearance",
       icon: Paintbrush,
       exact: false,
+      permissions: ["site.manage"],
     },
     {
       label: "Réseaux & Contact",
       to: "/admin/socials",
       icon: Share2,
       exact: false,
+      permissions: ["site.manage"],
     },
-    ...(role === "owner"
-      ? [
-          {
-            label: "Suivi & Intégrations",
-            to: "/admin/integrations",
-            icon: Activity,
-            exact: false,
-          },
-          {
-            label: "Instagram",
-            to: "/admin/instagram",
-            icon: Instagram,
-            exact: false,
-          },
-          {
-            label: "Santé & Sécurité",
-            to: "/admin/health",
-            icon: ShieldCheck,
-            exact: false,
-          },
-        ]
-      : []),
+    {
+      label: "Suivi & Intégrations",
+      to: "/admin/integrations",
+      icon: Activity,
+      exact: false,
+      permissions: ["site.manage"],
+    },
+    {
+      label: "Instagram",
+      to: "/admin/instagram",
+      icon: Instagram,
+      exact: false,
+      permissions: ["integrations.manage"],
+    },
+    {
+      label: "Santé & Sécurité",
+      to: "/admin/health",
+      icon: ShieldCheck,
+      exact: false,
+      permissions: ["security.view"],
+    },
+    {
+      label: "Équipe",
+      to: "/admin/team",
+      icon: UserCog,
+      exact: false,
+      permissions: ["team.manage"],
+    },
   ];
+
+  // What the role cannot open is not shown. The server refuses it anyway.
+  const navItems: NavItem[] = allNavItems
+    .map((item) => {
+      if (item.permissions && !canAny(item.permissions)) return null;
+      if (!item.children) return item;
+      const children = item.children.filter((c) => !c.permissions || canAny(c.permissions));
+      return children.length > 0 ? { ...item, children } : null;
+    })
+    .filter((item): item is NavItem => item !== null);
 
   const isActive = (to: string, exact: boolean, children?: NavChild[]) => {
     if (children && children.some((c) => isChildActive(c))) {
@@ -351,28 +401,27 @@ export function AdminSidebar({
 
       {/* User Footer — Fixed at bottom */}
       <div className="shrink-0 border-t border-primary-foreground/10 p-4 bg-primary/95">
-        <div className="mb-3 flex items-center gap-2.5 px-2">
-          <ShieldCheck className="size-4 shrink-0 text-gold" />
+        <Link
+          to="/admin/account"
+          onClick={() => onMobileOpenChange?.(false)}
+          className="mb-3 flex items-center gap-2.5 rounded-sm px-2 py-1.5 transition-colors hover:bg-primary-foreground/10"
+          aria-label="Mon compte"
+        >
+          <UserRound className="size-4 shrink-0 text-gold" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-primary-foreground">
               {user?.email ?? "Administrateur"}
             </p>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="inline-block rounded bg-gold/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-gold">
-                {role === "owner"
-                  ? "Propriétaire"
-                  : role === "sales"
-                    ? "Commercial"
-                    : role === "editor"
-                      ? "Rédacteur"
-                      : "Admin"}
+                {role ? ROLE_META[role].label : "Admin"}
               </span>
               <span className="text-[10px] tracking-wide text-primary-foreground/50">
-                Accès vérifié
+                Mon compte
               </span>
             </div>
           </div>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={() => {
