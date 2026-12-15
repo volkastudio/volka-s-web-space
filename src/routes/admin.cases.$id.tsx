@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { offers } from "@/data/offers";
 import { getAdminCase, saveCase, signUpload } from "@/lib/admin/cases.functions";
+import { optimizeImageForWeb, putToSignedUrl } from "@/lib/admin/storage-upload";
 import {
   getMediaUrl,
   caseStudyGallerySchema,
@@ -216,8 +217,10 @@ function AdminCaseEditorPage() {
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    // Cover: WebP, 1792 px at most on the long side.
+    const file = await optimizeImageForWeb(picked, 1792);
 
     try {
       setUploading(true);
@@ -229,13 +232,7 @@ function AdminCaseEditorPage() {
       });
 
       // Upload file directly using the signed URL
-      const uploadRes = await fetch(signedUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": file.type,
-        },
-        body: file,
-      });
+      const uploadRes = await putToSignedUrl(signedUrl, file, file.type);
 
       if (!uploadRes.ok) {
         throw new Error(`Upload failed with status ${uploadRes.status}`);
@@ -1326,15 +1323,13 @@ function AdminCaseEditorPage() {
                             setUploading(true);
                             setError(null);
                             const uploadedItems: CaseStudyGalleryImage[] = [];
-                            for (const file of files) {
+                            for (const original of files) {
+                              // Gallery: WebP, 1600 px at most on the long side.
+                              const file = await optimizeImageForWeb(original, 1600);
                               const { signedUrl, path } = await signUpload({
                                 data: { filename: file.name },
                               });
-                              const uploadRes = await fetch(signedUrl, {
-                                method: "PUT",
-                                headers: { "Content-Type": file.type },
-                                body: file,
-                              });
+                              const uploadRes = await putToSignedUrl(signedUrl, file, file.type);
                               if (!uploadRes.ok) throw new Error(`Upload failed for ${file.name}`);
                               const id = typeof crypto !== "undefined" && crypto.randomUUID
                                 ? crypto.randomUUID()

@@ -86,6 +86,7 @@ export interface ResolvedPost {
   seo_title: string;
   seo_description: string;
   created_at?: string | undefined;
+  updated_at?: string | undefined;
 }
 
 /**
@@ -141,5 +142,6 @@ export function resolvePost(
     seo_title,
     seo_description,
     created_at: record.created_at,
+    updated_at: record.updated_at,
   };
 }

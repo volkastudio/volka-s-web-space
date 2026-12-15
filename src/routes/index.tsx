@@ -43,12 +43,14 @@ import { Button } from "@/components/ui/button";
 import { getStaticCaseStudies, getStaticCaseStudy } from "@/data/case-studies";
 import { getStaticPost } from "@/data/posts";
 import { getStudioSpecialists } from "@/data/specialists";
+import { pillars } from "@/data/pillars";
 import { getFeaturedCaseStudies } from "@/lib/cases.functions";
 import { getRecentPosts } from "@/lib/posts.functions";
 import { cleanAlt, polishPost } from "@/lib/content-text";
 import { offers, getLocalizedOffer } from "@/data/offers";
 import { useI18n } from "@/i18n/context";
 import { absoluteUrl } from "@/lib/seo";
+import { STUDIO_LOGO, STUDIO_SAME_AS } from "@/lib/structured-data";
 
 // The globe (WebGL + its component) is loaded only when the visitor scrolls near it.
 const TestimonialGlobe = lazy(() =>
@@ -56,10 +58,11 @@ const TestimonialGlobe = lazy(() =>
 );
 
 export const Route = createFileRoute("/")({
-  loader: async () => {
+  loader: async ({ context }) => {
+    const locale = context.urlLocale;
     const [featuredStudies, recentPosts] = await Promise.all([
-      getFeaturedCaseStudies(),
-      getRecentPosts(),
+      getFeaturedCaseStudies({ data: { locale } }),
+      getRecentPosts({ data: { locale } }),
     ]);
     return { featuredStudies, recentPosts };
   },
@@ -97,7 +100,8 @@ export const Route = createFileRoute("/")({
             description: isEn
               ? "Volka builds the systems behind business growth: Perception, Acquisition, Conversion, Sales, and Automation."
               : "Volka construit les systèmes qui soutiennent la croissance des entreprises : Perception, Acquisition, Conversion, Ventes et Automatisation.",
-            sameAs: ["https://linkedin.com/company/volkastudio"],
+            logo: STUDIO_LOGO,
+            sameAs: STUDIO_SAME_AS,
             address: {
               "@type": "PostalAddress",
               addressLocality: "Cotonou",
@@ -136,6 +140,7 @@ const SERVICE_IMAGES = [
  */
 function serviceCarouselItems(
   items: { number: string; title: string; description: string; imageAlt?: string; keywords?: string[] }[],
+  linkLabel: string,
 ): FeatureCarouselItem[] {
   return items.map((item, idx) => {
     const icon = SERVICE_ICONS[idx] as LucideIcon | undefined;
@@ -149,6 +154,11 @@ function serviceCarouselItems(
     };
     if (icon !== undefined) {
       result.icon = icon;
+    }
+    // The pillars appear in the same order here and in src/data/pillars.ts.
+    const pillar = pillars[idx];
+    if (pillar) {
+      result.link = { slug: pillar.slug, label: linkLabel };
     }
     if (item.keywords !== undefined) {
       result.tags = item.keywords;
@@ -452,6 +462,8 @@ function Index() {
                 image: (SERVICE_IMAGES[i] ?? SERVICE_IMAGES[0]) as string,
                 imageAlt: item.imageAlt ?? item.title,
                 tags: item.keywords,
+                slug: pillars[i]?.slug,
+                linkLabel: t.services.pillarCta,
               }))}
               ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
             />
@@ -461,7 +473,7 @@ function Index() {
           <div className="hidden md:block">
             <Reveal>
               <FeatureCarousel
-                items={serviceCarouselItems(t.services.items)}
+                items={serviceCarouselItems(t.services.items, t.services.pillarCta)}
                 ariaLabel={t.services.carouselAriaLabel ?? t.services.eyebrow}
                 autoPlayMs={3000}
                 hint={t.services.carouselHint}

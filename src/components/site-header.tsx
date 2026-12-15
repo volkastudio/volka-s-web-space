@@ -118,6 +118,10 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
               alt="Volka Studio"
               width={200}
               height={36}
+              // Lazy: the browser then loads only the variant that is displayed, and the framework
+              // does not add a preload for it (the header logo is small and never the LCP image).
+              loading="lazy"
+              decoding="async"
               className="hidden sm:block h-8 md:h-9 w-auto object-contain transition-opacity hover:opacity-90"
             />
             {/* Mobile: Larger 'V' monogram icon */}
@@ -126,6 +130,8 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
               alt="Volka"
               width={36}
               height={36}
+              loading="lazy"
+              decoding="async"
               className="block sm:hidden size-9 object-contain transition-opacity hover:opacity-90"
             />
           </Link>

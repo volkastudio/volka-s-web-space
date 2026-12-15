@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { signUpload } from "@/lib/admin/cases.functions";
+import { optimizeImageForWeb, putToSignedUrl } from "@/lib/admin/storage-upload";
 import {
   listMediaFiles,
   deleteMediaFile,
@@ -85,15 +86,13 @@ function AdminMediaPage() {
     setUploading(true);
     const newFiles: MediaFileItem[] = [];
     try {
-      for (const file of Array.from(fileList)) {
+      for (const original of Array.from(fileList)) {
+        // PNG and JPEG become WebP, 1920 px at most on the long side (other types are sent as they are).
+        const file = await optimizeImageForWeb(original, 1920);
         const { signedUrl, path } = await signUpload({
           data: { filename: file.name, contentType: file.type },
         });
-        const res = await fetch(signedUrl, {
-          method: "PUT",
-          body: file,
-          headers: { "Content-Type": file.type || "application/octet-stream" },
-        });
+        const res = await putToSignedUrl(signedUrl, file, file.type || "application/octet-stream");
         if (!res.ok) throw new Error(`Échec upload ${file.name} (${res.status})`);
 
         // Derive public URL from Vite env (client-side only)

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { getAdminPost, savePost } from "@/lib/admin/posts.functions";
 import { signUpload } from "@/lib/admin/cases.functions";
+import { optimizeImageForWeb, putToSignedUrl } from "@/lib/admin/storage-upload";
 import { getAnalyticsContent } from "@/lib/analytics/analytics.functions";
 import type { ContentPerformanceRow } from "@/lib/analytics/types";
 import {
@@ -206,8 +207,10 @@ function AdminPostEditorPage() {
 
   // Image upload handler
   const handleUploadCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    // Journal cover: WebP, 1600 px at most on the long side.
+    const file = await optimizeImageForWeb(picked, 1600);
 
     try {
       setUploading(true);
@@ -219,11 +222,7 @@ function AdminPostEditorPage() {
         },
       });
 
-      const uploadRes = await fetch(signRes.signedUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type || "image/jpeg" },
-        body: file,
-      });
+      const uploadRes = await putToSignedUrl(signRes.signedUrl, file, file.type || "image/jpeg");
 
       if (!uploadRes.ok) {
         throw new Error(`Upload failed with status ${uploadRes.status}`);

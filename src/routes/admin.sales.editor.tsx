@@ -37,6 +37,7 @@ import {
   type CaptureMode,
 } from "@/lib/sales/sales-config";
 import { signUpload } from "@/lib/admin/cases.functions";
+import { optimizeImageForWeb, putToSignedUrl } from "@/lib/admin/storage-upload";
 import { suggestedAmount } from "@/lib/sales/display-currency";
 
 const searchSchema = z.object({
@@ -400,11 +401,7 @@ function AdminSalesEditorPage() {
       const { signedUrl, path } = await signUpload({
         data: { filename: file.name, contentType: file.type },
       });
-      const res = await fetch(signedUrl, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-      });
+      const res = await putToSignedUrl(signedUrl, file, file.type || "application/octet-stream");
       if (!res.ok) throw new Error(`Envoi refusé (${res.status}). Collez plutôt un lien.`);
       updateFree({ file_url: getMediaPublicUrl(path) });
     } catch (err) {
@@ -461,18 +458,19 @@ function AdminSalesEditorPage() {
     update("faq", form.faq.map((f, idx) => (idx === i ? { ...f, [field]: v } : f)));
 
   // ── Image upload ──
-  const uploadImage = async (file: File, target: "cover" | "scene" | "previews") => {
+  const uploadImage = async (original: File, target: "cover" | "scene" | "previews") => {
+    // Product card 1200 px, scene 1920 px, previews 1600 px (long side), as WebP.
+    const file = await optimizeImageForWeb(
+      original,
+      target === "cover" ? 1200 : target === "scene" ? 1920 : 1600,
+    );
     setImageError(null);
     setUploading(target);
     try {
       const { signedUrl, path } = await signUpload({
         data: { filename: file.name, contentType: file.type },
       });
-      const res = await fetch(signedUrl, {
-        method: "PUT",
-        body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-      });
+      const res = await putToSignedUrl(signedUrl, file, file.type || "application/octet-stream");
       if (!res.ok) throw new Error(`Upload failed (${res.status})`);
       const publicUrl = getMediaPublicUrl(path);
       if (target === "cover") update("cover_image", publicUrl);

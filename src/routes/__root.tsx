@@ -161,9 +161,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     return { urlLocale, seoLinks: seoLinks(location.pathname, urlLocale) };
   },
   head: ({ match }) => ({
+    // Instant navigation in Chrome: the pages a visitor is likely to open next are prepared in the
+    // background (articles, case studies, products), every other public page is only fetched when
+    // the pointer approaches. Never the admin, the API or the checkout redirects.
+    scripts: [
+      {
+        type: "speculationrules",
+        children: JSON.stringify({
+          prerender: [
+            {
+              where: {
+                and: [
+                  { href_matches: ["/journal/*", "/cases/*", "/tools/*", "/en/journal/*", "/en/cases/*"] },
+                  { not: { selector_matches: "[rel~=nofollow], [target=_blank]" } },
+                ],
+              },
+              eagerness: "moderate",
+            },
+          ],
+          prefetch: [
+            {
+              where: {
+                and: [
+                  { href_matches: "/*" },
+                  { not: { href_matches: ["/admin/*", "/api/*", "/sales/*"] } },
+                  { not: { selector_matches: "[rel~=nofollow], [target=_blank]" } },
+                ],
+              },
+              eagerness: "conservative",
+            },
+          ],
+        }),
+      },
+    ],
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // Colours the browser bar on phones with the brand's deep green.
+      { name: "theme-color", content: "#072C22" },
       { name: "author", content: "Volka" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Volka" },
@@ -176,6 +211,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/site.webmanifest" },
       // Canonical + hreflang (fr, en, x-default) for public pages. One place for every page.
       ...(match.context?.seoLinks ?? []),
     ],

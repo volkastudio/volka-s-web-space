@@ -41,10 +41,20 @@ export function usePageTracking(): void {
       return;
     }
 
-    lastTrackedPathRef.current = path;
+    const record = () => {
+      lastTrackedPathRef.current = path;
+      const { entityType, entityId } = entityFromPath(path);
+      track("pageview", { path, entityType, entityId });
+    };
 
-    const { entityType, entityId } = entityFromPath(path);
-    track("pageview", { path, entityType, entityId });
+    // A page the browser prepares in the background (speculation rules) is not a visit yet: count
+    // it only when the visitor actually opens it.
+    if ((document as Document & { prerendering?: boolean }).prerendering) {
+      document.addEventListener("prerenderingchange", record, { once: true });
+      return () => document.removeEventListener("prerenderingchange", record);
+    }
+
+    record();
   }, [location.pathname]);
 
   // Time on page and how far the visitor scrolled, for every page except articles and case studies

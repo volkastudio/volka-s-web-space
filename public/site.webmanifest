@@ -1,0 +1,14 @@
+{
+  "name": "Volka Studio",
+  "short_name": "Volka",
+  "description": "Volka Studio, le studio qui structure votre croissance.",
+  "start_url": "/",
+  "display": "browser",
+  "lang": "fr",
+  "background_color": "#FEFFF1",
+  "theme_color": "#072C22",
+  "icons": [
+    { "src": "/favicon-32x32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

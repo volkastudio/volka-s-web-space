@@ -16,18 +16,45 @@ import { track } from "@/lib/analytics/tracker";
 import { getPostDetail } from "@/lib/posts.functions";
 import { getStaticPost } from "@/data/posts";
 import { polishPost } from "@/lib/content-text";
+import {
+  articleLd,
+  breadcrumbLd,
+  faqFromMarkdown,
+  faqLd,
+  ldScript,
+} from "@/lib/structured-data";
 
 export const Route = createFileRoute("/journal/$slug")({
-  loader: async ({ params }) => {
-    const data = await getPostDetail({ data: { slug: params.slug } });
+  // The language comes from the address (/en/...), never from a cookie: the page must match its URL.
+  loader: async ({ params, context }) => {
+    const data = await getPostDetail({ data: { slug: params.slug, locale: context.urlLocale } });
     if (!data || !data.post) {
       throw notFound();
     }
     return data;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const post = loaderData?.post;
+    const locale = match.context?.urlLocale === "en" ? "en" : "fr";
+    const faq = post ? faqFromMarkdown(post.body_md) : [];
     return {
+      // Article + Breadcrumb always, FAQ only when the article really contains a FAQ section.
+      scripts: post
+        ? [
+            ldScript(articleLd(post, locale)),
+            ldScript(
+              breadcrumbLd(
+                [
+                  { name: locale === "en" ? "Home" : "Accueil", path: "/" },
+                  { name: "Journal", path: "/journal" },
+                  { name: post.title, path: `/journal/${post.slug}` },
+                ],
+                locale,
+              ),
+            ),
+            ...(faq.length > 0 ? [ldScript(faqLd(faq))] : []),
+          ]
+        : [],
       meta: [
         { title: post ? `${post.seo_title || post.title} — Volka Journal` : "Article — Volka" },
         { name: "description", content: post?.seo_description || post?.excerpt || "" },

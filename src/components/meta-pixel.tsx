@@ -48,14 +48,23 @@ export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
 
   useEffect(() => {
     if (isAdmin || consent !== "granted") return;
-    if (clarityId) loadClarity(clarityId);
-    if (pixelId) {
-      loadMetaPixel(pixelId);
-      if (lastTracked.current !== pathname) {
-        lastTracked.current = pathname;
-        trackPixel("PageView");
+    const run = () => {
+      if (clarityId) loadClarity(clarityId);
+      if (pixelId) {
+        loadMetaPixel(pixelId);
+        if (lastTracked.current !== pathname) {
+          lastTracked.current = pathname;
+          trackPixel("PageView");
+        }
       }
+    };
+    // A page the browser only prepares in the background (speculation rules) is not a visit yet:
+    // wait until the visitor really opens it, so ad measurement is not inflated.
+    if ((document as Document & { prerendering?: boolean }).prerendering) {
+      document.addEventListener("prerenderingchange", run, { once: true });
+      return () => document.removeEventListener("prerenderingchange", run);
     }
+    run();
   }, [pixelId, clarityId, isAdmin, consent, pathname]);
 
   if ((!pixelId && !clarityId) || isAdmin || consent !== null) return null;

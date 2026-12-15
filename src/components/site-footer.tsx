@@ -29,7 +29,7 @@ export function SiteFooter({
   const emailAddress = socials.email?.trim() || "hello@volkastudio.com";
 
   return (
-    <footer className="relative isolate overflow-hidden bg-forest-black text-paper">
+    <footer className="defer-render relative isolate overflow-hidden bg-forest-black text-paper">
       {/* Code-made teal glow background for cohesive dark aesthetic */}
       <TealBackground variant="glow" />
 

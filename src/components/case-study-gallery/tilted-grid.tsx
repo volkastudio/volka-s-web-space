@@ -165,10 +165,30 @@ export function TiltedGridHero({
     return () => ro.disconnect();
   }, [tileHeight, aspectRatio, gap, bend]);
 
-  // Fetch every image up front. A tile picks up its next one just before
-  // it comes back into view, too late to start loading it then.
+  // Fetch every image before the band is seen: a tile picks up its next one just before it comes
+  // back into view, too late to start loading it then. The fetch starts only when the band is
+  // close to the screen, so a visitor who never scrolls this far (often on metered data) never
+  // downloads the gallery.
   React.useEffect(() => {
-    for (const { src } of images) new Image().src = src;
+    const el = ref.current;
+    const preload = () => {
+      for (const { src } of images) new Image().src = src;
+    };
+    if (!el || typeof IntersectionObserver === "undefined") {
+      preload();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          preload();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [images]);
 
   const { columns, sweep, unit, limit } =

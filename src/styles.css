@@ -430,6 +430,31 @@ html:not(.js) .motion-safe-hidden {
   .link-underline::after {
     transition: none;
   }
+  /* The rule is drawn by its animation; without it, show it in its final state */
+  .reveal-line {
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/*
+ * Below-the-fold sections: the browser skips their layout and paint until they get close to the
+ * screen. Less work at load on slow phones (INP, first render). The intrinsic size keeps the
+ * scrollbar from jumping. Add the class to long sections far down a page, never to the hero.
+ */
+.defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
+}
+
+/* Touch targets: 44px minimum on phones for small icon buttons and bare links in rows */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 /*

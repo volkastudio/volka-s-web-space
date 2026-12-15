@@ -17,8 +17,8 @@ import { useStudioSocials } from "@/lib/studio-socials";
 import type { ResolvedPost } from "@/lib/post-schema";
 
 export const Route = createFileRoute("/journal/")({
-  loader: async () => {
-    const posts = await getPostsList();
+  loader: async ({ context }) => {
+    const posts = await getPostsList({ data: { locale: context.urlLocale } });
     return { posts };
   },
   component: JournalIndexPage,

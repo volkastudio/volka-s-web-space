@@ -9,21 +9,37 @@ import { getStaticCaseStudy, getNextStaticCaseStudy } from "@/data/case-studies"
 import { getCaseStudyDetail } from "@/lib/cases.functions";
 import { useI18n } from "@/i18n/context";
 import { useReadTracking } from "@/lib/analytics/use-read-tracking";
+import { breadcrumbLd, caseStudyLd, ldScript } from "@/lib/structured-data";
 
 export const Route = createFileRoute("/cases/$slug")({
-  loader: async ({ params }) => {
-    const res = await getCaseStudyDetail({ data: { slug: params.slug } });
+  // The language comes from the address (/en/...), never from a cookie: the page must match its URL.
+  loader: async ({ params, context }) => {
+    const res = await getCaseStudyDetail({ data: { slug: params.slug, locale: context.urlLocale } });
     if (!res || !res.study) throw notFound();
     return res;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     if (!loaderData) {
       return { meta: [{ title: "Projet introuvable — Volka Studio" }, { name: "robots", content: "noindex" }] };
     }
     const { study } = loaderData;
+    const locale = match.context?.urlLocale === "en" ? "en" : "fr";
     // discipline is already localized from the loader (FR master copy)
     const title = `${study.client} — ${study.discipline} | Volka Studio`;
     return {
+      scripts: [
+        ldScript(caseStudyLd(study, locale)),
+        ldScript(
+          breadcrumbLd(
+            [
+              { name: locale === "en" ? "Home" : "Accueil", path: "/" },
+              { name: locale === "en" ? "Projects" : "Projets", path: "/cases" },
+              { name: study.client, path: `/cases/${study.slug}` },
+            ],
+            locale,
+          ),
+        ),
+      ],
       meta: [
         { title },
         { name: "description", content: study.summary },

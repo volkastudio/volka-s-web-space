@@ -256,6 +256,7 @@ export function QuestionFlow({
       <div
         className="relative z-10 mx-4 h-[3px] overflow-hidden rounded-full bg-paper/10 sm:mx-8"
         role="progressbar"
+        aria-label={`${safeIndex + 1} / ${total}`}
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={safeIndex + 1}
@@ -303,7 +304,10 @@ export function QuestionFlow({
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-paper/45">
                   {safeIndex + 1} / {total}
                 </p>
-                <h1 className="mt-4 text-balance font-display text-[2.1rem] font-medium leading-[1.08] tracking-[-0.01em] text-paper sm:text-5xl">
+                <h1
+                  id={FLOW_TITLE_ID}
+                  className="mt-4 text-balance font-display text-[2.1rem] font-medium leading-[1.08] tracking-[-0.01em] text-paper sm:text-5xl"
+                >
                   {question.title}
                 </h1>
                 {question.hint && (
@@ -373,11 +377,19 @@ export function QuestionFlow({
 const underlineField =
   "w-full rounded-none border-0 border-b border-paper/25 bg-transparent px-0 py-3 font-light text-paper outline-none transition-colors placeholder:text-paper/30 focus:border-mint";
 
+/** The question's title names its field for screen readers, unless the caller gives its own label. */
+const FLOW_TITLE_ID = "flow-question-title";
+
+function labelProps(props: { "aria-label"?: string | undefined; "aria-labelledby"?: string | undefined }) {
+  return props["aria-label"] || props["aria-labelledby"] ? {} : { "aria-labelledby": FLOW_TITLE_ID };
+}
+
 export function FlowInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const { className = "", ...rest } = props;
   return (
     <input
       autoFocus
+      {...labelProps(rest)}
       {...rest}
       className={`${underlineField} text-2xl sm:text-3xl ${className}`}
     />
@@ -390,6 +402,7 @@ export function FlowTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaEle
     <textarea
       autoFocus
       rows={rows}
+      {...labelProps(rest)}
       {...rest}
       className={`${underlineField} resize-none text-xl leading-snug sm:text-2xl ${className}`}
     />

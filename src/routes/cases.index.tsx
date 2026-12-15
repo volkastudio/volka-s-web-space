@@ -15,8 +15,8 @@ import { easeVolkaOut } from "@/lib/motion";
 import { useI18n } from "@/i18n/context";
 
 export const Route = createFileRoute("/cases/")({
-  loader: async () => {
-    const studies = await getCaseStudiesList();
+  loader: async ({ context }) => {
+    const studies = await getCaseStudiesList({ data: { locale: context.urlLocale } });
     return { studies };
   },
   component: CasesIndex,

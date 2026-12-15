@@ -211,8 +211,11 @@ export function CoverflowGallery({ images, clientName }: GalleryStyleComponentPr
                     <img
                       src={image.url}
                       alt={image.alt || `${clientName || "Project"} — image ${itemIndex + 1}`}
-                      loading={isCenter ? "eager" : "lazy"}
-                      fetchPriority={isCenter ? "high" : "low"}
+                      // The gallery sits below the first screen: no image here may compete with the
+                      // page's cover (the only high-priority picture of a case page).
+                      loading="lazy"
+                      decoding="async"
+                      fetchPriority={isCenter ? "auto" : "low"}
                       draggable={false}
                       className="h-full w-full object-cover transition-transform duration-500 will-change-transform select-none"
                     />
