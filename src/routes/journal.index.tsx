@@ -1,7 +1,8 @@
 import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, AnimatePresence, useMotionValue } from "motion/react";
-import { ArrowUpRight, Clock, Calendar, Youtube, Linkedin, PlayCircle, ArrowRight } from "lucide-react";
+import { ArrowUpRight, Clock, Calendar, Youtube, Linkedin, PlayCircle, ArrowRight, Search, X, Check } from "lucide-react";
+import { z } from "zod";
 
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -16,7 +17,20 @@ import { polishPost } from "@/lib/content-text";
 import { useStudioSocials } from "@/lib/studio-socials";
 import type { ResolvedPost } from "@/lib/post-schema";
 
+/** Lowercase without accents, so "strategie" finds "Stratégie". */
+function normalizeText(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+const VISIBLE_TAGS = 6;
+const PAGE_SIZE = 12;
+
 export const Route = createFileRoute("/journal/")({
+  // The chosen theme and the search live in the address: a filtered list can be shared.
+  validateSearch: z.object({
+    theme: z.string().optional(),
+    q: z.string().optional(),
+  }),
   loader: async ({ context }) => {
     const posts = await getPostsList({ data: { locale: context.urlLocale } });
     return { posts };
@@ -69,30 +83,99 @@ function JournalIndexPage() {
     return getStaticPosts(locale).map((p) => polishPost(p, locale));
   }, [initialPosts, locale]);
 
-  // Extract all unique tags across posts
-  const allTags = React.useMemo(() => {
-    const tagSet = new Set<string>();
-    for (const post of posts) {
-      for (const tag of post.tags) {
-        tagSet.add(tag);
-      }
-    }
-    return Array.from(tagSet);
-  }, [posts]);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
 
-  const [selectedTag, setSelectedTag] = React.useState<string>("all");
+  // Every theme with its number of articles, most used first.
+  const tagStats = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const post of posts) {
+      for (const tag of new Set(post.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return Array.from(counts, ([tag, count]) => ({ tag, count })).sort(
+      (a, b) => b.count - a.count || a.tag.localeCompare(b.tag, locale),
+    );
+  }, [posts, locale]);
+
+  const selectedTag = React.useMemo(() => {
+    const wanted = search.theme?.trim().toLowerCase();
+    if (!wanted) return null;
+    return tagStats.find((s) => s.tag.toLowerCase() === wanted)?.tag ?? null;
+  }, [search.theme, tagStats]);
+
+  const setTheme = (tag: string | null) => {
+    void navigate({ search: (prev) => ({ ...prev, theme: tag ?? undefined }), replace: true });
+  };
+
+  // Search: the field answers instantly, the address follows after a short pause.
+  const [query, setQuery] = React.useState(search.q ?? "");
+  const pushedQuery = React.useRef<string | undefined>(search.q || undefined);
+  React.useEffect(() => {
+    const next = query.trim() || undefined;
+    if (next === pushedQuery.current) return;
+    const id = window.setTimeout(() => {
+      pushedQuery.current = next;
+      void navigate({ search: (prev) => ({ ...prev, q: next }), replace: true });
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [query, navigate]);
+  // A link to the journal without a search (header, footer) clears the field.
+  React.useEffect(() => {
+    const fromUrl = search.q || undefined;
+    if (fromUrl !== pushedQuery.current) {
+      pushedQuery.current = fromUrl;
+      setQuery(fromUrl ?? "");
+    }
+  }, [search.q]);
+
+  const [themesOpen, setThemesOpen] = React.useState(false);
+  const [shown, setShown] = React.useState(PAGE_SIZE);
+
+  // The six most used themes, plus the chosen one when it is not among them.
+  const visibleTags = React.useMemo(() => {
+    const top = tagStats.slice(0, VISIBLE_TAGS);
+    if (selectedTag && !top.some((s) => s.tag === selectedTag)) {
+      const chosen = tagStats.find((s) => s.tag === selectedTag);
+      if (chosen) return [...top.slice(0, VISIBLE_TAGS - 1), chosen];
+    }
+    return top;
+  }, [tagStats, selectedTag]);
   const [hoveredPost, setHoveredPost] = React.useState<ResolvedPost | null>(null);
   // Motion values follow the pointer without re-rendering the list on every mouse move.
   const previewX = useMotionValue(0);
   const previewY = useMotionValue(0);
 
-  const filteredPosts = React.useMemo(() => {
-    if (selectedTag === "all") return posts;
-    return posts.filter((p) => p.tags.includes(selectedTag));
-  }, [posts, selectedTag]);
+  const needle = normalizeText(query.trim());
+  const filteredPosts = React.useMemo(
+    () =>
+      posts.filter(
+        (p) =>
+          (!selectedTag || p.tags.includes(selectedTag)) &&
+          (!needle || normalizeText(`${p.title} ${p.excerpt ?? ""} ${p.tags.join(" ")}`).includes(needle)),
+      ),
+    [posts, selectedTag, needle],
+  );
+
+  // Back to the first page of results whenever the filter changes.
+  React.useEffect(() => setShown(PAGE_SIZE), [selectedTag, needle]);
 
   const featuredPost = filteredPosts[0];
-  const remainingPosts = filteredPosts.slice(1);
+  const remainingRows = filteredPosts.slice(1);
+  const visibleRows = remainingRows.slice(0, shown);
+  const hasMore = remainingRows.length > shown;
+  const isFiltered = Boolean(selectedTag || needle);
+  const clearFilters = () => {
+    setQuery("");
+    pushedQuery.current = undefined;
+    void navigate({ search: () => ({}), replace: true });
+  };
+
+  const tabClass = (active: boolean) =>
+    `relative shrink-0 whitespace-nowrap py-3 text-xs font-mono uppercase tracking-[0.16em] transition-colors ${
+      active
+        ? "text-gold-ink font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
+        : "text-muted-foreground hover:text-foreground"
+    }`;
 
   const formatDate = (isoString: string | null | undefined) => {
     if (!isoString) return "";
@@ -148,36 +231,115 @@ function JournalIndexPage() {
       {/* ─── Light Editorial Body: Filters + Featured Article + Clean Rows ─── */}
       <div className="bg-background text-foreground px-5 py-16 md:px-10 md:py-24 lg:px-14">
         <div className="mx-auto max-w-7xl">
-          {/* Simple text tabs with underline (in place of grey chips) */}
-          {allTags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-8 border-b border-border/80 pb-3 mb-16">
+          {/* Search + the most used themes + a full list of themes behind one button */}
+          <div className="mb-12">
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isFr ? "Rechercher un article" : "Search articles"}
+                aria-label={isFr ? "Rechercher un article" : "Search articles"}
+                autoComplete="off"
+                enterKeyHint="search"
+                className="h-12 w-full rounded-sm border border-border bg-background pl-11 pr-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-gold-ink focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            {tagStats.length > 0 && (
+              <div className="-mx-5 mt-6 flex items-center gap-7 overflow-x-auto border-b border-border/80 px-5 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+                <button
+                  type="button"
+                  aria-pressed={!selectedTag}
+                  onClick={() => setTheme(null)}
+                  className={tabClass(!selectedTag)}
+                >
+                  {isFr ? "Tous" : "All"}
+                </button>
+                {visibleTags.map(({ tag, count }) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={selectedTag === tag}
+                    onClick={() => setTheme(tag)}
+                    className={tabClass(selectedTag === tag)}
+                  >
+                    {tag} <span className="font-normal opacity-60">({count})</span>
+                  </button>
+                ))}
+                {tagStats.length > VISIBLE_TAGS && (
+                  <button
+                    type="button"
+                    onClick={() => setThemesOpen(true)}
+                    aria-haspopup="dialog"
+                    className={`${tabClass(false)} text-foreground underline underline-offset-4`}
+                  >
+                    {isFr ? "Plus de thèmes" : "More topics"} ({tagStats.length})
+                  </button>
+                )}
+              </div>
+            )}
+
+            {isFiltered && (
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-live="polite">
+                <span>
+                  {filteredPosts.length} {isFr ? (filteredPosts.length > 1 ? "articles" : "article") : filteredPosts.length === 1 ? "article" : "articles"}
+                </span>
+                {selectedTag && (
+                  <button
+                    type="button"
+                    onClick={() => setTheme(null)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border px-3 text-foreground transition-colors hover:border-gold-ink"
+                  >
+                    {isFr ? "Thème" : "Topic"} : {selectedTag}
+                    <X className="size-4" aria-hidden="true" />
+                    <span className="sr-only">{isFr ? "Retirer le thème" : "Remove topic"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="min-h-11 px-1 text-foreground underline underline-offset-4 hover:text-gold-ink"
+                >
+                  {isFr ? "Tout effacer" : "Clear all"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {filteredPosts.length === 0 && (
+            <div className="mb-24 border-y border-border py-16 text-center">
+              <p className="font-display text-2xl font-light md:text-3xl">
+                {isFr ? "Aucun article ne correspond." : "No article matches."}
+              </p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                {isFr ? "Essayez un autre mot ou retirez le thème choisi." : "Try another word or remove the chosen topic."}
+              </p>
               <button
                 type="button"
-                onClick={() => setSelectedTag("all")}
-                className={`relative pb-3 text-xs font-mono uppercase tracking-[0.16em] transition-colors ${
-                  selectedTag === "all"
-                    ? "text-gold-ink font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                onClick={clearFilters}
+                className="mt-6 inline-flex h-12 items-center rounded-sm border border-border px-6 text-sm font-medium transition-colors hover:border-gold-ink"
               >
-                {t.journal.allTopics}
+                {isFr ? "Tout effacer" : "Clear all"}
               </button>
-              {allTags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setSelectedTag(tag)}
-                  className={`relative pb-3 text-xs font-mono uppercase tracking-[0.16em] transition-colors ${
-                    selectedTag === tag
-                      ? "text-gold-ink font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-gold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {tag}
-                </button>
-              ))}
             </div>
           )}
+
+          <ThemesDialog
+            open={themesOpen}
+            onClose={() => setThemesOpen(false)}
+            stats={tagStats}
+            selected={selectedTag}
+            onSelect={(tag) => {
+              setTheme(tag);
+              setThemesOpen(false);
+            }}
+            isFr={isFr}
+          />
 
           {/* Big Featured Article */}
           {featuredPost && (
@@ -247,7 +409,7 @@ function JournalIndexPage() {
           )}
 
           {/* Clean List of Rows (date, title, tag, reading time) */}
-          {remainingPosts.length > 0 && (
+          {visibleRows.length > 0 && (
             <section onMouseMove={handleMouseMove} className="relative">
               <Reveal>
                 <div className="mb-6 flex items-center justify-between">
@@ -258,8 +420,8 @@ function JournalIndexPage() {
               </Reveal>
 
               <div className="divide-y divide-border border-y border-border">
-                {remainingPosts.map((post, idx) => (
-                  <Reveal key={post.slug} delay={idx * 50}>
+                {visibleRows.map((post, idx) => (
+                  <Reveal key={post.slug} delay={(idx % PAGE_SIZE) * 50}>
                     <div
                       onMouseEnter={() => setHoveredPost(post)}
                       onMouseLeave={() => setHoveredPost(null)}
@@ -296,6 +458,18 @@ function JournalIndexPage() {
                   </Reveal>
                 ))}
               </div>
+
+              {hasMore && (
+                <div className="mt-10 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShown((n) => n + PAGE_SIZE)}
+                    className="inline-flex h-12 items-center rounded-sm border border-border px-8 text-sm font-medium transition-colors hover:border-gold-ink"
+                  >
+                    {isFr ? "Voir plus d'articles" : "Show more articles"}
+                  </button>
+                </div>
+              )}
 
               {/* Floating Image Preview on Desktop Hover */}
               <AnimatePresence>
@@ -406,5 +580,128 @@ function JournalIndexPage() {
 
       <SiteFooter />
     </main>
+  );
+}
+
+/**
+ * The full list of themes: a bottom sheet on phones, a centred panel on larger screens. A native
+ * <dialog>, so Escape, focus trapping and the backdrop work without extra code.
+ */
+function ThemesDialog({
+  open,
+  onClose,
+  stats,
+  selected,
+  onSelect,
+  isFr,
+}: {
+  open: boolean;
+  onClose: () => void;
+  stats: { tag: string; count: number }[];
+  selected: string | null;
+  onSelect: (tag: string | null) => void;
+  isFr: boolean;
+}) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const [filter, setFilter] = React.useState("");
+  const [sort, setSort] = React.useState<"count" | "az">("count");
+
+  React.useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      setFilter("");
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  const list = React.useMemo(() => {
+    const needle = normalizeText(filter.trim());
+    const base = needle ? stats.filter((s) => normalizeText(s.tag).includes(needle)) : stats;
+    return sort === "az" ? [...base].sort((a, b) => a.tag.localeCompare(b.tag, isFr ? "fr" : "en")) : base;
+  }, [stats, filter, sort, isFr]);
+
+  const title = isFr ? "Tous les thèmes" : "All topics";
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      className="m-0 mt-auto max-h-[85svh] w-full max-w-none overflow-hidden rounded-t-md bg-background p-0 text-foreground backdrop:bg-forest-black/60 md:m-auto md:max-h-[80svh] md:max-w-lg md:rounded-md"
+    >
+      <div className="flex max-h-[85svh] flex-col md:max-h-[80svh]">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-2 md:px-6">
+          <h2 className="font-display text-2xl font-medium">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isFr ? "Fermer" : "Close"}
+            className="inline-flex size-11 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 px-5 pt-4 md:px-6">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={isFr ? "Chercher un thème" : "Find a topic"}
+              aria-label={isFr ? "Chercher un thème" : "Find a topic"}
+              autoComplete="off"
+              className="h-12 w-full rounded-sm border border-border bg-background pl-10 pr-3 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-gold-ink"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setSort((s) => (s === "count" ? "az" : "count"))}
+            className="inline-flex h-12 shrink-0 items-center rounded-sm border border-border px-4 text-sm transition-colors hover:border-gold-ink"
+          >
+            {sort === "count" ? (isFr ? "Trier A–Z" : "Sort A–Z") : isFr ? "Plus utilisés" : "Most used"}
+          </button>
+        </div>
+
+        <ul className="mt-3 flex-1 overflow-y-auto px-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-3">
+          {list.length === 0 && (
+            <li className="px-3 py-8 text-center text-sm text-muted-foreground">
+              {isFr ? "Aucun thème trouvé." : "No topic found."}
+            </li>
+          )}
+          {list.map(({ tag, count }) => {
+            const on = tag === selected;
+            return (
+              <li key={tag}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(on ? null : tag)}
+                  aria-pressed={on}
+                  className={`flex min-h-12 w-full items-center justify-between gap-4 rounded-sm px-3 text-left text-base transition-colors hover:bg-muted ${
+                    on ? "font-semibold text-gold-ink" : "text-foreground"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    {on && <Check className="size-4" aria-hidden="true" />}
+                    {tag}
+                  </span>
+                  <span className="text-sm text-muted-foreground">{count}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </dialog>
   );
 }
