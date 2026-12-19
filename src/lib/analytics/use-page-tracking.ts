@@ -55,6 +55,7 @@ export function usePageTracking(): void {
     }
 
     record();
+    return undefined;
   }, [location.pathname]);
 
   // Time on page and how far the visitor scrolled, for every page except articles and case studies

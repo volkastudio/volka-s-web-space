@@ -47,7 +47,7 @@ export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
   const lastTracked = useRef<string | null>(null);
 
   useEffect(() => {
-    if (isAdmin || consent !== "granted") return;
+    if (isAdmin || consent !== "granted") return undefined;
     const run = () => {
       if (clarityId) loadClarity(clarityId);
       if (pixelId) {
@@ -65,6 +65,7 @@ export function MetaPixel({ tracking }: { tracking: SiteSettingValue | null }) {
       return () => document.removeEventListener("prerenderingchange", run);
     }
     run();
+    return undefined;
   }, [pixelId, clarityId, isAdmin, consent, pathname]);
 
   if ((!pixelId && !clarityId) || isAdmin || consent !== null) return null;

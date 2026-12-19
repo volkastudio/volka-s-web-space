@@ -39,7 +39,9 @@ import {
   type LogKind,
 } from "@/lib/admin/crm";
 
-const KIND_META: Record<string, { label: string; Icon: LucideIcon }> = {
+type KindMeta = { label: string; Icon: LucideIcon };
+
+const KIND_META: Record<string, KindMeta> = {
   note: { label: "Note", Icon: StickyNote },
   call: { label: "Appel", Icon: Phone },
   email: { label: "Email", Icon: Mail },
@@ -49,6 +51,11 @@ const KIND_META: Record<string, { label: string; Icon: LucideIcon }> = {
   follow_up: { label: "Relance", Icon: CalendarClock },
   system: { label: "Mise à jour", Icon: Sparkles },
 };
+
+/** Unknown kinds (older rows, new system events) fall back to a generic entry. */
+function kindMeta(kind: string): KindMeta {
+  return KIND_META[kind] ?? { label: "Mise à jour", Icon: Sparkles };
+}
 
 const KIND_PLACEHOLDER: Record<LogKind, string> = {
   note: "Première impression, décision de prix, ce qu'il faut préparer…",
@@ -368,7 +375,7 @@ export function InquiryCrmPanel({ inquiry, onUpdated }: Props) {
         <form onSubmit={submitLog} className="space-y-2.5">
           <div role="radiogroup" aria-label="Type d'entrée" className="flex flex-wrap gap-1.5">
             {LOG_KINDS.map((k) => {
-              const { Icon, label: text } = KIND_META[k];
+              const { Icon, label: text } = kindMeta(k);
               const active = kind === k;
               return (
                 <button
@@ -417,7 +424,7 @@ export function InquiryCrmPanel({ inquiry, onUpdated }: Props) {
 
         <ol className="space-y-0">
           {(activity ?? []).map((a) => {
-            const meta = KIND_META[a.kind] ?? KIND_META.system;
+            const meta = kindMeta(a.kind);
             const Icon = meta.Icon;
             return (
               <li key={a.id} className="flex gap-3 border-l border-border pb-4 pl-4 last:pb-0">

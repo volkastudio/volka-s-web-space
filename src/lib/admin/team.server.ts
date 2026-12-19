@@ -8,6 +8,7 @@
 import { randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { logAdminAction } from "@/integrations/supabase/admin-middleware";
+import type { Json } from "@/integrations/supabase/types";
 import { isAdminRole, type AdminRole } from "./permissions";
 
 export interface TeamMember {
@@ -28,7 +29,8 @@ export interface TeamActivityEntry {
   entityId: string | null;
   actorEmail: string | null;
   createdAt: string;
-  diff: unknown;
+  /** Stored as JSON; typed as Json (not unknown) so it can cross the server-function boundary. */
+  diff: Json | null;
 }
 
 function generateTemporaryPassword(): string {
@@ -312,6 +314,6 @@ export async function listTeamActivity(limit = 60): Promise<TeamActivityEntry[]>
     entityId: r.entity_id,
     actorEmail: r.actor_id ? (emails.get(r.actor_id) ?? null) : null,
     createdAt: r.created_at,
-    diff: r.diff,
+    diff: r.diff ?? null,
   }));
 }

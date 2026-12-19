@@ -1,10 +1,11 @@
 import * as React from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
-import { Lock, Mail, ArrowRight, AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { adminSignIn } from "@/lib/admin/health.functions";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
+import { TealBackground } from "@/components/teal-background";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,9 @@ export const Route = createFileRoute("/admin/login")({
   component: AdminLoginPage,
 });
 
+const fieldClass =
+  "h-12 rounded-sm border-border bg-background text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:border-gold-ink focus-visible:ring-gold/40";
+
 function AdminLoginPage() {
   const search = useSearch({ from: "/admin/login" });
   const navigate = useNavigate();
@@ -31,6 +35,7 @@ function AdminLoginPage() {
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -80,95 +85,140 @@ function AdminLoginPage() {
     }
   };
 
+  const message = error || authError;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-primary px-4 py-12 text-primary-foreground sm:px-6 lg:px-8">
-      <div className="w-full max-w-md space-y-8 rounded-lg border border-primary-foreground/15 bg-primary/95 p-8 shadow-2xl backdrop-blur">
-        <div className="text-center">
-          <span className="font-display text-4xl font-light tracking-[0.12em] text-primary-foreground">
-            VOLKA
-          </span>
-          <p className="mt-2 text-xs font-medium uppercase tracking-[0.25em] text-gold">
-            Administration Studio
-          </p>
-          <p className="mt-3 text-sm font-light text-primary-foreground/70">
-            Connectez-vous avec votre compte administrateur habilité.
-          </p>
-        </div>
+    <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
+      {/* Brand panel: the homepage hero's slats and light. Only a slim header on phones. */}
+      <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-forest-black px-5 py-6 text-paper sm:px-8 lg:min-h-svh lg:px-14 lg:py-12">
+        <TealBackground variant="lines" />
 
-        {(error || authError) && (
-          <div className="flex items-start gap-3 rounded border border-destructive/40 bg-destructive/15 p-4 text-xs leading-relaxed text-destructive-foreground">
-            <AlertCircle className="size-4 shrink-0 mt-0.5 text-destructive" />
-            <p>{error || authError}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="admin-email" className="text-xs uppercase tracking-[0.14em] text-primary-foreground/80">
-              Adresse email
-            </Label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary-foreground/40" />
-              <Input
-                id="admin-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="hello@volkastudio.com"
-                required
-                className="pl-10 border-primary-foreground/20 bg-primary-foreground/5 text-primary-foreground placeholder:text-primary-foreground/30 focus-visible:border-gold focus-visible:ring-gold"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="admin-password" className="text-xs uppercase tracking-[0.14em] text-primary-foreground/80">
-              Mot de passe
-            </Label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary-foreground/40" />
-              <Input
-                id="admin-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                required
-                className="pl-10 border-primary-foreground/20 bg-primary-foreground/5 text-primary-foreground placeholder:text-primary-foreground/30 focus-visible:border-gold focus-visible:ring-gold"
-              />
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            variant="volka"
-            size="volka"
-            disabled={loading}
-            className="w-full mt-6"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2">
-                <span className="size-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                Vérification des accès...
-              </span>
-            ) : (
-              <span className="flex items-center justify-center gap-2">
-                <span>Accéder au back office</span>
-                <ArrowRight className="size-4" />
-              </span>
-            )}
-          </Button>
-        </form>
-
-        <div className="pt-4 text-center">
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <a href="/" aria-label="Volka" className="inline-flex min-h-11 items-center">
+            <img
+              src="/volka-wordmark-light-cropped.png"
+              alt="Volka"
+              className="h-6 w-auto lg:h-7"
+              decoding="async"
+            />
+          </a>
           <a
             href="/"
-            className="text-xs text-primary-foreground/50 transition-colors hover:text-gold"
+            className="inline-flex min-h-11 items-center gap-2 text-sm text-paper/80 transition-colors hover:text-paper"
           >
-            ← Retour au site public
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Retour au site
           </a>
         </div>
-      </div>
+
+        <div className="relative z-10 hidden max-w-xl lg:block">
+          <h2 className="font-display text-6xl font-light leading-[1.02] tracking-tight text-balance xl:text-7xl">
+            Le back office de Volka.
+          </h2>
+          <p className="mt-6 max-w-md text-lg font-light leading-relaxed text-paper/80">
+            Prospects, articles, cas clients et équipe, au même endroit.
+          </p>
+        </div>
+      </aside>
+
+      {/* Form */}
+      <main className="flex items-center justify-center px-5 py-12 sm:px-8 lg:py-16">
+        <div className="w-full max-w-md">
+          <h1 className="font-display text-4xl font-medium leading-tight text-primary md:text-5xl">
+            Connexion
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            Connectez-vous avec votre compte d'équipe.
+          </p>
+
+          {message && (
+            <div
+              role="alert"
+              className="mt-8 flex items-start gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-4 text-sm leading-relaxed text-destructive"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>{message}</p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="admin-email" className="text-sm font-medium text-foreground">
+                Adresse email
+              </Label>
+              <Input
+                id="admin-email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="prenom@volkastudio.com"
+                required
+                className={fieldClass}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-password" className="text-sm font-medium text-foreground">
+                Mot de passe
+              </Label>
+              <div className="relative">
+                <Input
+                  id="admin-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className={`${fieldClass} pr-14`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  aria-pressed={showPassword}
+                  className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              variant="volka"
+              size="volka"
+              disabled={loading}
+              className="h-14 w-full rounded-sm text-base"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Vérification…
+                </span>
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  <span>Se connecter</span>
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </span>
+              )}
+            </Button>
+          </form>
+
+          <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
+            Mot de passe oublié ou accès à demander : contactez un propriétaire de l'équipe.
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

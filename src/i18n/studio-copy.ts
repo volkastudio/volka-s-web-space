@@ -1,6 +1,7 @@
-import type { StudioNeedId } from "@/data/specialists";
-
 import type { Locale } from "./types";
+
+/** The three goals a visitor could pick on the (removed) /studio page. */
+type StudioNeedId = "visibility" | "enquiries" | "sales";
 
 /**
  * Copy for the /studio page (everything except the meta tags, the globe's

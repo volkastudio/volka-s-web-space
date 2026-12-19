@@ -88,7 +88,7 @@ export function isOpen(status: string): boolean {
 
 export function nextStage(status: string): PipelineStage | null {
   const i = (PIPELINE_STAGES as readonly string[]).indexOf(status);
-  return i >= 0 && i < PIPELINE_STAGES.length - 1 ? PIPELINE_STAGES[i + 1] : null;
+  return i >= 0 && i < PIPELINE_STAGES.length - 1 ? (PIPELINE_STAGES[i + 1] ?? null) : null;
 }
 
 export const LOST_REASONS = [
@@ -404,7 +404,7 @@ export function buildCrmOverview(
     }
 
     const weekIndex = Math.floor((nowMs - createdMs) / (7 * DAY_MS));
-    if (weekIndex >= 0 && weekIndex < 8) weekly[7 - weekIndex] += 1;
+    if (weekIndex >= 0 && weekIndex < 8) weekly[7 - weekIndex] = (weekly[7 - weekIndex] ?? 0) + 1;
     offerCounts.set(r.offer, (offerCounts.get(r.offer) ?? 0) + 1);
 
     if (!isOpen(status)) continue;
