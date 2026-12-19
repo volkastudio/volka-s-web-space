@@ -5,7 +5,6 @@ import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { adminSignIn } from "@/lib/admin/health.functions";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
-import { TealBackground } from "@/components/teal-background";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,9 +88,20 @@ function AdminLoginPage() {
 
   return (
     <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
-      {/* Brand panel: the homepage hero's slats and light. Only a slim header on phones. */}
+      {/* Brand panel: a picture on large screens (public/images/login-bg.webp), a slim dark header on phones. */}
       <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-forest-black px-5 py-6 text-paper sm:px-8 lg:min-h-svh lg:px-14 lg:py-12">
-        <TealBackground variant="lines" />
+        <img
+          src="/images/login-bg.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 -z-10 hidden size-full object-cover lg:block"
+        />
+        {/* Darkens the picture where the logo and the title sit, so the text stays readable */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 hidden bg-[linear-gradient(to_bottom,rgba(7,10,9,0.75)_0%,rgba(7,10,9,0)_22%,rgba(7,10,9,0)_48%,rgba(7,10,9,0.92)_100%)] lg:block"
+        />
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <a href="/" aria-label="Volka" className="inline-flex min-h-11 items-center">
@@ -115,9 +125,6 @@ function AdminLoginPage() {
           <h2 className="font-display text-6xl font-light leading-[1.02] tracking-tight text-balance xl:text-7xl">
             Le back office de Volka.
           </h2>
-          <p className="mt-6 max-w-md text-lg font-light leading-relaxed text-paper/80">
-            Prospects, articles, cas clients et équipe, au même endroit.
-          </p>
         </div>
       </aside>
 
