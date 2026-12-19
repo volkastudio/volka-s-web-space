@@ -148,6 +148,93 @@ export const adminSignIn = createServerFn({ method: "POST" })
     };
   });
 
+const resetRequestSchema = z.object({ email: z.string().trim().email().max(255) });
+
+/**
+ * "Forgot password" for the back office. The link is sent by the site's own SMTP (the same one
+ * as the notifications), not by Supabase's email service.
+ *
+ * - The answer is the same whether or not the address has an account, so the form cannot be used
+ *   to find out who is on the team. Only a rate limit is reported.
+ * - Only active team members actually receive an email.
+ * - The link carries a one-time Supabase recovery token; the reset page exchanges it for a short
+ *   session in the browser (verifyOtp), so a mail scanner that only fetches the page cannot use it up.
+ * - Limits: 5 requests per hour per visitor (hashed IP), 3 per hour per address.
+ */
+export const requestAdminPasswordReset = createServerFn({ method: "POST" })
+  .validator((data: unknown) => resetRequestSchema.parse(data))
+  .handler(async (ctx) => {
+    const email = ctx.data.email.toLowerCase();
+
+    const [{ getRequest }, { supabaseAdmin }, { logSecurityEvent, hashIdentifier }] = await Promise.all([
+      import("@tanstack/react-start/server"),
+      import("@/integrations/supabase/client.server"),
+      import("./security.server"),
+    ]);
+
+    const request = getRequest();
+    const salt =
+      process.env["SECRET_SALT"] ?? (process.env["NODE_ENV"] === "production" ? "" : "dev-salt-volka");
+    const ipHash = await hashIp(getClientIp(request.headers), salt);
+    const emailHash = await hashIdentifier(email, salt);
+
+    const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: ipCount } = await supabaseAdmin
+      .from("security_events")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "password_reset_requested")
+      .eq("ip_hash", ipHash)
+      .gte("ts", hourAgo);
+    if ((ipCount ?? 0) >= 5) {
+      return { ok: false as const, error: "Trop de demandes. Réessayez dans une heure." };
+    }
+    const { count: emailCount } = await supabaseAdmin
+      .from("security_events")
+      .select("id", { count: "exact", head: true })
+      .eq("type", "password_reset_requested")
+      .contains("details", { emailHash })
+      .gte("ts", hourAgo);
+
+    await logSecurityEvent({
+      type: "password_reset_requested",
+      severity: "info",
+      ipHash,
+      path: "/admin/login",
+      details: { emailHash },
+    });
+    if ((emailCount ?? 0) >= 3) return { ok: true as const };
+
+    const { data: link, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "recovery",
+      email,
+    });
+    const hashedToken = link?.properties?.hashed_token;
+    if (linkError || !link?.user || !hashedToken) return { ok: true as const };
+
+    const { data: member } = await supabaseAdmin
+      .from("admin_users")
+      .select("active")
+      .eq("user_id", link.user.id)
+      .maybeSingle();
+    if (!member || member.active !== true) return { ok: true as const };
+
+    const siteUrl = (process.env["SITE_URL"] || new URL(request.url).origin).replace(/\/$/, "");
+    const resetUrl = `${siteUrl}/admin/reset-password?token_hash=${encodeURIComponent(hashedToken)}`;
+
+    const { sendAdminPasswordResetEmail } = await import("@/lib/mailer.server");
+    const sent = await sendAdminPasswordResetEmail({ email, resetUrl });
+    if (!sent.success) {
+      await logSecurityEvent({
+        type: "mail_failed",
+        severity: "warning",
+        path: "/admin/login",
+        details: { kind: "password_reset", error: sent.error },
+      });
+    }
+
+    return { ok: true as const };
+  });
+
 /**
  * Retrieves the full health and security status (Owner-only).
  */

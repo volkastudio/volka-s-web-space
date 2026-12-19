@@ -1,5 +1,6 @@
 import * as React from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { z } from "zod";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthShell, authFieldClass } from "@/components/admin/auth-shell";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/admin/reset-password")({
+  validateSearch: z.object({ token_hash: z.string().optional() }),
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
@@ -20,11 +22,14 @@ export const Route = createFileRoute("/admin/reset-password")({
 const MIN_LENGTH = 10;
 
 /**
- * The page the "forgot password" email points to. The Supabase client reads the link, opens a
- * short recovery session, and this page lets the person choose a new password with it.
+ * The page the "forgot password" email points to. The link carries a one-time token; the browser
+ * exchanges it for a short session (verifyOtp), and this page lets the person choose a new
+ * password with it.
  */
 function AdminResetPasswordPage() {
   const navigate = useNavigate();
+  const { token_hash: tokenHash } = Route.useSearch();
+  const started = React.useRef(false);
   const [state, setState] = React.useState<"checking" | "ready" | "invalid">("checking");
   const [password, setPassword] = React.useState("");
   const [confirm, setConfirm] = React.useState("");
@@ -33,26 +38,21 @@ function AdminResetPasswordPage() {
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    let alive = true;
+    // The token works once: never verify it twice (React runs effects twice in development).
+    if (started.current) return;
+    started.current = true;
 
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (alive && session && (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN")) {
-        setState("ready");
-      }
-    });
-
-    // getSession() waits until the client has read the link in the address, so a missing
-    // session here really means the link is invalid or expired.
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      setState((current) => (data.session ? "ready" : current === "ready" ? current : "invalid"));
-    });
-
-    return () => {
-      alive = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
+    if (!tokenHash) {
+      setState("invalid");
+      return;
+    }
+    void supabase.auth
+      .verifyOtp({ token_hash: tokenHash, type: "recovery" })
+      .then(({ data, error: verifyError }) => {
+        setState(!verifyError && data.session ? "ready" : "invalid");
+      })
+      .catch(() => setState("invalid"));
+  }, [tokenHash]);
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();

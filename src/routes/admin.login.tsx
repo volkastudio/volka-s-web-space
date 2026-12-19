@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router"
 import { z } from "zod";
 import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { adminSignIn } from "@/lib/admin/health.functions";
+import { adminSignIn, requestAdminPasswordReset } from "@/lib/admin/health.functions";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
 import { AuthShell, authFieldClass } from "@/components/admin/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -93,18 +93,13 @@ function AdminLoginPage() {
     setLoading(true);
     setError(null);
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/admin/reset-password`,
-      });
-      // Same answer whether or not the address has an account, so nobody can use this form to find
-      // out who is on the team. Only a rate limit is worth telling.
-      if (resetError && resetError.status === 429) {
-        setError("Trop de demandes. Réessayez dans quelques minutes.");
-      } else {
-        setResetSent(true);
-      }
+      // The server sends the email with the site's own SMTP. The answer is the same whether or not
+      // the address has an account; only a rate limit is reported.
+      const result = await requestAdminPasswordReset({ data: { email: email.trim() } });
+      if (result.ok) setResetSent(true);
+      else setError(result.error);
     } catch {
-      setResetSent(true);
+      setError("Envoi impossible pour le moment. Réessayez dans un instant.");
     } finally {
       setLoading(false);
     }

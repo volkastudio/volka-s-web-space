@@ -222,6 +222,72 @@ ${healthUrl}
   }
 }
 
+/**
+ * Sends the back-office "forgot password" link to a team member. Needs SMTP_HOST and MAIL_FROM
+ * (the notification recipient is not required). Never throws.
+ */
+export async function sendAdminPasswordResetEmail(params: {
+  email: string;
+  resetUrl: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!process.env["SMTP_HOST"] || !process.env["MAIL_FROM"]) {
+      return { success: false, error: "SMTP not configured" };
+    }
+
+    const from = process.env["MAIL_FROM"] ?? "";
+    const subject = "Volka Studio : réinitialisez votre mot de passe";
+    const textBody = `Bonjour,
+
+Vous avez demandé à réinitialiser votre mot de passe du back office Volka.
+
+Choisissez un nouveau mot de passe avec ce lien (valable 1 heure, utilisable une seule fois) :
+${params.resetUrl}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste valable.
+
+Volka Studio
+`;
+
+    const htmlBody = `
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0E1C12; color: #FEFFF1; margin: 0; padding: 32px 16px; }
+    .card { background: #01322D; border: 1px solid #AAD4C6; border-radius: 6px; padding: 32px; max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px 0; color: #FEFFF1; font-weight: 500; font-family: Georgia, serif; }
+    p { font-size: 14px; line-height: 1.6; color: #FCF5EB; margin: 12px 0; }
+    a.button { display: inline-block; background: #C8853A; color: #0E1C12; font-weight: bold; text-decoration: none; padding: 14px 24px; border-radius: 4px; font-size: 14px; margin: 16px 0; }
+    .note { font-size: 12px; color: #AAD4C6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Nouveau mot de passe</h1>
+    <p>Vous avez demandé à réinitialiser votre mot de passe du back office Volka.</p>
+    <p><a href="${params.resetUrl}" class="button">Choisir un nouveau mot de passe</a></p>
+    <p class="note">Ce lien est valable 1 heure et ne peut servir qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe actuel reste valable.</p>
+  </div>
+</body>
+</html>
+`;
+
+    await getTransporter().sendMail({
+      from,
+      to: params.email,
+      subject,
+      text: textBody,
+      html: htmlBody,
+    });
+
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: describe(err) };
+  }
+}
+
 const AUDIT_TRACK_NAMES: Record<string, string> = {
   website: "Site web (Conversion & Perception)",
   marketing: "Marketing & visibilité (Acquisition & Perception)",
