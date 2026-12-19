@@ -27,6 +27,7 @@ import { Route as AdminMailSettingsRouteImport } from './routes/admin.mail-setti
 import { Route as AdminMediaRouteImport } from './routes/admin.media'
 import { Route as AdminOutreachRouteImport } from './routes/admin.outreach'
 import { Route as AdminProspectsRouteImport } from './routes/admin.prospects'
+import { Route as AdminResetPasswordRouteImport } from './routes/admin.reset-password'
 import { Route as AdminSocialsRouteImport } from './routes/admin.socials'
 import { Route as AdminTeamRouteImport } from './routes/admin.team'
 import { Route as ApprocheSlugRouteImport } from './routes/approche.$slug'
@@ -145,6 +146,11 @@ const AdminOutreachRoute = AdminOutreachRouteImport.update({
 const AdminProspectsRoute = AdminProspectsRouteImport.update({
   id: '/prospects',
   path: '/prospects',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminResetPasswordRoute = AdminResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminSocialsRoute = AdminSocialsRouteImport.update({
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/admin/media': typeof AdminMediaRoute
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
+  '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
@@ -359,6 +366,7 @@ export interface FileRoutesByTo {
   '/admin/media': typeof AdminMediaRoute
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
+  '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
@@ -409,6 +417,7 @@ export interface FileRoutesById {
   '/admin/media': typeof AdminMediaRoute
   '/admin/outreach': typeof AdminOutreachRoute
   '/admin/prospects': typeof AdminProspectsRoute
+  '/admin/reset-password': typeof AdminResetPasswordRoute
   '/admin/socials': typeof AdminSocialsRoute
   '/admin/team': typeof AdminTeamRoute
   '/approche/$slug': typeof ApprocheSlugRoute
@@ -460,6 +469,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/outreach'
     | '/admin/prospects'
+    | '/admin/reset-password'
     | '/admin/socials'
     | '/admin/team'
     | '/approche/$slug'
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/outreach'
     | '/admin/prospects'
+    | '/admin/reset-password'
     | '/admin/socials'
     | '/admin/team'
     | '/approche/$slug'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/admin/media'
     | '/admin/outreach'
     | '/admin/prospects'
+    | '/admin/reset-password'
     | '/admin/socials'
     | '/admin/team'
     | '/approche/$slug'
@@ -737,6 +749,13 @@ declare module '@tanstack/react-router' {
       path: '/prospects'
       fullPath: '/admin/prospects'
       preLoaderRoute: typeof AdminProspectsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reset-password': {
+      id: '/admin/reset-password'
+      path: '/reset-password'
+      fullPath: '/admin/reset-password'
+      preLoaderRoute: typeof AdminResetPasswordRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/socials': {
@@ -958,6 +977,7 @@ interface AdminRouteRouteChildren {
   AdminMediaRoute: typeof AdminMediaRoute
   AdminOutreachRoute: typeof AdminOutreachRoute
   AdminProspectsRoute: typeof AdminProspectsRoute
+  AdminResetPasswordRoute: typeof AdminResetPasswordRoute
   AdminSocialsRoute: typeof AdminSocialsRoute
   AdminTeamRoute: typeof AdminTeamRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -989,6 +1009,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMediaRoute: AdminMediaRoute,
   AdminOutreachRoute: AdminOutreachRoute,
   AdminProspectsRoute: AdminProspectsRoute,
+  AdminResetPasswordRoute: AdminResetPasswordRoute,
   AdminSocialsRoute: AdminSocialsRoute,
   AdminTeamRoute: AdminTeamRoute,
   AdminIndexRoute: AdminIndexRoute,

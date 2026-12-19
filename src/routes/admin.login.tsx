@@ -1,10 +1,11 @@
 import * as React from "react";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { z } from "zod";
-import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { adminSignIn } from "@/lib/admin/health.functions";
 import { useAdminAuth } from "@/lib/admin/admin-auth-context";
+import { AuthShell, authFieldClass } from "@/components/admin/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,19 +25,18 @@ export const Route = createFileRoute("/admin/login")({
   component: AdminLoginPage,
 });
 
-const fieldClass =
-  "h-12 rounded-sm border-border bg-background text-base text-foreground placeholder:text-muted-foreground/70 focus-visible:border-gold-ink focus-visible:ring-gold/40";
-
 function AdminLoginPage() {
   const search = useSearch({ from: "/admin/login" });
   const navigate = useNavigate();
   const { user, isAdmin, refresh, error: authError } = useAdminAuth();
 
+  const [mode, setMode] = React.useState<"signin" | "forgot">("signin");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [resetSent, setResetSent] = React.useState(false);
 
   // If already authenticated and admin, redirect immediately
   React.useEffect(() => {
@@ -84,148 +84,209 @@ function AdminLoginPage() {
     }
   };
 
-  const message = error || authError;
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      setError("Veuillez saisir votre adresse email.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/admin/reset-password`,
+      });
+      // Same answer whether or not the address has an account, so nobody can use this form to find
+      // out who is on the team. Only a rate limit is worth telling.
+      if (resetError && resetError.status === 429) {
+        setError("Trop de demandes. Réessayez dans quelques minutes.");
+      } else {
+        setResetSent(true);
+      }
+    } catch {
+      setResetSent(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openForgot = () => {
+    setMode("forgot");
+    setError(null);
+    setResetSent(false);
+  };
+  const backToSignIn = () => {
+    setMode("signin");
+    setError(null);
+    setResetSent(false);
+  };
+
+  const message = error || (mode === "signin" ? authError : null);
 
   return (
-    <div className="grid min-h-svh bg-background text-foreground lg:grid-cols-2">
-      {/* Brand panel: a picture on large screens (public/images/login-bg.webp), a slim dark header on phones. */}
-      <aside className="relative isolate flex flex-col justify-between overflow-hidden bg-forest-black px-5 py-6 text-paper sm:px-8 lg:min-h-svh lg:px-14 lg:py-12">
-        <img
-          src="/images/login-bg.webp"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 -z-10 hidden size-full object-cover lg:block"
-        />
-        {/* Darkens the picture where the logo and the title sit, so the text stays readable */}
+    <AuthShell>
+      <h1 className="font-display text-4xl font-medium leading-tight text-primary md:text-5xl">
+        {mode === "signin" ? "Connexion" : "Mot de passe oublié"}
+      </h1>
+      <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+        {mode === "signin"
+          ? "Connectez-vous avec votre compte d'équipe."
+          : "Saisissez votre adresse email. Nous vous envoyons un lien pour choisir un nouveau mot de passe."}
+      </p>
+
+      {message && (
         <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 hidden bg-[linear-gradient(to_bottom,rgba(7,10,9,0.75)_0%,rgba(7,10,9,0)_22%,rgba(7,10,9,0)_48%,rgba(7,10,9,0.92)_100%)] lg:block"
-        />
+          role="alert"
+          className="mt-8 flex items-start gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-4 text-sm leading-relaxed text-destructive"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{message}</p>
+        </div>
+      )}
 
-        <div className="relative z-10 flex items-center justify-between gap-4">
-          <a href="/" aria-label="Volka" className="inline-flex min-h-11 items-center">
-            <img
-              src="/volka-wordmark-light-cropped.png"
-              alt="Volka"
-              className="h-6 w-auto lg:h-7"
-              decoding="async"
+      {mode === "signin" ? (
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="admin-email" className="text-sm font-medium text-foreground">
+              Adresse email
+            </Label>
+            <Input
+              id="admin-email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="prenom@volkastudio.com"
+              required
+              className={authFieldClass}
             />
-          </a>
-          <a
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 text-sm text-paper/80 transition-colors hover:text-paper"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Retour au site
-          </a>
-        </div>
+          </div>
 
-        <div className="relative z-10 hidden max-w-xl lg:block">
-          <h2 className="font-display text-6xl font-light leading-[1.02] tracking-tight text-balance xl:text-7xl">
-            Le back office de Volka.
-          </h2>
-        </div>
-      </aside>
-
-      {/* Form */}
-      <main className="flex items-center justify-center px-5 py-12 sm:px-8 lg:py-16">
-        <div className="w-full max-w-md">
-          <h1 className="font-display text-4xl font-medium leading-tight text-primary md:text-5xl">
-            Connexion
-          </h1>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Connectez-vous avec votre compte d'équipe.
-          </p>
-
-          {message && (
-            <div
-              role="alert"
-              className="mt-8 flex items-start gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-4 text-sm leading-relaxed text-destructive"
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <p>{message}</p>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="admin-email" className="text-sm font-medium text-foreground">
-                Adresse email
-              </Label>
-              <Input
-                id="admin-email"
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="username"
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="prenom@volkastudio.com"
-                required
-                className={fieldClass}
-              />
-            </div>
-
-            <div className="space-y-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-4">
               <Label htmlFor="admin-password" className="text-sm font-medium text-foreground">
                 Mot de passe
               </Label>
-              <div className="relative">
-                <Input
-                  id="admin-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className={`${fieldClass} pr-14`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  aria-pressed={showPassword}
-                  className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                >
-                  {showPassword ? (
-                    <EyeOff className="size-5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="size-5" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={openForgot}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-gold-ink underline-offset-4 hover:underline"
+              >
+                Mot de passe oublié ?
+              </button>
             </div>
+            <div className="relative">
+              <Input
+                id="admin-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className={`${authFieldClass} pr-14`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                aria-pressed={showPassword}
+                className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+              >
+                {showPassword ? (
+                  <EyeOff className="size-5" aria-hidden="true" />
+                ) : (
+                  <Eye className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
 
-            <Button
-              type="submit"
-              variant="volka"
-              size="volka"
-              disabled={loading}
-              className="h-14 w-full rounded-sm text-base"
-            >
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Vérification…
-                </span>
-              ) : (
-                <span className="flex items-center justify-center gap-2">
-                  <span>Se connecter</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </span>
-              )}
-            </Button>
-          </form>
-
-          <p className="mt-8 text-sm leading-relaxed text-muted-foreground">
-            Mot de passe oublié ou accès à demander : contactez un propriétaire de l'équipe.
-          </p>
+          <Button
+            type="submit"
+            variant="volka"
+            size="volka"
+            disabled={loading}
+            className="h-14 w-full rounded-sm text-base"
+          >
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Vérification…
+              </span>
+            ) : (
+              <span className="flex items-center justify-center gap-2">
+                <span>Se connecter</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </span>
+            )}
+          </Button>
+        </form>
+      ) : resetSent ? (
+        <div className="mt-8 space-y-6">
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-sm border border-border bg-card p-4 text-sm leading-relaxed text-foreground"
+          >
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-gold-ink" aria-hidden="true" />
+            <p>
+              Si cette adresse correspond à un compte, un email vient de partir. Le lien est valable
+              un temps limité. Pensez à regarder dans vos courriers indésirables.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={backToSignIn}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-gold-ink underline-offset-4 hover:underline"
+          >
+            Retour à la connexion
+          </button>
         </div>
-      </main>
-    </div>
+      ) : (
+        <form onSubmit={handleReset} className="mt-8 space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="reset-email" className="text-sm font-medium text-foreground">
+              Adresse email
+            </Label>
+            <Input
+              id="reset-email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="prenom@volkastudio.com"
+              required
+              className={authFieldClass}
+            />
+          </div>
+
+          <Button
+            type="submit"
+            variant="volka"
+            size="volka"
+            disabled={loading}
+            className="h-14 w-full rounded-sm text-base"
+          >
+            {loading ? "Envoi…" : "Envoyer le lien"}
+          </Button>
+
+          <button
+            type="button"
+            onClick={backToSignIn}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-gold-ink underline-offset-4 hover:underline"
+          >
+            Retour à la connexion
+          </button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

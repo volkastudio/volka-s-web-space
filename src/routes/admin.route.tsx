@@ -35,7 +35,9 @@ function AdminLayoutInner() {
   const [unreadMail, setUnreadMail] = React.useState<number>(0);
   const [mobileNavOpen, setMobileNavOpen] = React.useState<boolean>(false);
 
-  const isLoginPage = location.pathname === "/admin/login";
+  // The sign-in and password-reset pages are reachable without being signed in.
+  const isLoginPage =
+    location.pathname === "/admin/login" || location.pathname === "/admin/reset-password";
 
   // Automatically close mobile nav drawer upon route change
   React.useEffect(() => {
