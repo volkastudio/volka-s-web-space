@@ -36,12 +36,17 @@ export const addAdminTeamMember = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { createTeamMember } = await import("./team.server");
+    const [{ createTeamMember }, { getRequest }] = await Promise.all([
+      import("./team.server"),
+      import("@tanstack/react-start/server"),
+    ]);
+    const siteUrl = process.env["SITE_URL"] || new URL(getRequest().url).origin;
     return createTeamMember({
       actorId: context.userId,
       email: data.email,
       role: data.role,
       displayName: data.displayName ?? null,
+      siteUrl,
     });
   });
 

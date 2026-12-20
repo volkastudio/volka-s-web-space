@@ -120,11 +120,22 @@ function AdminTeamPage() {
       const res = await addAdminTeamMember({
         data: { email, role, displayName: displayName || undefined },
       });
-      if (res.temporaryPassword) {
-        showSecret(email.trim().toLowerCase(), res.temporaryPassword);
-        setNotice("Membre ajouté. Transmettez-lui le mot de passe temporaire ci-dessous.");
+      const address = email.trim().toLowerCase();
+      if (res.emailSent) {
+        setNotice(
+          res.existingAccount
+            ? `Ce compte existait déjà : le rôle a été attribué et un email prévient ${address}. Son mot de passe n'a pas changé.`
+            : `Membre ajouté. Un email d'invitation avec un lien pour choisir son mot de passe a été envoyé à ${address}.`,
+        );
+      } else if (res.temporaryPassword) {
+        showSecret(address, res.temporaryPassword);
+        setNotice(
+          "Membre ajouté, mais l'email d'invitation n'a pas pu partir. Transmettez-lui le mot de passe temporaire ci-dessous.",
+        );
       } else {
-        setNotice("Ce compte existait déjà : le rôle a été attribué, son mot de passe n'a pas changé.");
+        setNotice(
+          "Ce compte existait déjà : le rôle a été attribué, mais l'email n'a pas pu partir. Prévenez la personne directement.",
+        );
       }
       setEmail("");
       setDisplayName("");

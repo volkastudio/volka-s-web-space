@@ -9,7 +9,7 @@ import { randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { logAdminAction } from "@/integrations/supabase/admin-middleware";
 import type { Json } from "@/integrations/supabase/types";
-import { isAdminRole, type AdminRole } from "./permissions";
+import { isAdminRole, ROLE_META, type AdminRole } from "./permissions";
 
 export interface TeamMember {
   userId: string;
@@ -127,7 +127,15 @@ export async function createTeamMember(params: {
   email: string;
   role: AdminRole;
   displayName?: string | null;
-}): Promise<{ member: TeamMember; temporaryPassword: string | null; existingAccount: boolean }> {
+  /** Public address of the site, used to build the links in the invitation email. */
+  siteUrl: string;
+}): Promise<{
+  member: TeamMember;
+  /** Only returned when the invitation email could not be sent, so the owner can pass it on. */
+  temporaryPassword: string | null;
+  existingAccount: boolean;
+  emailSent: boolean;
+}> {
   const email = params.email.trim().toLowerCase();
   const displayName = params.displayName?.trim() || null;
 
@@ -179,6 +187,34 @@ export async function createTeamMember(params: {
     diff: { email, role: params.role, existingAccount },
   });
 
+  // Invitation email, sent by the site's own SMTP. A new account gets a link to choose its own
+  // password (so no password travels by email); an existing account is only told about its new role.
+  const siteUrl = params.siteUrl.replace(/\/$/, "");
+  let setPasswordUrl: string | null = null;
+  if (!existingAccount) {
+    const { data: link } = await supabaseAdmin.auth.admin.generateLink({ type: "recovery", email });
+    const token = link?.properties?.hashed_token;
+    if (token) setPasswordUrl = `${siteUrl}/admin/reset-password?token_hash=${encodeURIComponent(token)}`;
+  }
+  const { sendTeamInvitationEmail } = await import("@/lib/mailer.server");
+  const invitation = await sendTeamInvitationEmail({
+    email,
+    displayName,
+    roleLabel: ROLE_META[params.role].label,
+    roleDescription: ROLE_META[params.role].description,
+    setPasswordUrl,
+    loginUrl: `${siteUrl}/admin/login`,
+  });
+  if (!invitation.success) {
+    await logAdminAction({
+      actorId: params.actorId,
+      action: "team.invite_email_failed",
+      entity: "admin_users",
+      entityId: userId,
+      diff: { error: invitation.error ?? "unknown" },
+    });
+  }
+
   const row = await getMemberRow(userId);
   return {
     member: {
@@ -191,8 +227,10 @@ export async function createTeamMember(params: {
       lastSignInAt: null,
       invitedBy: params.actorId,
     },
-    temporaryPassword,
+    // The password is only revealed when the email failed and a brand-new account needs one.
+    temporaryPassword: invitation.success ? null : temporaryPassword,
     existingAccount,
+    emailSent: invitation.success,
   };
 }
 

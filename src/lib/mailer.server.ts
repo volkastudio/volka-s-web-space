@@ -288,6 +288,115 @@ Volka Studio
   }
 }
 
+/** Escapes text that comes from a person (name, role text) before it goes into the HTML email. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Tells a new team member that they now have access to the back office.
+ * - New account: `setPasswordUrl` lets them choose their own password.
+ * - Existing account: no link to set a password, only the sign-in link.
+ * Needs SMTP_HOST and MAIL_FROM. Never throws.
+ */
+export async function sendTeamInvitationEmail(params: {
+  email: string;
+  displayName?: string | null;
+  roleLabel: string;
+  roleDescription: string;
+  setPasswordUrl: string | null;
+  loginUrl: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!process.env["SMTP_HOST"] || !process.env["MAIL_FROM"]) {
+      return { success: false, error: "SMTP not configured" };
+    }
+
+    const from = process.env["MAIL_FROM"] ?? "";
+    const greeting = params.displayName ? `Bonjour ${params.displayName},` : "Bonjour,";
+    const actionUrl = params.setPasswordUrl ?? params.loginUrl;
+    const actionLabel = params.setPasswordUrl ? "Choisir mon mot de passe" : "Ouvrir le back office";
+    const subject = "Volka Studio : vous avez accès au back office";
+
+    const textBody = `${greeting}
+
+Vous venez d'être ajouté(e) à l'équipe du back office Volka.
+
+Votre rôle : ${params.roleLabel}
+${params.roleDescription}
+
+${
+      params.setPasswordUrl
+        ? `Pour commencer, choisissez votre mot de passe avec ce lien (valable 1 heure, utilisable une seule fois) :
+${params.setPasswordUrl}
+
+Si le lien a expiré, ouvrez la page de connexion et utilisez « Mot de passe oublié ? » :
+${params.loginUrl}`
+        : `Vous pouvez vous connecter avec votre mot de passe habituel :
+${params.loginUrl}`
+    }
+
+Votre adresse de connexion : ${params.email}
+
+Volka Studio
+`;
+
+    const htmlBody = `
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0E1C12; color: #FEFFF1; margin: 0; padding: 32px 16px; }
+    .card { background: #01322D; border: 1px solid #AAD4C6; border-radius: 6px; padding: 32px; max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px 0; color: #FEFFF1; font-weight: 500; font-family: Georgia, serif; }
+    p { font-size: 14px; line-height: 1.6; color: #FCF5EB; margin: 12px 0; }
+    .role { background: #0E1C12; border-left: 3px solid #C8853A; padding: 12px 16px; border-radius: 0 4px 4px 0; margin: 20px 0; }
+    .role strong { color: #FEFFF1; }
+    .role span { display: block; font-size: 12px; color: #AAD4C6; margin-top: 4px; }
+    a.button { display: inline-block; background: #C8853A; color: #0E1C12; font-weight: bold; text-decoration: none; padding: 14px 24px; border-radius: 4px; font-size: 14px; margin: 8px 0; }
+    .note { font-size: 12px; color: #AAD4C6; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Bienvenue dans l'équipe</h1>
+    <p>${escapeHtml(greeting)}</p>
+    <p>Vous venez d'être ajouté(e) à l'équipe du back office Volka.</p>
+    <div class="role">
+      <strong>Votre rôle : ${escapeHtml(params.roleLabel)}</strong>
+      <span>${escapeHtml(params.roleDescription)}</span>
+    </div>
+    <p><a href="${actionUrl}" class="button">${actionLabel}</a></p>
+    ${
+      params.setPasswordUrl
+        ? `<p class="note">Ce lien est valable 1 heure et ne peut servir qu'une fois. S'il a expiré, ouvrez <a href="${params.loginUrl}" style="color:#AAD4C6">la page de connexion</a> et utilisez « Mot de passe oublié ? ».</p>`
+        : `<p class="note">Connectez-vous avec votre mot de passe habituel.</p>`
+    }
+    <p class="note">Votre adresse de connexion : ${escapeHtml(params.email)}</p>
+  </div>
+</body>
+</html>
+`;
+
+    await getTransporter().sendMail({
+      from,
+      to: params.email,
+      subject,
+      text: textBody,
+      html: htmlBody,
+    });
+
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: describe(err) };
+  }
+}
+
 const AUDIT_TRACK_NAMES: Record<string, string> = {
   website: "Site web (Conversion & Perception)",
   marketing: "Marketing & visibilité (Acquisition & Perception)",
