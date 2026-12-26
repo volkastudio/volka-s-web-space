@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { localeRedirectTarget } from "./lib/locale/url";
+import { CSP_REPORT_PATH, withSecurityHeaders } from "./lib/security-headers";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -45,10 +46,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+const appHandler = {
+  async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
     try {
       const url = new URL(request.url);
+
+      // Content-Security-Policy violation reports (policy is report-only, see lib/security-headers.ts)
+      if (url.pathname === CSP_REPORT_PATH) {
+        const { handleCspReport } = await import("./lib/csp-report.server");
+        return await handleCspReport(request);
+      }
       if (url.pathname === "/api/m" || url.pathname === "/api/m/pixel.gif") {
         const { handleAnalyticsIngest } = await import("./lib/analytics/ingest.server");
         return await handleAnalyticsIngest(request);
@@ -142,5 +149,12 @@ export default {
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
+  },
+};
+
+// Every response (pages, API, redirects, error pages) leaves with the security headers.
+export default {
+  async fetch(request: Request, env: unknown, ctx: unknown): Promise<Response> {
+    return withSecurityHeaders(request, await appHandler.fetch(request, env, ctx));
   },
 };

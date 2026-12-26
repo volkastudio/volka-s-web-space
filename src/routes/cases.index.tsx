@@ -26,18 +26,18 @@ export const Route = createFileRoute("/cases/")({
       meta: [
         {
           title: isEn
-            ? "Concept Projects — Perception, Acquisition & Conversion | Volka Studio"
-            : "Projets concepts — Perception, Acquisition & Conversion | Volka Studio",
+            ? "In-house Projects — Perception, Acquisition & Conversion | Volka Studio"
+            : "Projets internes — Perception, Acquisition & Conversion | Volka Studio",
         },
         {
           name: "description",
           content: isEn
-            ? "Volka concept projects: brand identities, digital platforms, and growth systems designed for ambitious businesses."
-            : "Projets concepts Volka : identités de marque, plateformes digitales et systèmes de croissance pensés pour des entreprises ambitieuses. Chaque projet illustre notre approche intégrée.",
+            ? "Volka in-house projects: brand identities, digital platforms, and growth systems designed for ambitious businesses."
+            : "Projets internes Volka : identités de marque, plateformes digitales et systèmes de croissance pensés pour des entreprises ambitieuses. Chaque projet illustre notre approche intégrée.",
         },
         {
           property: "og:title",
-          content: isEn ? "Concept Projects — Volka Studio" : "Projets concepts — Volka Studio",
+          content: isEn ? "In-house Projects — Volka Studio" : "Projets internes — Volka Studio",
         },
         {
           property: "og:description",

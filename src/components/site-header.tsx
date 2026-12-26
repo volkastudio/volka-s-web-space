@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -17,6 +18,11 @@ import { useI18n } from "@/i18n/context";
  */
 export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | "overlay" }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // The mobile menu is drawn in <body> (portal). Pages place this header inside sections that are
+  // `relative isolate`; a `fixed z-50` menu left in there is only stacked within that section, so
+  // the content that follows (search box, tabs, images) paints on top of it.
+  const [portalReady, setPortalReady] = useState(false);
+  useEffect(() => setPortalReady(true), []);
   const { t } = useI18n();
   const close = () => setMenuOpen(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -201,6 +207,8 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
       </header>
 
       {/* ─── Full-screen mobile menu overlay ─── */}
+      {portalReady &&
+        createPortal(
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -310,7 +318,9 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" | 
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 }

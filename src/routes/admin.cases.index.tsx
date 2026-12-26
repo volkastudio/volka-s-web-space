@@ -253,7 +253,7 @@ function AdminCasesIndexPage() {
                       </span>
                       {study.kind === "concept" && (
                         <span className="rounded bg-gold/15 px-1.5 py-0.2 text-[9px] text-gold uppercase font-bold">
-                          Concept
+                          Interne
                         </span>
                       )}
                     </div>
@@ -460,7 +460,7 @@ function AdminCasesIndexPage() {
                           {study.client}
                           {study.kind === "concept" && (
                             <span className="ml-2 rounded bg-gold/15 px-1.5 py-0.5 text-[10px] text-gold uppercase">
-                              Concept
+                              Interne
                             </span>
                           )}
                         </div>

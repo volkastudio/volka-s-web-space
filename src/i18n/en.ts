@@ -78,11 +78,11 @@ export const en: Translations = {
     },
   },
   work: {
-    eyebrow: "Concept projects",
+    eyebrow: "In-house projects",
     title: "Our method, in practice.",
     allCases: "All case studies",
     viewProject: "View project",
-    conceptLabel: "Concept project",
+    conceptLabel: "In-house project",
     headingPlain: "Selected",
     headingEm: "work",
   },
@@ -208,10 +208,10 @@ export const en: Translations = {
     seeCases: "See our case studies",
   },
   casesIndex: {
-    eyebrow: "Concept work",
+    eyebrow: "In-house work",
     title: "Our process, in practice.",
     subtitle:
-      "Concept projects built on realistic briefs to demonstrate our methodology and standards. Real client engagements are added as they deploy.",
+      "In-house projects built on realistic briefs to demonstrate our methodology and standards. Real client engagements are added as they deploy.",
     allWork: "All work",
     brandIdentity: "Brand identity",
     digitalPlatform: "Digital platform",
@@ -237,7 +237,7 @@ export const en: Translations = {
     metaEngagement: "Pillar(s)",
     metaPillars: "Pillar(s)",
     conceptDisclaimer:
-      "A concept project: a realistic brief created by Volka to show how we think and how we work.",
+      "An in-house project: a realistic brief created by Volka to show how we think and how we work.",
     sectionContext: "The context",
     sectionChallenge: "The challenge",
     sectionExecution: "The execution",
@@ -246,7 +246,7 @@ export const en: Translations = {
     targetOutcomes: "Target outcomes",
     theImpact: "The impact",
     conceptMetricsNote:
-      "Illustrative targets defined for this concept. They are not measured client metrics.",
+      "Illustrative targets defined for this project. They are not measured client metrics.",
     nextProject: "Next project",
   },
   startForm: {
@@ -295,10 +295,10 @@ export const en: Translations = {
       "All intellectual assets comprising this website — including without limitation the Volka trademark, logos, color systems, design systems, layouts, typography, imagery, copywriting, and proprietary codebase — are the exclusive property of Volka Studio or licensed partners.",
       "Any unauthorized reproduction, modification, extraction, or distribution, whether partial or complete, is strictly prohibited without prior written consent.",
     ],
-    conceptsTitle: "4. Concept Case Studies Disclaimer",
+    conceptsTitle: "4. In-house Case Studies Disclaimer",
     conceptsBody: [
-      "Certain case studies published on this platform are designated as 'Concept' projects. These represent self-initiated design and strategic explorations developed by Volka to demonstrate our craft, methodology, and ambition.",
-      "Trademarks, brand names, and performance metrics mentioned in concept projects are used strictly for illustration purposes and do not represent formal third-party endorsements.",
+      "Certain case studies published on this platform are designated as 'In-house' projects, created by Volka rather than delivered for a client. These represent self-initiated design and strategic explorations developed by Volka to demonstrate our craft, methodology, and ambition.",
+      "Trademarks, brand names, and performance metrics mentioned in these projects are used strictly for illustration purposes and do not represent formal third-party endorsements.",
     ],
     privacyTitle: "5. Personal Data Protection",
     privacyBody: [

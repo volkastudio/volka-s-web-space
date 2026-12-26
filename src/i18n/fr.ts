@@ -78,12 +78,12 @@ export const fr: Translations = {
     },
   },
   work: {
-    eyebrow: "Projets concepts",
+    eyebrow: "Projets internes",
     title: "Notre méthode, en pratique.",
     allCases: "Toutes les études de cas",
     viewProject: "Voir le projet",
-    conceptLabel: "Projet concept",
-    headingPlain: "Concepts",
+    conceptLabel: "Projet interne",
+    headingPlain: "Projets",
     headingEm: "sélectionnés",
   },
   services: {
@@ -208,10 +208,10 @@ export const fr: Translations = {
     seeCases: "Voir nos études de cas",
   },
   casesIndex: {
-    eyebrow: "Projets concepts",
+    eyebrow: "Projets internes",
     title: "Notre méthode, en pratique.",
     subtitle:
-      "Des projets concepts bâtis sur des briefs réalistes pour illustrer notre approche et notre niveau d'exigence. Les réalisations clients y sont intégrées au fil des déploiements.",
+      "Des projets internes bâtis sur des briefs réalistes pour illustrer notre approche et notre niveau d'exigence. Les réalisations clients y sont intégrées au fil des déploiements.",
     allWork: "Tous les projets",
     brandIdentity: "Identité de marque",
     digitalPlatform: "Plateforme digitale",
@@ -237,7 +237,7 @@ export const fr: Translations = {
     metaEngagement: "Pilier(s)",
     metaPillars: "Pilier(s)",
     conceptDisclaimer:
-      "Un projet concept : un brief réaliste créé par Volka pour illustrer notre démarche et notre méthode.",
+      "Un projet interne : un brief réaliste créé par Volka pour illustrer notre démarche et notre méthode.",
     sectionContext: "Le contexte",
     sectionChallenge: "Le défi",
     sectionExecution: "L'exécution",
@@ -246,7 +246,7 @@ export const fr: Translations = {
     targetOutcomes: "Objectifs cibles",
     theImpact: "L'impact",
     conceptMetricsNote:
-      "Objectifs indicatifs définis pour ce concept. Il ne s'agit pas de résultats mesurés chez un client.",
+      "Objectifs indicatifs définis pour ce projet. Il ne s'agit pas de résultats mesurés chez un client.",
     nextProject: "Projet suivant",
   },
   startForm: {
@@ -295,10 +295,10 @@ export const fr: Translations = {
       "L'ensemble des éléments constituant ce site internet — comprenant sans s'y limiter la marque Volka, les chartes graphiques, logotypes, architectures visuelles, photographies, typographies, textes, animations et développements logiciels propriétaires — sont la propriété exclusive de Volka Studio ou font l'objet d'une licence d'exploitation dûment autorisée.",
       "Toute reproduction, représentation, adaptation, extraction ou diffusion publique, totale ou partielle, sans l'accord préalable écrit de Volka Studio, constitue une violation des droits d'auteur sanctionnée par les dispositions légales applicables.",
     ],
-    conceptsTitle: "4. Projets conceptuels & Démarche de démonstration",
+    conceptsTitle: "4. Projets internes & Démarche de démonstration",
     conceptsBody: [
-      "Certaines études de cas publiées sur cette plateforme portent expressément la mention « Concept ». Ces réalisations sont des projets de recherche et d'illustration créative conçus par Volka pour matérialiser notre méthodologie, nos standards d'exigence et notre vision du design.",
-      "Les marques, noms commerciaux et métriques associés à ces concepts sont employés à des fins purement illustratives et ne constituent pas des engagements contractuels de tiers.",
+      "Certaines études de cas publiées sur cette plateforme portent expressément la mention « Projet interne ». Ces réalisations sont des projets de recherche et d'illustration créative conçus par Volka pour matérialiser notre méthodologie, nos standards d'exigence et notre vision du design.",
+      "Les marques, noms commerciaux et métriques associés à ces projets sont employés à des fins purement illustratives et ne constituent pas des engagements contractuels de tiers.",
     ],
     privacyTitle: "5. Protection des données personnelles",
     privacyBody: [

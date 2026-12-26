@@ -649,7 +649,7 @@ function AdminCaseEditorPage() {
                   Outcomes / Results ({activeTab.toUpperCase()})
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Target metrics for concept work; measured results for delivered client work.
+                  Target metrics for in-house projects; measured results for delivered client work.
                 </p>
               </div>
               <button
@@ -833,7 +833,7 @@ function AdminCaseEditorPage() {
                   }
                   className="w-full rounded-sm border border-border bg-card p-2 text-xs"
                 >
-                  <option value="concept">Concept project</option>
+                  <option value="concept">In-house project</option>
                   <option value="client">Real client work</option>
                 </select>
               </div>
